@@ -79,7 +79,7 @@ export function projectTarget(folder: string, name: unknown): { path: string } |
   const path = resolve(parent, name as string);
   // The name rules already rule this out; it is checked again on the result.
   if (fold(dirname(path)) !== fold(parent) || basename(path) !== name) return { problem: "That name would put the project outside the projects folder." };
-  if (isInside(real(path), real(DIR))) return { problem: "The projects folder is inside Nebula's own folder. Choose another in Settings." };
+  if (isInside(real(path), real(DIR))) return { problem: "The projects folder is inside Nthplace's own folder. Choose another in Settings." };
   if (taken(path)) return { problem: `There is already something called ${name as string} in ${parent}.` };
   return { path };
 }
@@ -140,7 +140,7 @@ export function createProject(folder: string, name: unknown): { path: string } |
     git(path, ["add", "--", "README.md"]);
     // A PC where git was never told who the user is cannot commit without this.
     const who: string[] = [];
-    if (!configured(path, "user.name")) who.push("-c", "user.name=Nebula");
+    if (!configured(path, "user.name")) who.push("-c", "user.name=Nthplace");
     if (!configured(path, "user.email")) who.push("-c", "user.email=nebula@localhost");
     git(path, [...who, "commit", "-m", "Start the project"]);
   } catch (e) {

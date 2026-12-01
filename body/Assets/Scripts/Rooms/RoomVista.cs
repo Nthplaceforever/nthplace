@@ -141,7 +141,7 @@ namespace Orrery
         {
             Shader painter = Find("Hidden/Orrery/NebulaBake", "OrreryNebulaBake");
             Shader shown = Find("Orrery/NebulaSky", "OrreryNebulaSky");
-            if (painter == null || shown == null) { Debug.LogWarning("[Orrery] No nebula: its shaders are missing."); return; }
+            if (painter == null || shown == null) { Debug.LogWarning("[Nthplace] No nebula: its shaders are missing."); return; }
             RoomNebula nebula = recipe.sky.nebula;
 
             paint = new Material(painter);
@@ -229,7 +229,7 @@ namespace Orrery
                 yield return null;      // a frame's rest between sides
             }
             Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "[Orrery] room '{0}' nebula painted: 6 sides of {1} in {2:0} ms", recipe.id, FaceSize, (Time.realtimeSinceStartup - started) * 1000f));
+                "[Nthplace] room '{0}' nebula painted: 6 sides of {1} in {2:0} ms", recipe.id, FaceSize, (Time.realtimeSinceStartup - started) * 1000f));
             Finish();
         }
 

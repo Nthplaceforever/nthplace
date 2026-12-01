@@ -269,7 +269,7 @@ export function startServer(agents: Map<string, Agent>, options: ServerOptions):
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
         res.end(html.toString("utf8").replace("__ORRERY_PAGE_KEY__", pageKey));
       } catch {
-        res.writeHead(404).end("the web app is not in this copy of Nebula");
+        res.writeHead(404).end("the web app is not in this copy of Nthplace");
       }
       return;
     }
@@ -479,7 +479,7 @@ function handle(ws: WebSocket, raw: string, agents: Map<string, Agent>, options:
     // The user asked, from the dashboard or the headset, to restart the brain.
     if (msg.type === "restart_brain") {
       console.log("  restart requested");
-      broadcast({ type: "error", message: "Nebula is restarting. Agents keep their conversations." });
+      broadcast({ type: "error", message: "Nthplace is restarting. Agents keep their conversations." });
       setTimeout(() => options.onRestart(), 400);
       return;
     }

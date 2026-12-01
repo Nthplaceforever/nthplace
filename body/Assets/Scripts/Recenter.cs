@@ -36,7 +36,7 @@ namespace Orrery
             head = Camera.main != null ? Camera.main.transform : null;
             if (head == null || content == null)
             {
-                Debug.LogWarning($"[Orrery] Recenter: camera found={head != null}, content set={content != null}");
+                Debug.LogWarning($"[Nthplace] Recenter: camera found={head != null}, content set={content != null}");
                 yield break;
             }
 
@@ -67,7 +67,7 @@ namespace Orrery
             if (forward.sqrMagnitude < 0.0001f) forward = Vector3.forward;
             var position = new Vector3(head.position.x, head.position.y - seatedEyeHeight, head.position.z);
             content.SetPositionAndRotation(position, Quaternion.LookRotation(forward.normalized));
-            Debug.Log($"[Orrery] Recentered content to {position} facing yaw {content.eulerAngles.y:F0}");
+            Debug.Log($"[Nthplace] Recentered content to {position} facing yaw {content.eulerAngles.y:F0}");
         }
     }
 }

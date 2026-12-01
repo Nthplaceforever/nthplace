@@ -340,7 +340,7 @@ export function checkRoom(value: unknown): RoomCheck {
   if (top.format !== FORMAT) notes.errors.push(`format must be ${FORMAT}`);
   if (!validId(top.id)) notes.errors.push("id must be 1 to 32 characters of a-z, 0-9 and -");
   for (const key of NOT_YET) {
-    if (top[key] !== undefined) notes.errors.push(`${key}: this version of Nebula cannot build it yet; leave it out`);
+    if (top[key] !== undefined) notes.errors.push(`${key}: this version of Nthplace cannot build it yet; leave it out`);
   }
 
   const g = section(top.grade, "grade", ["exposure", "saturation", "tint"], notes);

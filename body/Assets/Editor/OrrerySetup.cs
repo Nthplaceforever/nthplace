@@ -59,11 +59,11 @@ namespace Orrery.EditorTools
                 EnableOpenXR(BuildTargetGroup.Standalone);
                 BuildVoidScene();
                 AssetDatabase.SaveAssets();
-                Debug.Log("[Orrery] Setup finished.");
+                Debug.Log("[Nthplace] Setup finished.");
             }
             catch (Exception e)
             {
-                Debug.LogError("[Orrery] Setup failed: " + e);
+                Debug.LogError("[Nthplace] Setup failed: " + e);
                 if (Application.isBatchMode) EditorApplication.Exit(1);
             }
         }
@@ -117,12 +117,12 @@ namespace Orrery.EditorTools
                 QualitySettings.renderPipeline = pipeline;
             }
             QualitySettings.SetQualityLevel(current, false);
-            Debug.Log("[Orrery] URP is on: " + pipeline.name);
+            Debug.Log("[Nthplace] URP is on: " + pipeline.name);
         }
 
         // Builds the app that runs on the Quest itself (no Link). Menu, or from the
         // command line: -buildTarget Android -executeMethod Orrery.EditorTools.OrrerySetup.BuildQuest
-        public const string QuestApkPath = "Builds/Orrery.apk";
+        public const string QuestApkPath = "Builds/Nthplace.apk";
 
         [MenuItem("Orrery/Build for Quest (native)")]
         public static void BuildQuest()
@@ -157,13 +157,13 @@ namespace Orrery.EditorTools
                     options = BuildOptions.None,
                 });
                 var summary = report.summary;
-                Debug.Log($"[Orrery] Quest build {summary.result}: {summary.totalErrors} errors, {summary.totalSize / (1024 * 1024)} MB, {summary.totalTime.TotalSeconds:F0} s -> {QuestApkPath}");
+                Debug.Log($"[Nthplace] Quest build {summary.result}: {summary.totalErrors} errors, {summary.totalSize / (1024 * 1024)} MB, {summary.totalTime.TotalSeconds:F0} s -> {QuestApkPath}");
                 if (summary.result != UnityEditor.Build.Reporting.BuildResult.Succeeded)
                     throw new Exception("build " + summary.result);
             }
             catch (Exception e)
             {
-                Debug.LogError("[Orrery] Quest build failed: " + e);
+                Debug.LogError("[Nthplace] Quest build failed: " + e);
                 if (Application.isBatchMode) EditorApplication.Exit(1);
             }
         }
@@ -174,7 +174,7 @@ namespace Orrery.EditorTools
             if (AssetDatabase.IsValidFolder("Assets/TextMesh Pro")) return;
             AssetDatabase.ImportPackage("Packages/com.unity.ugui/Package Resources/TMP Essential Resources.unitypackage", false);
             AssetDatabase.Refresh();
-            Debug.Log("[Orrery] Imported TextMeshPro essentials.");
+            Debug.Log("[Nthplace] Imported TextMeshPro essentials.");
         }
 
         static void EnableOpenXR(BuildTargetGroup group)
@@ -207,7 +207,7 @@ namespace Orrery.EditorTools
                 if (feature == null || Array.IndexOf(Features, feature.GetType().Name) < 0) continue;
                 feature.enabled = true;
                 EditorUtility.SetDirty(feature);
-                Debug.Log("[Orrery] OpenXR feature on (" + group + "): " + feature.GetType().Name);
+                Debug.Log("[Nthplace] OpenXR feature on (" + group + "): " + feature.GetType().Name);
             }
             EditorUtility.SetDirty(openxr);
         }

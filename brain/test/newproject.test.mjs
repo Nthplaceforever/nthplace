@@ -56,8 +56,8 @@ check("a projects folder that does not exist yet", projectTarget(later, "first")
 check("checking makes nothing", existsSync(join(base, "not")), false);
 check("a relative projects folder is refused", "problem" in projectTarget("projects", "a"), true);
 check("an empty projects folder is refused", "problem" in projectTarget("", "a"), true);
-check("inside Nebula's own folder is refused", "problem" in projectTarget(home, "a"), true);
-check("deeper inside Nebula's own folder is refused", "problem" in projectTarget(join(home, "work", "x"), "a"), true);
+check("inside Nthplace's own folder is refused", "problem" in projectTarget(home, "a"), true);
+check("deeper inside Nthplace's own folder is refused", "problem" in projectTarget(join(home, "work", "x"), "a"), true);
 check("full path accepted", projectsFolderProblem(projects), null);
 if (process.platform === "win32") {
   check("drive-relative refused", typeof projectsFolderProblem("C:projects"), "string");

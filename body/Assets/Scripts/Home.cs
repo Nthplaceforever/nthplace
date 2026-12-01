@@ -87,7 +87,7 @@ namespace Orrery
 
             root = new GameObject("Home").transform;
             Ui.Panel(root, W, H, Ui.Accent);
-            title = Ui.Label(root, new Vector3(-0.06f, H / 2f - 0.05f, -0.002f), W - 2f * Margin - 0.12f, 0.07f, "Nebula", 0.27f, Ui.Accent, TextAlignmentOptions.MidlineLeft);
+            title = Ui.Label(root, new Vector3(-0.06f, H / 2f - 0.05f, -0.002f), W - 2f * Margin - 0.12f, 0.07f, "Nthplace", 0.27f, Ui.Accent, TextAlignmentOptions.MidlineLeft);
             title.textWrappingMode = TextWrappingModes.NoWrap;
             title.overflowMode = TextOverflowModes.Ellipsis;
             title.fontStyle = FontStyles.Bold;
@@ -230,7 +230,7 @@ namespace Orrery
 
         void BuildMain()
         {
-            title.text = "Nebula";
+            title.text = "Nthplace";
             subtitle.text = "What would you like to do?";
             float tileWidth = 0.27f, tileHeight = 0.26f, y = 0.0f;
             UiButton start = Add(new Vector3(-0.295f, y, 0f), tileWidth, tileHeight, "Start coding", OpenProjects, 0.17f, "Pick a project and say what you want done", Ui.Good);

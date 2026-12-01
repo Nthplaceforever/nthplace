@@ -104,10 +104,10 @@ namespace Orrery
         // The guide's options and the tutorial.
         static readonly string[] GuideChoices =
         {
-            "Show me how to use Nebula   (a short tutorial)",
+            "Show me how to use Nthplace   (a short tutorial)",
             "Work on a project   (tell the guide what you want to do)",
             "Start an agent myself",
-            "Show everything Nebula can do",
+            "Show everything Nthplace can do",
         };
         int tutorialPage;
         int openedFrame;     // so the Enter that selected the guide does not also pick an option
@@ -166,7 +166,7 @@ namespace Orrery
 
             Do("Start coding in a project (new agent or team)", "", () => { Close(); if (Home.Instance != null) Home.Instance.OpenProjects(); });
             Do("Home: start coding, the tutorial, the guide", "", OpenGuide);
-            Do("Tutorial: how to use Nebula", "", OpenTutorial);
+            Do("Tutorial: how to use Nthplace", "", OpenTutorial);
             Do("Ask the guide (helps you pick a project and start agents)", "", AskGuide);
             Do("While you were out: what needs you, what finished", "F11", () => { Close(); if (Away.Instance != null) Away.Instance.Toggle(); });
             Do("Review what is waiting, one card at a time", "F2", () => { Close(); if (ReviewQueue.Instance != null) ReviewQueue.Instance.Open(); });
@@ -292,7 +292,7 @@ namespace Orrery
                     if (!reportArrived && Time.unscaledTime - reportAsked > 5f)
                     {
                         reportArrived = true;
-                        reportLines = new[] { "The brain did not answer.", "", "It may be an older brain that does not know this request.", "Restart Nebula on the PC and try again." };
+                        reportLines = new[] { "The brain did not answer.", "", "It may be an older brain that does not know this request.", "Restart Nthplace on the PC and try again." };
                     }
                     break;
             }

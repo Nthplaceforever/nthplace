@@ -165,7 +165,7 @@ TypeScript directly (no build step), so use only erasable TypeScript syntax.
   `~/.orrery/work/<name>` on branch `agent/<name>` (`brain/src/workspace.ts`). Its
   work reaches the main code only when that branch is merged. The headset app can
   only be built from the main folder, because Unity's cache lives there.
-- **Restart.** `Nebula.cmd` runs the brain under `brain/supervise.mjs`. The Restart
+- **Restart.** `Nthplace.cmd` runs the brain under `brain/supervise.mjs`. The Restart
   button on the dashboard and "Restart the brain" in the palette restart it;
   agents keep their conversations. Never restart the brain from an agent's own
   command: the agent runs inside it.

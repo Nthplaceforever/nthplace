@@ -27,8 +27,8 @@ namespace Orrery.EditorTools
             var problems = new List<string>();
             try { Check(problems); CheckShapes(problems); CheckLife(problems); }
             catch (Exception e) { problems.Add("the check itself failed: " + e); }
-            foreach (string problem in problems) Debug.LogError("[Orrery] sky check: " + problem);
-            Debug.Log(problems.Count == 0 ? "[Orrery] sky check: PASS" : "[Orrery] sky check: FAIL (" + problems.Count + ")");
+            foreach (string problem in problems) Debug.LogError("[Nthplace] sky check: " + problem);
+            Debug.Log(problems.Count == 0 ? "[Nthplace] sky check: PASS" : "[Nthplace] sky check: FAIL (" + problems.Count + ")");
             if (Application.isBatchMode) EditorApplication.Exit(problems.Count == 0 ? 0 : 1);
         }
 
@@ -117,7 +117,7 @@ namespace Orrery.EditorTools
                     if (a.r != b.r || a.g != b.g || a.b != b.b || a.a != b.a) different++;
                     if (b.r > 8 || b.g > 8 || b.b > 8) lit++;
                 }
-                Debug.Log("[Orrery] sky check: clouds " + pixelsNow.Length + " texels, " + different + " differ, " + lit + " are cloud");
+                Debug.Log("[Nthplace] sky check: clouds " + pixelsNow.Length + " texels, " + different + " differ, " + lit + " are cloud");
                 if (different > 0) problems.Add("clouds: " + different + " texels differ from the old sky");
                 if (lit < pixelsNow.Length / 20) problems.Add("clouds: almost nothing was drawn");
             }
@@ -178,7 +178,7 @@ namespace Orrery.EditorTools
                 int expected = layer.Triangles - leftOut * layer.TrianglesEach;
                 if (made != expected) problems.Add(layer.name + ": made " + made + " triangles, expected " + expected);
                 if (meshes.Count != (layer.Triangles > RoomRecipe.SplitAbove ? 4 : 1)) problems.Add(layer.name + ": wrong number of meshes");
-                Debug.Log("[Orrery] sky check: lattice layer " + layer.name + ": " + made + " triangles in " + meshes.Count + " meshes, " + leftOut + " copies left out");
+                Debug.Log("[Nthplace] sky check: lattice layer " + layer.name + ": " + made + " triangles in " + meshes.Count + " meshes, " + leftOut + " copies left out");
                 triangles += made;
                 draws += meshes.Count;
                 // The same recipe gives the same layer.
@@ -272,7 +272,7 @@ namespace Orrery.EditorTools
                         RoomParticles.Sample(room, e, time, again, new List<float>());
                         if (again.Count > 0 && again[again.Count - 1] != places[places.Count - 1]) problems.Add(room.id + " " + emitter.kind + ": the same moment came out differently");
                     }
-                    Debug.Log("[Orrery] sky check: " + room.id + " " + emitter.kind + ": " + showing / 3 + " of " + emitter.count + " showing at a time");
+                    Debug.Log("[Nthplace] sky check: " + room.id + " " + emitter.kind + ": " + showing / 3 + " of " + emitter.count + " showing at a time");
                     if (showing < emitter.count) problems.Add(room.id + " " + emitter.kind + ": hardly any particle shows");
                 }
 
@@ -294,7 +294,7 @@ namespace Orrery.EditorTools
                 float loudness = Mathf.Sqrt((float)(squares / samples.Length));
                 float join = Mathf.Abs(samples[samples.Length - 1] - samples[0]);
                 Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    "[Orrery] sky check: bed {0}: {1} samples, loudness {2:0.000}, peak {3:0.00}, the join steps {4:0.000} (largest step anywhere {5:0.000})",
+                    "[Nthplace] sky check: bed {0}: {1} samples, loudness {2:0.000}, peak {3:0.00}, the join steps {4:0.000} (largest step anywhere {5:0.000})",
                     bed, samples.Length, loudness, peak, join, biggestStep));
                 if (bad) problems.Add("bed " + bed + " has a sample that is not a number");
                 if (samples.Length != 8 * 22050) problems.Add("bed " + bed + " is not eight seconds");
@@ -372,7 +372,7 @@ namespace Orrery.EditorTools
             int wrongIndex = 0;
             for (int i = 0; i < was.triangles.Length; i++) if (was.triangles[i] != now.triangles[i]) wrongIndex++;
             Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "[Orrery] sky check: {0}: {1} vertices, furthest apart {2:0.000000} m, colour {3:0.000000}, {4} identical",
+                "[Nthplace] sky check: {0}: {1} vertices, furthest apart {2:0.000000} m, colour {3:0.000000}, {4} identical",
                 what, was.vertices.Length, furthest, uvFurthest, exact));
             if (furthest > Close) problems.Add(what + ": a vertex is " + furthest + " m from where the old sky had it");
             if (uvFurthest > Close) problems.Add(what + ": a colour differs by " + uvFurthest);

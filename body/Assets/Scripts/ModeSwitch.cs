@@ -65,7 +65,7 @@ namespace Orrery
             if (passthrough.subsystem == null || !passthrough.subsystem.running)
             {
                 if (field != null) field.Flash("Passthrough did not start. In the Link PC app, turn on Developer runtime features and Passthrough over Link. Ctrl+D returns to the Void.", 10f);
-                Debug.LogWarning("[Orrery] Passthrough subsystem is not running.");
+                Debug.LogWarning("[Nthplace] Passthrough subsystem is not running.");
             }
         }
     }

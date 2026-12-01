@@ -1,4 +1,4 @@
-# Nebula rooms plan
+# Nthplace rooms plan
 
 A room is the space around the user and the agents. The user picks or
 describes one, and an agent builds it while they stand in it.
@@ -902,7 +902,7 @@ it stops and tells the user. Each round costs one short turn.
 
 The brief:
 
-> You design rooms inside Nebula. The user is standing in a headset and sees
+> You design rooms inside Nthplace. The user is standing in a headset and sees
 > your room as you write it. Your only job is to edit the file room.json in
 > this folder. FORMAT.md describes every field and limit; the examples folder
 > shows complete rooms. Read FORMAT.md first.

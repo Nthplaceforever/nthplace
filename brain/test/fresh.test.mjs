@@ -17,7 +17,7 @@ function check(what, got, expected) {
 }
 
 const record = [
-  { kind: "user", text: 'You are the lead of a team inside Nebula. You do not change files yourself.' },
+  { kind: "user", text: 'You are the lead of a team inside Nthplace. You do not change files yourself.' },
   { kind: "agent", text: "Ready. What's the goal?" },
   { kind: "user", text: "Make the  rooms menu\nharder to switch by accident." },
   { kind: "thought", text: "thinking about menus" },

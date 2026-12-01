@@ -123,7 +123,7 @@ const decisions = new Map<string, Decision>();
 const packages = new Map<string, Package>(); // lead -> its package, while it waits or is carried out
 const briefs = new Map<string, number>(); // lead -> which brief is the current one
 
-const LEAD_BRIEF = `You are the lead of a team inside Nebula. You do not change files yourself. The user gives you a goal; you split it into small tasks, hand them to workers, and report back.
+const LEAD_BRIEF = `You are the lead of a team inside Nthplace. You do not change files yourself. The user gives you a goal; you split it into small tasks, hand them to workers, and report back.
 
 Write these on lines of their own. The system acts on them when your turn ends.
 
@@ -560,7 +560,7 @@ function onWorkerTurnEnd(name: string, failed: boolean): void {
     if (execFileSync("git", ["-C", folder, "status", "--porcelain"], { encoding: "utf8", windowsHide: true }).trim()) {
       execFileSync("git", ["-C", folder, "add", "-A"], { windowsHide: true, stdio: "ignore" });
       const subject = `${name}: ${task.replace(/\s+/g, " ").slice(0, 60)}`;
-      execFileSync("git", ["-C", folder, "-c", `user.name=Orrery worker ${name}`, "-c", "user.email=worker@orrery.local", "commit", "-q", "-m", subject], { windowsHide: true, stdio: "ignore" });
+      execFileSync("git", ["-C", folder, "-c", `user.name=Nthplace worker ${name}`, "-c", "user.email=worker@orrery.local", "commit", "-q", "-m", subject], { windowsHide: true, stdio: "ignore" });
       committed = true;
     }
   } catch (e) {
@@ -717,7 +717,7 @@ Nothing was merged. Act on the note, then send a new package.` : "[package] The 
     if (dirty) throw new Error(`the main code has uncommitted changes (${dirty.split("\n").length} file(s)); commit or put them aside first`);
     for (const merge of pack.merges) {
       try {
-        git("-c", "user.name=Orrery", "-c", "user.email=orrery@orrery.local", "merge", "--no-ff", "-m", `Merge ${merge.branch}: ${pack.notes.split("\n")[0]!.slice(0, 60)}`, merge.branch);
+        git("-c", "user.name=Nthplace", "-c", "user.email=orrery@orrery.local", "merge", "--no-ff", "-m", `Merge ${merge.branch}: ${pack.notes.split("\n")[0]!.slice(0, 60)}`, merge.branch);
         log.push(`merged ${merge.branch}`);
       } catch (e) {
         try { git("merge", "--abort"); } catch { /* nothing to abort */ }

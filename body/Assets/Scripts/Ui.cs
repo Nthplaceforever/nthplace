@@ -240,7 +240,7 @@ namespace Orrery
             {
                 shaderLooked = true;
                 shader = Resources.Load<Shader>("OrreryUi");
-                if (shader == null) Debug.LogWarning("[Orrery] The interface shader is missing; drawing plain rectangles.");
+                if (shader == null) Debug.LogWarning("[Nthplace] The interface shader is missing; drawing plain rectangles.");
             }
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
             quad.name = shapeName;

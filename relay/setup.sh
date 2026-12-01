@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Sets up the Orrery relay on a fresh Ubuntu server (docs/relay.md).
+# Sets up the Nthplace relay on a fresh Ubuntu server (docs/relay.md).
 #
 #   1. Point a DNS name at the server (an A record), e.g. relay.example.com
 #   2. From the PC, in the repository folder:
@@ -44,7 +44,7 @@ chmod -R a+rX,go-w "$DIR"
 
 cat > /etc/systemd/system/orrery-relay.service <<UNIT
 [Unit]
-Description=Orrery relay
+Description=Nthplace relay
 After=network.target
 
 [Service]
@@ -87,5 +87,5 @@ echo
 systemctl is-active orrery-relay && echo "relay: running"
 echo "Check from anywhere:  curl https://$NAME/health   (should print: orrery relay)"
 echo "The web app is at:    https://$NAME/"
-echo "Then on the PC, put this in ~/.orrery/relay.json and restart Orrery:"
+echo "Then on the PC, put this in ~/.orrery/relay.json and restart Nthplace:"
 echo "  {\"url\": \"wss://$NAME\"}"

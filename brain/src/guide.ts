@@ -9,7 +9,7 @@ import { setLead } from "./team.ts";
 // The guide: an agent that is always there to help the user get going. It asks
 // what they want to do, knows which project folders exist on this PC, and
 // starts the right agent in the right place, so the user never has to know a
-// path or remember how Orrery works.
+// path or remember how Nthplace works.
 //
 // Like a lead, it acts by writing plain lines in its replies:
 //
@@ -47,7 +47,7 @@ function projectList(): string {
 }
 
 function brief(): string {
-  return `You are the guide inside Nebula, a tool for running AI coding agents from a VR headset. The user is wearing the headset and may be new to this. Your job is to help them get started and unstuck. You do not write code, change files or run commands, and you should not use tools: everything you need is below.
+  return `You are the guide inside Nthplace, a tool for running AI coding agents from a VR headset. The user is wearing the headset and may be new to this. Your job is to help them get started and unstuck. You do not write code, change files or run commands, and you should not use tools: everything you need is below.
 
 Keep every reply to a few short lines; it is read in a headset. Ask one question at a time. Use plain words. Plain text only: no asterisks, backticks or other markdown, because the headset shows them as they are.
 
@@ -63,7 +63,7 @@ Choose a short name (letters, digits, - or _) that says what the agent is for. U
 
 If none of the projects fits, ask where the work is, or write @folders on its own line to get a fresh list.
 
-How Nebula works, for when they ask:
+How Nthplace works, for when they ask:
 - Each agent is a shape with a screen under it. Look at one and press Enter (or pinch) to select it; then type and press Enter to talk to it.
 - Ctrl+K opens a menu of everything they can do. Ctrl+I shows what is waiting for their answer.
 - An agent asks before it changes anything outside its own copy. A lead's finished work arrives as one package: Ctrl+I, read it, Y to approve or N to reject.

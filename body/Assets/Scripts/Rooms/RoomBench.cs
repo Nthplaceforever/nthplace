@@ -23,7 +23,7 @@ namespace Orrery
     // bench: on or off" in the command list, which needs no second press. While
     // on it holds the frame-rate readout on and writes, once a second:
     //
-    //   [Orrery] bench type=tris level=3 value=60000 tris=60000 draws=4 parts=0 lights=0
+    //   [Nthplace] bench type=tris level=3 value=60000 tris=60000 draws=4 parts=0 lights=0
     //
     // tris, draws, parts and lights are what the bench itself added; today's
     // interface and sky are on top of that.
@@ -157,7 +157,7 @@ namespace Orrery
             if (!on && Time.unscaledTime - firstPress > SecondPress)
             {
                 firstPress = Time.unscaledTime;
-                Debug.Log("[Orrery] bench: press Insert again to switch on");
+                Debug.Log("[Nthplace] bench: press Insert again to switch on");
                 return;
             }
             firstPress = -10f;
@@ -216,10 +216,10 @@ namespace Orrery
         {
             if (material == null || material.shader == null || !material.shader.isSupported)
             {
-                Debug.LogError("[Orrery] bench: " + materialName + " is missing or its shader cannot draw here.");
+                Debug.LogError("[Nthplace] bench: " + materialName + " is missing or its shader cannot draw here.");
                 return false;
             }
-            Debug.Log("[Orrery] bench material " + materialName + " shader=" + material.shader.name + " keywords=" + string.Join(",", material.shaderKeywords));
+            Debug.Log("[Nthplace] bench material " + materialName + " shader=" + material.shader.name + " keywords=" + string.Join(",", material.shaderKeywords));
             return true;
         }
 
@@ -233,7 +233,7 @@ namespace Orrery
             anchor = labelRoot = null;
             label = null;
             FrameRate.Hold(false);
-            Debug.Log("[Orrery] bench off");
+            Debug.Log("[Nthplace] bench off");
         }
 
         void Anchor()
@@ -305,7 +305,7 @@ namespace Orrery
             Random.state = before;
             sinceLog = 0f;
             Describe();
-            Debug.Log(string.Format(CultureInfo.InvariantCulture, "[Orrery] bench built type={0} level={1} ms={2:0.0} desk={3}",
+            Debug.Log(string.Format(CultureInfo.InvariantCulture, "[Nthplace] bench built type={0} level={1} ms={2:0.0} desk={3}",
                 Names[type], level, watch.Elapsed.TotalMilliseconds, Desk() ? 1 : 0));
         }
 
@@ -597,7 +597,7 @@ namespace Orrery
             if (sinceLog < 1f) return;
             sinceLog = 0f;
             Debug.Log(string.Format(CultureInfo.InvariantCulture,
-                "[Orrery] bench type={0} level={1} value={2:0.####} tris={3} draws={4} parts={5} lights={6}",
+                "[Nthplace] bench type={0} level={1} value={2:0.####} tris={3} draws={4} parts={5} lights={6}",
                 Names[type], level, value, tris, draws, parts, lights));
         }
 

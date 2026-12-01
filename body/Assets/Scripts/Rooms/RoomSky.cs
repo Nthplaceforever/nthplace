@@ -74,7 +74,7 @@ namespace Orrery
             Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
             if (shader == null || mode == null || mode.viewCamera == null)
             {
-                Debug.LogWarning("[Orrery] No sky: the shader or the camera is missing.");
+                Debug.LogWarning("[Nthplace] No sky: the shader or the camera is missing.");
                 return null;
             }
             var sky = new GameObject("Room Sky (" + recipe.id + ")").AddComponent<RoomSky>();

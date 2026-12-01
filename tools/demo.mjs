@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// The demo kit: throwaway projects to film Nebula with, so nothing private is
+// The demo kit: throwaway projects to film Nthplace with, so nothing private is
 // on camera and every take starts from the same place.
 //
 //   node tools/demo.mjs reset [folder]    make the demo folder, or wipe and remake it
@@ -223,7 +223,7 @@ function makeRepo(folder, files) {
   git(folder, "init", "-q");
   git(folder, "symbolic-ref", "HEAD", "refs/heads/main");
   // All of this is for this repository only.
-  git(folder, "config", "user.name", "Nebula Demo");
+  git(folder, "config", "user.name", "Nthplace Demo");
   git(folder, "config", "user.email", "demo@example.invalid");
   git(folder, "config", "commit.gpgsign", "false");
   git(folder, "config", "core.autocrlf", "false");
@@ -361,12 +361,12 @@ A. REHEARSE on the dashboard (your own brain can keep running)
 
 B. FILM in the headset (the demo brain takes your own brain's place)
 
-  First, when your agents are idle, close your own Nebula window. Then:
+  First, when your agents are idle, close your own Nthplace window. Then:
 
   ${brainCommand(folder, home, `--lan --port ${HEADSET_PORT}`)}
 
   Dashboard: http://127.0.0.1:${HEADSET_PORT}
-  Open Nebula in the headset on the same Wi-Fi and click Allow next to its number.
+  Open Nthplace in the headset on the same Wi-Fi and click Allow next to its number.
   (It pairs with the demo brain; it will pair again when you go back to yours.)
 
   Once paired, to use the USB cable instead of Wi-Fi:  adb reverse tcp:${HEADSET_PORT} tcp:${HEADSET_PORT}

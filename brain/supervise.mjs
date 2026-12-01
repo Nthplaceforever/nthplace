@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Keeps the brain running. Nebula.cmd starts this, and this starts the brain.
+// Keeps the brain running. Nthplace.cmd starts this, and this starts the brain.
 //
 //   - When the brain exits asking to be restarted (from the dashboard or the
 //     headset), it is started again. Agents pick their conversations back up.
 //   - Once the brain has run for a minute, a copy of its code is kept as
 //     "the last version that worked".
 //   - If new brain code fails to start, that copy is run instead, so there is
-//     always a working Orrery to fix the problem from. Asking for a restart
+//     always a working Nthplace to fix the problem from. Asking for a restart
 //     tries the new code again.
 //
 // Closing the window, or Ctrl+C, stops everything.

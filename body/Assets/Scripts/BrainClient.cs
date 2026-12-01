@@ -90,7 +90,7 @@ namespace Orrery
             PlayerPrefs.DeleteKey(TokenKey);
             PlayerPrefs.Save();
             connectionEvents.Enqueue(false);
-            status = "Looking for Nebula on your Wi-Fi...";
+            status = "Looking for Nthplace on your Wi-Fi...";
             StartLoop();
         }
 
@@ -131,7 +131,7 @@ namespace Orrery
         }
 
         // When the app runs on the PC itself (the editor, or over Link), the brain is
-        // on the same machine and its secret is in the user's own Orrery folder.
+        // on the same machine and its secret is in the user's own Nthplace folder.
         static string LocalSecret()
         {
 #if UNITY_EDITOR || UNITY_STANDALONE
@@ -163,7 +163,7 @@ namespace Orrery
                         status = "Reaching your PC through the relay...";
                         if (!await RelaySession(relayUrl, secret, 8000, token))
                         {
-                            status = "Cannot reach your PC through the relay.\nIs the PC on, with Nebula running?";
+                            status = "Cannot reach your PC through the relay.\nIs the PC on, with Nthplace running?";
                             await Task.Delay(3000, token);
                         }
                         continue;
@@ -195,13 +195,13 @@ namespace Orrery
                     }
                     else if (!paired || pairedFailures >= 2)
                     {
-                        if (!paired) status = "Looking for Nebula on your Wi-Fi...";
+                        if (!paired) status = "Looking for Nthplace on your Wi-Fi...";
                         Found found = await Find(2000, token);
                         if (found == null)
                         {
                             status = paired
-                                ? "Cannot reach Nebula on your PC.\nOn the PC, double-click Nebula.cmd."
-                                : "No Nebula found on this Wi-Fi.\nOn the PC, double-click Nebula.cmd.";
+                                ? "Cannot reach Nthplace on your PC.\nOn the PC, double-click Nthplace.cmd."
+                                : "No Nthplace found on this Wi-Fi.\nOn the PC, double-click Nthplace.cmd.";
                         }
                         else
                         {
@@ -215,7 +215,7 @@ namespace Orrery
                             }
 
                             string number = random.Next(0, 10000).ToString("D4");
-                            status = $"Found Nebula on {found.name}.\nOn that PC, click Allow next to the number  {number}";
+                            status = $"Found Nthplace on {found.name}.\nOn that PC, click Allow next to the number  {number}";
                             PairResult result = await AskToPair(found, number, token);
                             if (result != null && result.ok && !string.IsNullOrEmpty(result.token))
                             {
@@ -230,7 +230,7 @@ namespace Orrery
                     }
                     else
                     {
-                        status = "Connecting to Nebula on your PC...";
+                        status = "Connecting to Nthplace on your PC...";
                     }
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested) { return; }
@@ -379,7 +379,7 @@ namespace Orrery
             }
         }
 
-        // Shouts on the local network and waits for an Orrery brain to answer.
+        // Shouts on the local network and waits for an Nthplace brain to answer.
         async Task<Found> Find(int waitMs, CancellationToken token)
         {
             using (var udp = new UdpClient(AddressFamily.InterNetwork))
@@ -502,7 +502,7 @@ namespace Orrery
                 }
                 BrainMessage message;
                 try { message = JsonUtility.FromJson<BrainMessage>(json); }
-                catch (Exception e) { Debug.LogWarning("[Orrery] Bad message from brain: " + e.Message); continue; }
+                catch (Exception e) { Debug.LogWarning("[Nthplace] Bad message from brain: " + e.Message); continue; }
                 if (message != null) MessageReceived?.Invoke(message);
             }
         }

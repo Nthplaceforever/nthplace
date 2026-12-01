@@ -30,7 +30,8 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
 const home = process.env.ORRERY_HOME || join(homedir(), ".orrery");
 const out = join(home, "public");
 const blockFile = join(home, "publish-block.txt");
-const SKIP = [/^docs\/screens\//, /^docs\/rooms-handoff\.md$/, /^docs\/demo-plan\.md$/];
+// The two old launchers stay in the working folder for existing shortcuts and are not published.
+const SKIP = [/^docs\/screens\//, /^docs\/rooms-handoff\.md$/, /^docs\/demo-plan\.md$/, /^Nebula\.cmd$/, /^Orrery\.cmd$/];
 const WHO = ["-c", "user.name=Nthplace", "-c", "user.email=noreply@nthplace.com", "-c", "commit.gpgsign=false"];
 const checkOnly = process.argv.includes("--check");
 

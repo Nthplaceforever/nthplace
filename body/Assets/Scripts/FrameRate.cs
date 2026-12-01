@@ -144,7 +144,7 @@ namespace Orrery
             CultureInfo plain = CultureInfo.InvariantCulture;
             label.text = string.Format(plain, "{0:0} fps  slowest {1:0} ms  agents {2}", average, worst, agents);
             label.color = Mathf.Abs(average - refresh) <= refresh * 0.05f ? Ui.Text : Amber;
-            Debug.Log(string.Format(plain, "[Orrery] fps avg={0:0.0} worst_ms={1:0.0} agents={2} refresh={3:0}", average, worst, agents, refresh));
+            Debug.Log(string.Format(plain, "[Nthplace] fps avg={0:0.0} worst_ms={1:0.0} agents={2} refresh={3:0}", average, worst, agents, refresh));
         }
 
         int AgentCount()

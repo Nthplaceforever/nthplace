@@ -283,7 +283,7 @@ export function isReadOnlyCommand(folder: string, command: string): boolean {
 // Tier 3: must this request go to the user, whatever a lead thinks? True for
 // anything that is not a command or a file change, for changes outside the
 // copy, and for commands that delete, install, push, use the network, touch
-// Orrery itself, or name a path outside the copy. When in doubt it is true.
+// Nthplace itself, or name a path outside the copy. When in doubt it is true.
 //
 // For commands this is a BLOCK LIST, AND IT CAN NEVER BE COMPLETE. A script, an
 // alias, an encoded or assembled command, or simply the code a test runs can do
@@ -293,11 +293,11 @@ const USER_ONLY = /\b(push|publish|install|uninstall|rm|del|erase|rmdir|rd|forma
 const ORRERY_ITSELF = /\.orrery|4477|push\.mjs|supervise\.mjs|orrery\.cmd/i;
 
 // The command with every mention of the worker's own copy replaced by ".".
-// A worker's copy lives inside Orrery's own folder (~/.orrery/work/<name>), and
+// A worker's copy lives inside Nthplace's own folder (~/.orrery/work/<name>), and
 // its shell often writes paths as /c/Users/..., so without this a worker that
 // names its own folder in full would always be sent to the user, even to run
 // its tests. Only the copy itself is taken out: its neighbours, the rest of
-// Orrery's folder, and anything reached with ".." are still caught below.
+// Nthplace's folder, and anything reached with ".." are still caught below.
 function withoutOwnCopy(folder: string, command: string): string {
   const windows = resolve(folder);
   const forward = windows.replace(/\\/g, "/");

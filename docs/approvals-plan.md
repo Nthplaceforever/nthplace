@@ -11,7 +11,7 @@ This is a plan. Nothing here is built.
 ### The hard line stays
 
 These always reach the user: deleting, installing, pushing, merging into main,
-a headset build, restarting the brain, anything outside the copy, and Nebula's
+a headset build, restarting the brain, anything outside the copy, and Nthplace's
 own settings. This plan changes **how** they reach the user (in a package, not
 one pop-up each). It never lets anyone else say yes to them.
 
@@ -409,7 +409,7 @@ on by default in phase 5.
 1. Do you accept that a task grant lets that agent run code with your rights,
    including code that could approve its own package? If not, we build only
    "batch into the package", and agents cannot test until you allow it.
-2. When an agent wants something on the hard line mid-task, may Nebula refuse it
+2. When an agent wants something on the hard line mid-task, may Nthplace refuse it
    quietly and list it in the package (planned), or should it ask you at once?
 3. Should a new agent get its own copy even when your project has uncommitted
    changes that the copy will not contain? The plan says yes, with a warning.

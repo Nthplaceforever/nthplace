@@ -24,12 +24,12 @@ After `worst` comes `tris` again. While on, the frame-rate readout and its log
 are on too, and every second the log gets:
 
 ```
-[Orrery] bench type=tris level=3 value=60000 tris=60000 draws=4 parts=0 lights=0
+[Nthplace] bench type=tris level=3 value=60000 tris=60000 draws=4 parts=0 lights=0
 ```
 
 `tris`, `draws`, `parts` and `lights` are only what the bench added. The agents,
 the interface and the sky are on top. Each change also logs
-`[Orrery] bench built type=.. level=.. ms=.. desk=0|1`.
+`[Nthplace] bench built type=.. level=.. ms=.. desk=0|1`.
 
 The load appears where the head faces when the bench is switched on or the kind
 changes, 4 m or more away, and stays there.
@@ -106,7 +106,7 @@ anything**.
 adb shell am force-stop com.orrery.body
 adb shell am start -n com.orrery.body/com.unity3d.player.UnityPlayerGameActivity
 adb logcat -c
-adb logcat -s Unity | grep --line-buffered '\[Orrery\]' | tee bench.log    # third terminal
+adb logcat -s Unity | grep --line-buffered '\[Nthplace\]' | tee bench.log    # third terminal
 ```
 
 **Void, sky, view.** The first key after the app starts is lost.

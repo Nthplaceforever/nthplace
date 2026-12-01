@@ -66,10 +66,10 @@ namespace Orrery
 
         void OnSpeech(string json)
         {
-            if (muted) { Debug.Log("[Orrery] speech arrived but this headset is muted (Ctrl+Q)"); return; }
+            if (muted) { Debug.Log("[Nthplace] speech arrived but this headset is muted (Ctrl+Q)"); return; }
             SpeechMessage message;
             try { message = JsonUtility.FromJson<SpeechMessage>(json); }
-            catch (Exception e) { Debug.LogWarning("[Orrery] Bad speech message: " + e.Message); return; }
+            catch (Exception e) { Debug.LogWarning("[Nthplace] Bad speech message: " + e.Message); return; }
             if (message == null || string.IsNullOrEmpty(message.audio)) return;
             if (message.rate < 8000 || message.rate > 48000 || message.channels < 1 || message.channels > 2) return;
 
@@ -89,12 +89,12 @@ namespace Orrery
             {
                 if (view == null || view.AgentName != message.agent) continue;
                 view.Play(clip, Volume);
-                Debug.Log($"[Orrery] speech: playing {clip.length:F1} s for {message.agent}: {message.text}");
+                Debug.Log($"[Nthplace] speech: playing {clip.length:F1} s for {message.agent}: {message.text}");
                 Destroy(clip, clip.length + 1f);
                 return;
             }
             Destroy(clip);
-            Debug.LogWarning("[Orrery] speech for an agent that is not in the scene: " + message.agent);
+            Debug.LogWarning("[Nthplace] speech for an agent that is not in the scene: " + message.agent);
         }
     }
 }

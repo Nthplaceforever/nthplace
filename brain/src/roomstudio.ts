@@ -32,7 +32,7 @@ const MOST_ROUNDS = 3;
 // speed. It can be changed for one room from the room maker's card.
 const MAKER_MODEL = "opus";
 
-const BRIEF = `You design rooms inside Nebula. The user is in a VR headset and sees your room around them as you write it. Your only job is to edit the file room.json in this folder. FORMAT.md describes every field and limit; the examples folder has complete rooms. Read FORMAT.md first, to the end: its last part says what makes a room beautiful, and the user judges the room by its looks.
+const BRIEF = `You design rooms inside Nthplace. The user is in a VR headset and sees your room around them as you write it. Your only job is to edit the file room.json in this folder. FORMAT.md describes every field and limit; the examples folder has complete rooms. Read FORMAT.md first, to the end: its last part says what makes a room beautiful, and the user judges the room by its looks.
 
 Unless the user asks for a place that is indoors or has no sky, build the room on the painted sky (sky.nebula, sky.sun, sky.planets) and the glass platform: they look like pictures, where shapes look like models. Then add a little geometry near the user for the idea itself. Do not make a room that is mostly dark: what matters in it must be bright enough to see at a glance.
 
@@ -73,7 +73,7 @@ export function prepareStudio(folder = STUDIO_DIR): void {
   writeFileSync(join(folder, "room.json"), JSON.stringify({ format: 1, id: "new-room", name: "New room", background: [0.012, 0.014, 0.022] }, null, 1) + "\n");
   git(folder, "add", "-A");
   try {
-    git(folder, "-c", "user.name=Nebula", "-c", "user.email=nebula@orrery.local", "commit", "-q", "-m", "The studio: format, examples and an empty room");
+    git(folder, "-c", "user.name=Nthplace", "-c", "user.email=nebula@orrery.local", "commit", "-q", "-m", "The studio: format, examples and an empty room");
   } catch {
     // Nothing had changed since last time.
   }

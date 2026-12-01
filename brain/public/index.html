@@ -1027,7 +1027,7 @@ document.getElementById("settings-toggle").addEventListener("click", (e) => {
 fetch("/pairing").then((r) => r.json()).then((p) => {
   const pair = document.getElementById("pair");
   if (!p.lan) { pair.textContent = "Headset over Wi-Fi: off (start with --lan)"; return; }
-  pair.textContent = "Headset over Wi-Fi: on. Open Nebula in the headset and a request appears here.";
+  pair.textContent = "Headset over Wi-Fi: on. Open Nthplace in the headset and a request appears here.";
 }).catch(() => {});
 connect();
 </script>

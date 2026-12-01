@@ -75,7 +75,7 @@ const makePackage = () => {
 
 function reset() {
   agents.clear(); lead = ""; workers = []; pack = null;
-  add("guide", "C:\\Users\\you\\.orrery\\guide", [["agent", "Welcome to Orrery! What would you like to make or work on today?"]]);
+  add("guide", "C:\\Users\\you\\.orrery\\guide", [["agent", "Welcome to Nthplace! What would you like to make or work on today?"]]);
   const n = Number(arg("--agents", 0));
   const demo = [
     ["api", "C:\\code\\shop-api", [["user", "add a login route"], ["agent", "I'll add a POST /login route and a test.\nFirst I'm reading the existing routes."], ["tool", "", "Read src/server/routes/index.ts", "completed"], ["agent", "The routes are registered in one place. Adding login there."]]],

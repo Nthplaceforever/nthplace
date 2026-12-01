@@ -1,8 +1,11 @@
 # Nthplace
 
-The product is called Nthplace (nthplace.com). It was called Nebula, and before
-that Orrery; code, folders and ids still use the old names, and "Nebula" is
-still the name of a room.
+The product is called Nthplace (nthplace.com). Everything a person reads says Nthplace. The names the program runs on still say
+Orrery (the first name): the `~/.orrery` folder, `com.orrery.body`,
+`namespace Orrery`, `ORRERY_HOME`, `X-Orrery-Token`, shader names. Do not rename
+those piecemeal: they change together, in one step, with the folder moved for
+the user. "Nebula" (the second name) is now only the name of a room and of the
+cloud in the sky.
 
 Mission control for AI coding agents in VR.
 
@@ -50,7 +53,7 @@ Two modes:
      the worker's lead.
   3. *The user, always.* Anything outside a worker's copy, deleting, installing,
      pushing, merging into the main code, pushing a build to the headset,
-     restarting the brain, Nebula's own settings. These reach the user as one
+     restarting the brain, Nthplace's own settings. These reach the user as one
      package to review with patch notes, not one request at a time.
      `needsUser` in `rules.ts` decides what a lead may never clear, including
      installs by any package manager, git commands that move other branches or

@@ -51,17 +51,17 @@ namespace Orrery.EditorTools
                 foreach (string file in files)
                 {
                     RoomRecipe recipe = RoomRecipe.Read(File.ReadAllText(file), out string error);
-                    if (recipe == null) { Debug.LogError("[Orrery] room photo: " + file + " refused: " + error); failed++; continue; }
+                    if (recipe == null) { Debug.LogError("[Nthplace] room photo: " + file + " refused: " + error); failed++; continue; }
                     string picture = Path.Combine(outFolder, recipe.id + ".png");
                     try
                     {
                         File.WriteAllBytes(picture, Photograph(recipe));
-                        Debug.Log("[Orrery] room photo: " + picture);
+                        Debug.Log("[Nthplace] room photo: " + picture);
                     }
-                    catch (Exception e) { Debug.LogError("[Orrery] room photo: " + recipe.id + " failed: " + e); failed++; }
+                    catch (Exception e) { Debug.LogError("[Nthplace] room photo: " + recipe.id + " failed: " + e); failed++; }
                 }
             }
-            catch (Exception e) { Debug.LogError("[Orrery] room photo failed: " + e); failed++; }
+            catch (Exception e) { Debug.LogError("[Nthplace] room photo failed: " + e); failed++; }
             if (Application.isBatchMode) EditorApplication.Exit(failed == 0 ? 0 : 1);
         }
 

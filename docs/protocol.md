@@ -1,4 +1,4 @@
-# Nebula brain protocol (version 1)
+# Nthplace brain protocol (version 1)
 
 This is the contract between the brain and anything that displays it: the web
 dashboard today, the headset app later. The TypeScript types live in
@@ -398,7 +398,7 @@ is created if it does not exist yet.
 
 `name` must match `^[A-Za-z0-9][A-Za-z0-9 _-]{0,39}$`, not end with a space or a
 dot, and not be a name Windows reserves (`CON`, `NUL`, `COM1` and so on). The
-result must be a direct child of the projects folder, outside Nebula's own
+result must be a direct child of the projects folder, outside Nthplace's own
 folder, and nothing may be there already. Nothing is ever overwritten or
 deleted; if git fails half way the folder is left as it is.
 

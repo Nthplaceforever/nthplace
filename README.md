@@ -52,14 +52,15 @@ There is no ready-made file yet, so you build it once yourself.
    Unity.exe -batchmode -quit -projectPath body -buildTarget Android -executeMethod Orrery.EditorTools.OrrerySetup.BuildQuest -logFile body/Logs/quest-build.log
    ```
 
-   It takes about four minutes and writes `body/Builds/Orrery.apk`.
-3. Connect the headset by USB and run `adb install -r body/Builds/Orrery.apk`.
+   It takes about four minutes and writes `body/Builds/Nthplace.apk`.
+3. Connect the headset by USB and run `adb install -r body/Builds/Nthplace.apk`.
    The adb program comes with the Android support in Unity.
 4. Pair a Bluetooth keyboard to the headset, start `Nthplace.cmd` on the PC and
    open the app in the headset.
 
-Code, folders and ids still say "Orrery" or "Nebula", the earlier names of the
-project.
+Inside the code some names still say "Orrery", the earliest name of the
+project (the settings folder `~/.orrery`, the app id, the code namespace).
+"Nebula" is the name of a room.
 
 ## Status
 

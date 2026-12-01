@@ -80,7 +80,7 @@ namespace Orrery
             {
                 if (toldNebula) return;
                 toldNebula = true;
-                Debug.LogWarning("[Orrery] room guard: " + rate.ToString("0.0") + " frames a second in Nebula itself. The room is not the cause.");
+                Debug.LogWarning("[Nthplace] room guard: " + rate.ToString("0.0") + " frames a second in Nebula itself. The room is not the cause.");
                 return;
             }
 
@@ -94,14 +94,14 @@ namespace Orrery
             string problem = rate.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " frames a second";
             if (Level >= 3)
             {
-                Debug.LogWarning("[Orrery] room guard: '" + id + "' ran at " + problem + ". Back to Nebula.");
+                Debug.LogWarning("[Nthplace] room guard: '" + id + "' ran at " + problem + ". Back to Nebula.");
                 if (field != null) field.Flash("That room ran too slowly here (" + problem + "), so this is Nebula again.", 8f);
                 if (RoomLink.Instance != null) RoomLink.Instance.TellGuard(id, 3, rate, slowest, "too slow: " + problem + "; the headset went back to Nebula");
                 RoomLink.BackToNebula();
             }
             else
             {
-                Debug.LogWarning("[Orrery] room guard: '" + id + "' ran at " + problem + ". Now at level " + Level + ".");
+                Debug.LogWarning("[Nthplace] room guard: '" + id + "' ran at " + problem + ". Now at level " + Level + ".");
                 if (RoomLink.Instance != null) RoomLink.Instance.TellGuard(id, Level, rate, slowest, "too slow: " + problem + "; parts of the room were switched off");
                 Restart(Settle);
             }

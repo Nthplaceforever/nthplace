@@ -288,7 +288,7 @@ namespace Orrery
                         Say("That room cannot be shown: " + error, 6f);
                         return;
                     }
-                    foreach (string warning in recipe.warnings) Debug.LogWarning("[Orrery] room '" + message.id + "': " + warning);
+                    foreach (string warning in recipe.warnings) Debug.LogWarning("[Nthplace] room '" + message.id + "': " + warning);
                     revisions[recipe] = message.revision;
                     if (draft)
                     {
@@ -302,7 +302,7 @@ namespace Orrery
                 }
                 // room_status is other viewers' news; a headset has no use for it yet.
             }
-            catch (Exception e) { Debug.LogWarning("[Orrery] room: a message from the brain could not be used: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("[Nthplace] room: a message from the brain could not be used: " + e.Message); }
         }
 
         void Build(RoomRecipe recipe, string id, int revision, bool remember)
@@ -383,7 +383,7 @@ namespace Orrery
 
         void Say(string text, float seconds)
         {
-            Debug.Log("[Orrery] room: " + text);
+            Debug.Log("[Nthplace] room: " + text);
             if (field != null) field.Flash(text, seconds);
         }
     }

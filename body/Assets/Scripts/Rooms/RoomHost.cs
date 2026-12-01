@@ -68,7 +68,7 @@ namespace Orrery
             if (IsBuiltIn(id) ? Show(id) : Show(Saved(id))) return;
             // A saved room that fails at the start gives way to the built-in Nebula.
             if (!Show(BuiltIn[0]))
-                Debug.LogError("[Orrery] room: no built-in room could be read; the sky stays empty.");
+                Debug.LogError("[Nthplace] room: no built-in room could be read; the sky stays empty.");
         }
 
         public static bool IsBuiltIn(string id) => Array.IndexOf(BuiltIn, id) >= 0;
@@ -86,7 +86,7 @@ namespace Orrery
             }
             catch (Exception e)
             {
-                Debug.LogWarning("[Orrery] room: the saved room could not be read: " + e.Message);
+                Debug.LogWarning("[Nthplace] room: the saved room could not be read: " + e.Message);
                 return null;
             }
         }
@@ -101,7 +101,7 @@ namespace Orrery
                 PlayerPrefs.SetString(PrefKey, recipe.id);
                 PlayerPrefs.Save();
             }
-            catch (Exception e) { Debug.LogWarning("[Orrery] room: could not remember the room: " + e.Message); }
+            catch (Exception e) { Debug.LogWarning("[Nthplace] room: could not remember the room: " + e.Message); }
         }
 
         // A built-in room by its id. False if it is missing or cannot be read.
@@ -116,7 +116,7 @@ namespace Orrery
         {
             if (known.TryGetValue(id, out RoomRecipe recipe)) return recipe;
             var file = Resources.Load<TextAsset>("Rooms/" + id);
-            if (file == null) { Debug.LogError("[Orrery] room: there is no built-in room '" + id + "'."); return null; }
+            if (file == null) { Debug.LogError("[Nthplace] room: there is no built-in room '" + id + "'."); return null; }
             recipe = Read(file.text, id);
             known[id] = recipe;     // a failure is remembered too, so it is not read again every time
             return recipe;
@@ -126,8 +126,8 @@ namespace Orrery
         public static RoomRecipe Read(string json, string label)
         {
             RoomRecipe recipe = RoomRecipe.Read(json, out string error);
-            if (recipe == null) { Debug.LogError("[Orrery] room '" + label + "' refused: " + error); return null; }
-            foreach (string warning in recipe.warnings) Debug.LogWarning("[Orrery] room '" + label + "': " + warning);
+            if (recipe == null) { Debug.LogError("[Nthplace] room '" + label + "' refused: " + error); return null; }
+            foreach (string warning in recipe.warnings) Debug.LogWarning("[Nthplace] room '" + label + "': " + warning);
             return recipe;
         }
 
@@ -154,7 +154,7 @@ namespace Orrery
                 if (made != null) Destroy(made.gameObject);
                 if (madeBody != null) Destroy(madeBody.gameObject);
                 if (madeAir != null) Destroy(madeAir.gameObject);
-                Debug.LogError("[Orrery] room '" + recipe.id + "' could not be built: " + e);
+                Debug.LogError("[Nthplace] room '" + recipe.id + "' could not be built: " + e);
                 return false;
             }
             // One that never got to show.
@@ -168,7 +168,7 @@ namespace Orrery
             nextSound = madeSound;
             nextRecipe = recipe;
             Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                "[Orrery] room '{0}' building, first part took {1:0.0} ms", recipe.id, (Time.realtimeSinceStartup - started) * 1000f));
+                "[Nthplace] room '{0}' building, first part took {1:0.0} ms", recipe.id, (Time.realtimeSinceStartup - started) * 1000f));
             if (sky == null) Swap();    // nothing to keep showing: the stars at once, the rest when it is made
             return true;
         }
@@ -225,13 +225,13 @@ namespace Orrery
             {
                 if (body.Ready) body.Hidden = false;
                 Debug.Log(string.Format(System.Globalization.CultureInfo.InvariantCulture,
-                    "[Orrery] room '{0}' shapes: {1} triangles in {2} draw calls, {3} copies left out of the clear space, built in {4:0.0} ms",
+                    "[Nthplace] room '{0}' shapes: {1} triangles in {2} draw calls, {3} copies left out of the clear space, built in {4:0.0} ms",
                     Current.id, body.Triangles, body.DrawCalls, body.LeftOut, body.BuildMs));
             }
             // The colour behind everything; ModeSwitch uses it whenever the Void shows.
             mode.voidColor = Current.Background;
             if (!mode.Desk && mode.viewCamera != null) mode.viewCamera.backgroundColor = mode.voidColor;
-            Debug.Log("[Orrery] room '" + Current.id + "' showing");
+            Debug.Log("[Nthplace] room '" + Current.id + "' showing");
             Shown?.Invoke(Current);
         }
     }

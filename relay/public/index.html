@@ -11,7 +11,7 @@
 <title>Nthplace</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0e11'/%3E%3Cpath d='M32 12 50 22v20L32 52 14 42V22z M32 24l8 5v8l-8 5-8-5v-8z M32 12v12 M50 22l-10 7 M50 42l-10-5 M32 52V42 M14 42l10-5 M14 22l10 7' fill='none' stroke='%23e9edf5' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
 <!--
-  Nebula on the web: the agents on your own PC, from a phone or any browser.
+  Nthplace on the web: the agents on your own PC, from a phone or any browser.
 
   This one page is served from two places:
     - by the relay (https://relay.example.com/): it reaches the PC through the
@@ -220,7 +220,7 @@
     <button class="go" type="submit">Connect</button>
   </form>
   <div class="err" id="connect-err"></div>
-  <small>The code is on your PC: open Nebula there and look under "Open on your phone". It stays in this browser and is never sent anywhere; everything between here and your PC is encrypted with it.</small>
+  <small>The code is on your PC: open Nthplace there and look under "Open on your phone". It stays in this browser and is never sent anywhere; everything between here and your PC is encrypted with it.</small>
 </div></div>
 <div id="toast" hidden></div>
 
@@ -503,7 +503,7 @@ function drawList() {
     empty.append(el("b", "", "No agents yet"), "Press New, pick a project, and say what you want done.");
     list.append(empty);
   }
-  document.title = (needs ? "(" + needs + ") " : "") + "Nebula";
+  document.title = (needs ? "(" + needs + ") " : "") + "Nthplace";
   $("where").textContent = !link.ready ? "" : DIRECT ? "On this PC" : "Connected to your PC";
 }
 
@@ -936,11 +936,11 @@ link.onstate = (state) => {
   }
   // The first tries fail quietly on the connect screen; after that, say so.
   if (!$("connect").hidden) {
-    if (state === "down") { $("connect-err").textContent = "Could not reach your PC. Check the code, and that Nebula is running there."; link.stop(); store.set("nebula.code", null); }
+    if (state === "down") { $("connect-err").textContent = "Could not reach your PC. Check the code, and that Nthplace is running there."; link.stop(); store.set("nebula.code", null); }
     return;
   }
   net.hidden = false;
-  $("net-text").textContent = state === "connecting" ? "Connecting to your PC…" : DIRECT ? "Lost the connection to Nebula on this PC. Trying again…" : "Cannot reach your PC. Is Nebula running there? Trying again…";
+  $("net-text").textContent = state === "connecting" ? "Connecting to your PC…" : DIRECT ? "Lost the connection to Nthplace on this PC. Trying again…" : "Cannot reach your PC. Is Nthplace running there? Trying again…";
   $("where").textContent = "";
 };
 $("net-retry").addEventListener("click", () => link.retry());
@@ -965,7 +965,7 @@ function drawFoot() {
   if (DIRECT) {
     // On the PC itself: how to open this on a phone.
     fetch("/pairing").then((r) => r.json()).then((p) => {
-      if (!p.relay || !p.code) { foot.textContent = "To use this from your phone, give Nebula a relay (docs/relay.md)."; return; }
+      if (!p.relay || !p.code) { foot.textContent = "To use this from your phone, give Nthplace a relay (docs/relay.md)."; return; }
       const site = p.relay.replace(/^ws/, "http");
       foot.append("Open on your phone:  ", el("b", "", site.replace(/^https?:\/\//, "")), "   code  ", el("b", "", p.code));
     }).catch(() => {});

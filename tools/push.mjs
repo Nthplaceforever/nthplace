@@ -22,9 +22,9 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const body = join(root, "body");
-const apk = join(body, "Builds", "Orrery.apk");
-const previousApk = join(body, "Builds", "Orrery.previous.apk");
-const goodApk = join(body, "Builds", "Orrery.good.apk");
+const apk = join(body, "Builds", "Nthplace.apk");
+const previousApk = join(body, "Builds", "Nthplace.previous.apk");
+const goodApk = join(body, "Builds", "Nthplace.good.apk");
 const log = join(body, "Logs", "quest-build.log");
 const lock = join(tmpdir(), "orrery-push.lock");
 const APP = "com.orrery.body";
@@ -125,7 +125,7 @@ function build() {
   const text = existsSync(log) ? readFileSync(log, "utf8") : "";
   const errors = [...new Set(text.split(/\r?\n/).filter((line) => /error CS\d+/.test(line)))];
   if (errors.length) fail(`The code does not compile:\n  ${errors.slice(0, 12).join("\n  ")}`);
-  const summary = text.match(/\[Orrery\] Quest build (\w+)[^\r\n]*/);
+  const summary = text.match(/\[Nthplace\] Quest build (\w+)[^\r\n]*/);
   if (result.status !== 0 || !summary || summary[1] !== "Succeeded" || !existsSync(apk) || statSync(apk).mtimeMs < started) {
     fail(`The build did not succeed. See ${log}`);
   }

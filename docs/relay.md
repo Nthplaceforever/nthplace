@@ -117,6 +117,6 @@ in a browser: a phone, a laptop, anything.
   devices and a relay they run; it is too short to stand up to someone who
   records a handshake and guesses offline. Before anyone else uses a relay,
   the code must be longer and the encryption reviewed from outside.
-- If the PC sleeps or Orrery is not running, there is nothing to reach.
+- If the PC sleeps or Nthplace is not running, there is nothing to reach.
 - The encryption has not been reviewed by anyone outside. It must be before
   strangers rely on it.

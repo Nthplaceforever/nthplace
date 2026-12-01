@@ -1,4 +1,4 @@
-// The Orrery relay: lets a headset reach its own PC from anywhere.
+// The Nthplace relay: lets a headset reach its own PC from anywhere.
 //
 // The brain on the PC makes an outgoing connection here and waits. A headset
 // connects here too, naming the same room. The relay passes bytes between

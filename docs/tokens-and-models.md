@@ -1,6 +1,6 @@
 # Tokens and models
 
-How Nebula counts what its agents use, keeps it down, and chooses which model
+How Nthplace counts what its agents use, keeps it down, and chooses which model
 does what. This was part of `brain/CLAUDE.md`; it is here so that only agents
 working on these parts carry it. The research behind the choices (2026-11-30)
 is in `~/nebula-research/reports/`.
@@ -99,7 +99,7 @@ is in `~/nebula-research/reports/`.
 
 ## What an agent starts with (`sessionMeta` in `brain/src/agent.ts`)
 
-- An agent in Nebula is **a blank tool for code** (the user's decision,
+- An agent in Nthplace is **a blank tool for code** (the user's decision,
   2026-11-30: "a blank tool just for VR, so no connectors"). It gets none of the
   user's own Claude Code setup: no personal settings, plugins or skills, no
   connectors (mail, documents, payments), no MCP servers, and only nine tools:

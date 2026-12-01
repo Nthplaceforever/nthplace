@@ -105,7 +105,7 @@ namespace Orrery
             if (message.type != "error" || !waiting || message.message == null || !message.message.Contains("unknown report")) return;
             waiting = false;
             oldBrain = true;
-            if (byHand) field.Flash("Restart Nebula on the PC to get this screen: its brain is older than this app.", 6f);
+            if (byHand) field.Flash("Restart Nthplace on the PC to get this screen: its brain is older than this app.", 6f);
         }
 
         // --- noticing the headset come off and go back on -------------------------
@@ -132,7 +132,7 @@ namespace Orrery
             leftAt = null;
             PlayerPrefs.DeleteKey(LeftKey);
             PlayerPrefs.Save();
-            Debug.Log("[Orrery] away: back after " + (int)seconds + " s");
+            Debug.Log("[Nthplace] away: back after " + (int)seconds + " s");
             if (seconds < MinAway || seconds > MaxAway) return;
             lastWindow = (float)seconds;
             if (!oldBrain) Ask((float)seconds, false);
@@ -357,7 +357,7 @@ namespace Orrery
                 Ui.Sound(needs > 0 ? Sounds.NeedsApproval : Sounds.Select, 0.4f);
             }
             refreshAt = clock + 3f;
-            Debug.Log("[Orrery] away: showing " + rows.Count + " rows at " + root.position);
+            Debug.Log("[Nthplace] away: showing " + rows.Count + " rows at " + root.position);
         }
 
         // --- what the buttons do ------------------------------------------------------
@@ -402,7 +402,7 @@ namespace Orrery
                 if (age > (byHand ? 5f : 45f))
                 {
                     waiting = false;
-                    if (byHand) field.Flash(brain != null && brain.Connected ? "Your PC did not answer. Restart Nebula on the PC to get this screen." : "Not connected to your PC.", 5f);
+                    if (byHand) field.Flash(brain != null && brain.Connected ? "Your PC did not answer. Restart Nthplace on the PC to get this screen." : "Not connected to your PC.", 5f);
                 }
             }
 

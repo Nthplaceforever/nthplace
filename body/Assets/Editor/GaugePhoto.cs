@@ -46,7 +46,7 @@ namespace Orrery.EditorTools
             Directory.CreateDirectory(folder);
             string file = Path.Combine(folder, "cache-gauge.png");
             File.WriteAllBytes(file, picture.EncodeToPNG());
-            Debug.Log("[Orrery] gauge photo: " + file);
+            Debug.Log("[Nthplace] gauge photo: " + file);
             Object.DestroyImmediate(picture);
             if (Application.isBatchMode) EditorApplication.Exit(0);
         }

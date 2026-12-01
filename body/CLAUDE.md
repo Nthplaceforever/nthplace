@@ -36,7 +36,7 @@ checked without the user:
   Ctrl combinations do not get through; F1 to F7 and F12 do (131 to 137, 142).
   The first key after the app starts is lost. F12 turns the room to face the
   headset as it lies, so everything is in the picture.
-- Frame rate: F10 (keyevent 140) shows or hides a readout (`FrameRate.cs`); while on, `adb logcat -s Unity` gets an `[Orrery] fps ...` line every second.
+- Frame rate: F10 (keyevent 140) shows or hides a readout (`FrameRate.cs`); while on, `adb logcat -s Unity` gets an `[Nthplace] fps ...` line every second.
 - Agents: `node brain/test/fakebrain.mjs --agents 3` is a stand-in brain with
   scripted agents, approvals, a team and a package, driven with
   `curl "http://127.0.0.1:4486/do?cmd=approval&agent=api"`. Point the headset at
@@ -80,11 +80,11 @@ node tools/push.mjs --wifi     switch on installs over Wi-Fi (headset on USB onc
 
 - Build: close the Unity editor, then
   `Unity.exe -batchmode -quit -projectPath body -buildTarget Android -executeMethod Orrery.EditorTools.OrrerySetup.BuildQuest -logFile body/Logs/quest-build.log`
-  (about 4 minutes). Output: `body/Builds/Orrery.apk`.
-- Install: `adb install -r body/Builds/Orrery.apk`. adb is in the editor's
+  (about 4 minutes). Output: `body/Builds/Nthplace.apk`.
+- Install: `adb install -r body/Builds/Nthplace.apk`. adb is in the editor's
   `Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools`. Read the app's log with
   `adb logcat -s Unity`.
-- The headset reaches the brain over Wi-Fi (brain started with `--lan`; `Nebula.cmd`
+- The headset reaches the brain over Wi-Fi (brain started with `--lan`; `Nthplace.cmd`
   does that) or over USB with `adb reverse tcp:4477 tcp:4477`. `BrainClient.cs` tries
   itself, then the paired PC, then looks for a PC on the network and asks to pair.
 - Pairing needs no typing in the headset: it finds the PC by UDP broadcast, shows a

@@ -42,7 +42,7 @@ check("package.json", risksFor([f("brain/package.json")], [], 0), ["Changes what
 check("a lock file", risksFor([f("package-lock.json")], [], 0), ["Changes pinned versions: package-lock.json"]);
 check("a workflow", risksFor([f(".github/workflows/ci.yml")], [], 0).length, 1);
 check("a secret-looking file", risksFor([f(".env.local")], [], 0), ["Touches files that look like secrets: .env.local"]);
-check("a script", risksFor([f("Nebula.cmd")], [], 0), ["Changes scripts that run on this PC: Nebula.cmd"]);
+check("a script", risksFor([f("Nthplace.cmd")], [], 0), ["Changes scripts that run on this PC: Nthplace.cmd"]);
 check("a Windows path is read the same", risksFor([f("brain\\package.json")], [], 0).length, 1);
 check("commands are counted", risksFor([], ["npm test", "node x"], 0), ["Runs 2 commands in your main code after merging"]);
 check("hidden lines are said", risksFor([], [], 120), ["120 changed lines are not shown here"]);

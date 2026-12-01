@@ -131,7 +131,7 @@ const serverOptions = {
   onRestart: () => {
     if (settingsTimer) saveConfig(config);
     for (const agent of agents.values()) agent.stop();
-    // The supervisor (supervise.mjs, started by Nebula.cmd) sees this code and
+    // The supervisor (supervise.mjs, started by Nthplace.cmd) sees this code and
     // starts the brain again. Run by hand, the brain just stops.
     process.exit(75);
   },
@@ -198,11 +198,11 @@ startFresh(
   taps,
 );
 
-console.log(`Nebula brain: http://127.0.0.1:${port}  (WebSocket at ws://127.0.0.1:${port}/ws)`);
+console.log(`Nthplace brain: http://127.0.0.1:${port}  (WebSocket at ws://127.0.0.1:${port}/ws)`);
 if (lan) {
   const addresses = lanAddresses();
   console.log("");
-  console.log("  Headsets on this network can ask to pair. Open Nebula in the headset, then");
+  console.log("  Headsets on this network can ask to pair. Open Nthplace in the headset, then");
   console.log("  click Allow on the dashboard when its number matches the one in the headset.");
   console.log(`  This PC: ${addresses.join(", ") || "no network address found"}`);
   console.log("");

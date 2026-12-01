@@ -44,7 +44,7 @@ function adapterCommand(kind: AgentKind): { command: string; args: string[] } {
   }
 }
 
-// The mode in which each kind of agent asks before every change. Orrery never
+// The mode in which each kind of agent asks before every change. Nthplace never
 // lets an agent run in any other mode: every approval must reach the UI.
 const MANUAL_MODE: Record<AgentKind, string> = { claude: "default" };
 
@@ -53,7 +53,7 @@ const MANUAL_MODE: Record<AgentKind, string> = { claude: "default" };
 // changes things or reaches the network.
 const ALWAYS_ASK_TOOLS = ["Bash", "PowerShell", "Edit", "Write", "NotebookEdit", "WebFetch", "WebSearch"];
 
-// An agent in Nebula is a blank tool for working on code (the user's decision,
+// An agent in Nthplace is a blank tool for working on code (the user's decision,
 // 2026-11-30). It starts with none of the user's own Claude Code setup: no
 // personal settings, no plugins or skills, no connectors (mail, documents,
 // payments and so on, which an agent here has no business reaching), and only
@@ -301,14 +301,14 @@ export class Agent {
             sessionId,
           });
           resumed = true;
-          note = "Nebula restarted. This agent remembers the conversation above.";
+          note = "Nthplace restarted. This agent remembers the conversation above.";
         } catch (e) {
-          note = `Nebula restarted, and the earlier conversation could not be picked up (${errText(e)}). This is a new conversation: the agent does not remember the above.`;
+          note = `Nthplace restarted, and the earlier conversation could not be picked up (${errText(e)}). This is a new conversation: the agent does not remember the above.`;
         }
       } else if (this.#freshNote) {
         note = this.#freshNote;
       } else if (this.#output.length) {
-        note = "Nebula restarted. This is a new conversation: the agent does not remember the above.";
+        note = "Nthplace restarted. This is a new conversation: the agent does not remember the above.";
       }
       this.#session ??= await conn.agent.buildSession(request).start();
       this.#resumeId = this.#session.sessionId;
@@ -664,7 +664,7 @@ export class Agent {
         const manual = MANUAL_MODE[this.kind];
         if (update.currentModeId === manual) break;
         this.#addEntry("system", {
-          text: `Agent switched to "${update.currentModeId}" mode. Nebula switched it back to always-ask.`,
+          text: `Agent switched to "${update.currentModeId}" mode. Nthplace switched it back to always-ask.`,
         });
         this.#setManualMode().catch((e) => {
           this.#child?.kill();
