@@ -53,7 +53,7 @@ namespace Orrery.EditorTools
                 // The user works in other windows while the headset shows the scene,
                 // so the app must keep running when it does not have focus.
                 PlayerSettings.runInBackground = true;
-                PlayerSettings.productName = "Nebula";
+                PlayerSettings.productName = "Nthplace";
                 EnableUrp();
                 ImportTextResources();
                 EnableOpenXR(BuildTargetGroup.Standalone);
@@ -134,7 +134,7 @@ namespace Orrery.EditorTools
 
                 var android = UnityEditor.Build.NamedBuildTarget.Android;
                 PlayerSettings.SetApplicationIdentifier(android, "com.orrery.body");
-                PlayerSettings.productName = "Nebula";
+                PlayerSettings.productName = "Nthplace";
                 PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
                 PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)32; // Quest 3 system software

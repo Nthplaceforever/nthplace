@@ -19,12 +19,14 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Journal, awayText } from "../src/away.ts";
-import { buildCards } from "../src/review.ts";
 
 const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
 const port = Number(arg("--port", 4486));
 // Must be set before rooms.ts (and store.ts behind it) is loaded.
 process.env.ORRERY_HOME = arg("--home", null) ?? mkdtempSync(join(tmpdir(), "nebula-fake-"));
+// review.ts loads store.ts too, so it is loaded here, after the folder is set, never at the top:
+// loaded first it fixed the folder to the user's real one, and the stand-in read and watched that.
+const { buildCards } = await import("../src/review.ts");
 const { startRooms, handleRoomMessage, roomsHello, forgetRoomViewer, setDraft, tellRooms, keepDraft, resetDraft, STUDIO_DIR } = await import("../src/rooms.ts");
 // Making a room, without a model: make_room only marks the draft as the room
 // maker's. Whoever runs the check plays the agent by saving rooms-studio/room.json.
