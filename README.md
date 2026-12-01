@@ -42,7 +42,13 @@ nothing is approved for you.
 
 ## Put the headset app on a Quest 3
 
-There is no ready-made file yet, so you build it once yourself.
+The quick way: download `Nthplace-quest3.apk` from the
+[latest release](https://github.com/Nthplaceforever/nthplace/releases/latest),
+switch on developer mode on the headset, and install it with SideQuest or
+`adb install -r Nthplace-quest3.apk`. Then pair a Bluetooth keyboard, start
+`Nthplace.cmd` on the PC and open the app in the headset.
+
+To build it yourself instead:
 
 1. Install Unity 6 (6000.6) with Android build support, and switch on developer
    mode on the headset.
