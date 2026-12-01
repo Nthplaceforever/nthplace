@@ -81,13 +81,16 @@ Point a finger at something to aim at it; with no finger pointing, looking aims.
   for 0.6 s after the card under the buttons changes, presses are dropped, so a
   pinch already on its way cannot answer a different card. On a brain from
   before the queue it gets no answer and opens the older inbox instead.
-  **Not yet seen in a headset (2026-12-01): it compiles, nothing more.** Until
-  it has been looked at it opens only from "Review what is waiting" in the
-  command list. Once it is right, make the dock's Inbox button (F2) open it:
-  in `Dock.Press`, case 1 becomes `if (ReviewQueue.Instance != null)
-  ReviewQueue.Instance.Toggle(); else if (menus != null) menus.Toggle("inbox");`.
+  It opens from the dock's Inbox button (F2) and from "Review what is waiting"
+  in the command list ("card" finds it). Seen in the headset through pictures
+  on 2026-12-01: all three kinds of card draw, the screen clears the dock, and
+  the right arrow steps through them (adb keyevent 22). **Not tried by anyone:
+  pinching its buttons, typing a note to send a package back, the "All of it"
+  pages.** The pictures are taken with the headset lying down, so the panel is
+  tilted in them; do not read the tilt as a layout fault.
   To look at it: `node brain/test/fakebrain.mjs --agents 3`, then
-  `cmd=approval&agent=web`, `cmd=add&name=lead`, `cmd=package&agent=lead`.
+  `cmd=approval&agent=web`, `cmd=add&name=lead`, `cmd=package&agent=lead`,
+  and F2 (keyevent 132).
 - **`Away.cs`** is "While you were out". The headset is worn in short spells: it
   comes off for a break. Put back on after two minutes or more (or the app
   started again), this screen opens first: what needs the user, what went

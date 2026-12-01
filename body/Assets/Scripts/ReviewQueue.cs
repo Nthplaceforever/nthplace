@@ -47,7 +47,7 @@ namespace Orrery
         [Serializable] class PackageReply { public string type = "package_answer"; public string id; public bool approve; public string note = ""; }
 
         const float W = 1.14f, H = 0.8f;
-        const float Distance = 1.15f, Drop = -0.08f;
+        const float Distance = 1.15f, Drop = -0.15f; // raised: its buttons must clear the dock and its tabs
         const float Margin = 0.045f;
         const int DetailLines = 17;
         const int MostNote = 400;
@@ -404,10 +404,10 @@ namespace Orrery
         // A small rounded tag with words in it; returns its width.
         float Chip(float left, float top, string text, Color color, Color fill)
         {
-            float width = Mathf.Clamp(0.035f + text.Length * 0.0112f, 0.12f, W - 2f * Margin - left);
+            float width = Mathf.Clamp(0.04f + text.Length * 0.0126f, 0.12f, W - 2f * Margin - left);
             float x = -W / 2f + Margin + left + width / 2f;
             Ui.Rounded(content, new Vector3(x, top - 0.02f, -0.0015f), width, 0.04f, fill, 1f, 0.0012f, new Color(color.r, color.g, color.b, 0.55f), 2993, out _, "Chip");
-            TextMeshPro label = Ui.Label(content, new Vector3(x, top - 0.02f, -0.0025f), width - 0.02f, 0.04f, text, 0.085f, color, TextAlignmentOptions.Center);
+            TextMeshPro label = Ui.Label(content, new Vector3(x, top - 0.02f, -0.0025f), width - 0.02f, 0.04f, text, 0.095f, color, TextAlignmentOptions.Center);
             label.textWrappingMode = TextWrappingModes.NoWrap;
             label.overflowMode = TextOverflowModes.Ellipsis;
             return width;
@@ -458,7 +458,7 @@ namespace Orrery
             Color tone = request ? Amber : work ? Ui.Dim : Blue;
             // The top line: what kind of card, whose, where in the queue.
             string kind = request ? "NEEDS AN ANSWER" : work ? "PART OF A PACKAGE" : "PACKAGE TO APPROVE";
-            Line(top, 0.05f, kind, 0.085f, tone, false, 0f, 0.3f).characterSpacing = 12f;
+            Line(top, 0.05f, kind, 0.092f, tone, false, 0f, 0.3f).characterSpacing = 12f;
             Line(top, 0.05f, card.agent + " in " + card.project + (work && !string.IsNullOrEmpty(card.lead) ? ", for " + card.lead : ""), 0.09f, Ui.Dim, false, 0.31f, 0.4f);
             TextMeshPro count = Ui.Label(content, new Vector3(W / 2f - Margin - 0.19f, top - 0.025f, -0.002f), 0.16f, 0.05f, (at + 1) + " of " + cards.Count, 0.09f, Ui.Dim, TextAlignmentOptions.MidlineRight);
             count.textWrappingMode = TextWrappingModes.NoWrap;
@@ -488,7 +488,7 @@ namespace Orrery
             string by = card.summaryBy == "model" ? "Written by a small model from the changes themselves. It can be wrong; the counts below are not."
                 : card.summaryBy == "commits" ? "From its commit messages (no written summary yet)."
                 : card.summaryBy == "lead" ? "The lead's own notes." : "";
-            if (by.Length > 0) { Line(y, 0.03f, by, 0.07f, Ui.Dim); y -= 0.04f; }
+            if (by.Length > 0) { Line(y, 0.032f, by, 0.078f, Ui.Dim); y -= 0.044f; }
 
             // Counted, not written: size and the last test command.
             if (!request)
@@ -498,7 +498,7 @@ namespace Orrery
                 x += Chip(x, y, files + (files == 1 ? " file" : " files") + "   +" + card.added + "   -" + card.removed, Ui.Text, ChipFill) + 0.014f;
                 Color testColor = card.tests == "failed" ? Minus : card.tests == "passed" ? Plus : Ui.Dim;
                 Chip(x, y, string.IsNullOrEmpty(card.testsLine) ? "No test run seen" : card.testsLine, testColor, ChipFill);
-                y -= 0.052f;
+                y -= 0.06f;
             }
 
             // What is worth a look before saying yes.
@@ -509,7 +509,7 @@ namespace Orrery
                 string text = i == 3 && risks > 4 ? "and " + (risks - 3) + " more: open the details" : card.risks[i];
                 Ui.Rounded(content, new Vector3(0f, y - 0.019f, -0.0015f), W - 2f * Margin, 0.036f, RiskFill, 0.008f, 0f, Ui.BorderSoft, 2993, out _, "Risk");
                 Ui.Rounded(content, new Vector3(-W / 2f + Margin + 0.003f, y - 0.019f, -0.002f), 0.006f, 0.036f, Amber, 0.003f, 0f, Ui.BorderSoft, 2994, out _, "Risk mark");
-                Line(y, 0.038f, text, 0.092f, Amber, false, 0.022f);
+                Line(y, 0.038f, text, 0.1f, Amber, false, 0.022f);
                 y -= 0.041f;
             }
             if (showRisks > 0) y -= 0.006f;
@@ -522,10 +522,10 @@ namespace Orrery
                 foreach (FileRow file in card.files)
                 {
                     if (y - 0.034f < floor) break;
-                    Line(y, 0.034f, file.path, 0.085f, Ui.Text, false, 0f, 0.62f);
-                    TextMeshPro added = Line(y, 0.034f, "+" + file.added, 0.085f, Plus, false, 0.64f, 0.1f);
+                    Line(y, 0.034f, file.path, 0.095f, Ui.Text, false, 0f, 0.62f);
+                    TextMeshPro added = Line(y, 0.034f, "+" + file.added, 0.095f, Plus, false, 0.64f, 0.1f);
                     added.alignment = TextAlignmentOptions.MidlineRight;
-                    TextMeshPro removed = Line(y, 0.034f, "-" + file.removed, 0.085f, Minus, false, 0.75f, 0.1f);
+                    TextMeshPro removed = Line(y, 0.034f, "-" + file.removed, 0.095f, Minus, false, 0.75f, 0.1f);
                     removed.alignment = TextAlignmentOptions.MidlineRight;
                     if (!string.IsNullOrEmpty(file.note)) Line(y, 0.034f, file.note, 0.08f, Ui.Dim, false, 0.875f, 0.16f);
                     y -= 0.034f;
@@ -537,11 +537,13 @@ namespace Orrery
             if (request && !string.IsNullOrEmpty(card.detail))
             {
                 // A request has no counts: show the start of what it wants to do.
-                float room = y - floor - 0.01f;
+                float most = y - floor - 0.01f;
+                int asked = Mathf.Max(2, card.detail.Replace("\r", "").Split('\n').Length);
+                float room = Mathf.Min(most, asked * 0.034f + 0.03f);
                 if (room > 0.06f)
                 {
                     Ui.Rounded(content, new Vector3(0f, y - room / 2f, -0.0015f), W - 2f * Margin, room, Ui.Inset, 0.012f, 0.0012f, new Color(1f, 1f, 1f, 0.12f), 2993, out _, "Asked");
-                    Line(y - 0.012f, room - 0.024f, Head(card.detail, Mathf.Max(2, (int)((room - 0.024f) / 0.031f))), 0.08f, Ui.Text, true, 0.018f, W - 2f * Margin - 0.036f);
+                    Line(y - 0.012f, room - 0.024f, Head(card.detail, Mathf.Max(2, (int)((room - 0.024f) / 0.034f))), 0.09f, Ui.Text, true, 0.018f, W - 2f * Margin - 0.036f);
                 }
             }
             if (card.commands != null && card.commands.Length > 0 && y - 0.034f >= floor)
@@ -566,11 +568,11 @@ namespace Orrery
             }
             else
             {
-                UiButton approve = Add(left + 0.17f, by2, 0.34f, 0.08f, "Approve and merge", () => AnswerPackage(true, ""), 0.13f, null, Ui.Good);
-                UiButton back = Add(left + 0.475f, by2, 0.22f, 0.07f, "Send back", () => Note(true), 0.12f);
-                UiButton reject = Add(left + 0.69f, by2, 0.18f, 0.07f, "Reject", () => AnswerPackage(false, ""), 0.12f, null, Ui.Bad);
+                UiButton approve = Add(left + 0.155f, by2, 0.31f, 0.08f, "Approve and merge", () => AnswerPackage(true, ""), 0.125f, null, Ui.Good);
+                UiButton back = Add(left + 0.42f, by2, 0.2f, 0.07f, "Send back", () => Note(true), 0.115f);
+                UiButton reject = Add(left + 0.6f, by2, 0.14f, 0.07f, "Reject", () => AnswerPackage(false, ""), 0.115f, null, Ui.Bad);
                 approve.Interactable = back.Interactable = reject.Interactable = steady;
-                Add(left + 0.87f, by2, 0.15f, 0.055f, "Notes", () => { detail = true; scroll = 0; shown = ""; checkAt = 0f; }, 0.095f);
+                Add(left + 0.735f, by2, 0.11f, 0.055f, "Notes", () => { detail = true; scroll = 0; shown = ""; checkAt = 0f; }, 0.095f);
             }
             if (cards.Count > 1)
             {
@@ -580,7 +582,7 @@ namespace Orrery
             string foot = request ? "Answering brings the next card."
                 : work ? "Nothing is merged from this card. The package card after the workers is the one you approve."
                 : "Approving merges every worker's branch into your main code" + (card.commands != null && card.commands.Length > 0 ? " and runs the commands." : ".");
-            Line(-H / 2f + 0.03f, 0.028f, foot, 0.068f, Ui.Dim);
+            Line(-H / 2f + 0.03f, 0.028f, foot, 0.075f, Ui.Dim);
         }
 
         static string Head(string text, int lines)

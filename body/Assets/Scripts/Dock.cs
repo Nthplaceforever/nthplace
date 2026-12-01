@@ -92,7 +92,12 @@ namespace Orrery
                     if (menus != null) menus.Dismiss();
                     Home.Instance.Open();
                     break;
-                case 1: if (menus != null) menus.Toggle("inbox"); break;
+                // What waits for the user, one card at a time (ReviewQueue.cs). On a brain
+                // from before the queue it opens the older inbox by itself.
+                case 1:
+                    if (ReviewQueue.Instance != null) ReviewQueue.Instance.Toggle();
+                    else if (menus != null) menus.Toggle("inbox");
+                    break;
                 case 2: if (menus != null) menus.Toggle("board"); break;
                 case 3:
                     // The rooms to choose from, the real room among them. Without rooms: Void or Desk, as before.
