@@ -126,7 +126,7 @@ check("an agent with nothing counted says so", text.find((l) => l.startsWith("  
 check("no team section without a team", usageText([], []).includes("TEAMS"), false);
 
 // ---- over time ----
-check("the folder a folder's conversations are kept in", [conversationFolder("C:\\Users\\me\\orrery"), conversationFolder("C:\\Users\\me\\.orrery\\work\\fps")], ["C--Users-me-orrery", "C--Users-me--orrery-work-fps"]);
+check("the folder a folder's conversations are kept in", [conversationFolder("C:\\Users\\me\\nthplace"), conversationFolder("C:\\Users\\me\\.nthplace\\work\\fps")], ["C--Users-me-nthplace", "C--Users-me--nthplace-work-fps"]);
 const home = "C:\\code\\shop";               // conversationFolder(home) is the folder made above
 const work = "C:\\brain\\work";
 const workerFolder = join(projects, conversationFolder(work + "\\hands"));

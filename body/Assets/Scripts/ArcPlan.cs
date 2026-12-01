@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Where agents stand in the arc when there are teams in it. Each lead's slot
     // is as wide as its own cluster (TeamLinks.ClusterHalfAngle), so that

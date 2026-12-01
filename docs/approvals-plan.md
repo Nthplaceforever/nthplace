@@ -25,7 +25,7 @@ It can:
 
 - read, change or delete any file you can, in any folder;
 - use the network, so also send files away;
-- read `~/.orrery/config.json`, take the brain's secret, connect as a viewer,
+- read `~/.nthplace/config.json`, take the brain's secret, connect as a viewer,
   and **approve its own package**;
 - read saved logins on this PC, and push with them;
 - change the shared `node_modules` and the shared `.git` folder, which the main
@@ -337,7 +337,7 @@ on by default in phase 5.
 ### 1. Many packages
 
 - New `brain/src/packages.ts`: moved from `team.ts`; one waiting package per
-  sender; saved in `~/.orrery/packages.json`; reload checks commits still exist.
+  sender; saved in `~/.nthplace/packages.json`; reload checks commits still exist.
 - `team.ts`, `server.ts`, `away.ts` (list, not one), `speech.ts`.
 - `protocol.ts`, `docs/protocol.md`: `package` gains `kind` (`team`, `solo`),
   `agent`, `summary` (two lines), `created`. `lead` stays, set to the sender, so

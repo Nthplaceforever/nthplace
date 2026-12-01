@@ -10,7 +10,7 @@ import { DIR } from "./store.ts";
 //  - checks a recipe (`checkRoom`) and writes its problems in plain words, each
 //    with the path of the field, for people and for the agent that wrote it;
 //  - keeps the library: the built-in rooms in brain/rooms and the ones the
-//    user kept in ~/.orrery/rooms;
+//    user kept in ~/.nthplace/rooms;
 //  - watches the draft, the one file a room is being written in, and sends
 //    each good revision to the viewers that asked to watch.
 //

@@ -4,7 +4,7 @@
 //
 // The mirror reads the sky's six painted faces, blurred (a lower level of each
 // texture), so the reflection is soft, as on glass that is not quite clean.
-Shader "Orrery/Platform"
+Shader "Nthplace/Platform"
 {
     SubShader
     {

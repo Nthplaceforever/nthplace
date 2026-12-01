@@ -1,4 +1,4 @@
-namespace Orrery
+namespace Nthplace
 {
     // Who the keyboard belongs to right now. Normally nobody holds it and
     // AgentSelector handles typing, Tab, Enter and Esc. A menu that needs those

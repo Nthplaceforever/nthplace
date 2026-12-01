@@ -7,11 +7,11 @@
 // not be public: who wrote each commit, old notes, old pictures. So the public
 // repository does not share that history. Each publish copies the files that
 // git tracks on main, as they are now, into a second folder
-// (~/.orrery/public, a repository of its own), and commits them there under
+// (~/.nthplace/public, a repository of its own), and commits them there under
 // the project's name. The public history is one commit per publish.
 //
 // Before anything is copied out, every text file is searched for the patterns
-// in ~/.orrery/publish-block.txt (one regular expression per line, matched
+// in ~/.nthplace/publish-block.txt (one regular expression per line, matched
 // without regard to case; lines starting with # are notes). That file lists
 // names, addresses and paths that must never be published, which is why it is
 // kept outside the repository. Without it, or with any match, nothing is
@@ -27,11 +27,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
-const home = process.env.ORRERY_HOME || join(homedir(), ".orrery");
+const home = process.env.NTHPLACE_HOME || process.env.ORRERY_HOME || (!existsSync(join(homedir(), ".nthplace")) && existsSync(join(homedir(), ".orrery")) ? join(homedir(), ".orrery") : join(homedir(), ".nthplace"));
 const out = join(home, "public");
 const blockFile = join(home, "publish-block.txt");
 // The two old launchers stay in the working folder for existing shortcuts and are not published.
-const SKIP = [/^docs\/screens\//, /^docs\/rooms-handoff\.md$/, /^docs\/demo-plan\.md$/, /^Nebula\.cmd$/, /^Orrery\.cmd$/];
+const SKIP = [/^docs\/screens\//, /^docs\/rooms-handoff\.md$/, /^docs\/demo-plan\.md$/, /^Nebula\.cmd$/, /^Nthplace\.cmd$/];
 const WHO = ["-c", "user.name=Nthplace", "-c", "user.email=noreply@nthplace.com", "-c", "commit.gpgsign=false"];
 const checkOnly = process.argv.includes("--check");
 

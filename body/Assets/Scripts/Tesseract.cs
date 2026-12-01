@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // The agent's body: a shape of three, four or five dimensions, turning in
     // its own space and drawn as its 3D shadow in thin lines.
@@ -18,7 +18,7 @@ namespace Orrery
         public float pulse = 0f;        // 0 = steady, above 0 = brightness pulses per second
         public Color color = new Color(0.45f, 0.45f, 0.47f);
 
-        const string FamilyKey = "orrery.family.";
+        const string FamilyKey = "nthplace.family.";
 
         // The furthest the shadow ever gets from the centre along up/down or
         // left/right, before any scaling. ShapeFamilies keeps every shape inside it.

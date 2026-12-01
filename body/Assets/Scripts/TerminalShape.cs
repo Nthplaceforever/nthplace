@@ -3,7 +3,7 @@ using System.Globalization;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // Stretching a terminal: wide for long lines, tall for a long column of
     // output. Acts on the selected agent, or the one being looked at.
@@ -18,7 +18,7 @@ namespace Orrery
     public class TerminalShape : MonoBehaviour
     {
         const float Step = 1.12f;
-        const string ShapeKey = "orrery.shape.";
+        const string ShapeKey = "nthplace.shape.";
 
         static readonly Vector2 Usual = new Vector2(AgentView.DefaultWidth, AgentView.DefaultHeight);
 

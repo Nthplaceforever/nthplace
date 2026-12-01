@@ -8,7 +8,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync, appendFileSync } from "n
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-process.env.ORRERY_HOME = mkdtempSync(join(tmpdir(), "nebula-meter-home-"));
+process.env.NTHPLACE_HOME = mkdtempSync(join(tmpdir(), "nebula-meter-home-"));
 const { countEverything, family, meterText, parseMeter } = await import("../src/meter.ts");
 
 let wrong = 0;
@@ -68,7 +68,7 @@ check("and a caution that it is a rough guide", several[3].includes("other devic
 check("a meter that could not be read is passed over", meterText([reading(2, 29, 52, t(0, 0, 0, 0, 0, 0)), { at: new Date(noon).toISOString(), week: null, fable: null, resets: "", totals: {} }], noon).split("\n")[1].includes("Read 2 h ago"), true);
 
 console.log(`${count - wrong} of ${count} meter checks correct`);
-for (const folder of [projects, process.env.ORRERY_HOME]) {
+for (const folder of [projects, process.env.NTHPLACE_HOME]) {
   try {
     rmSync(folder, { recursive: true, force: true });
   } catch {}

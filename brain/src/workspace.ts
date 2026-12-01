@@ -7,7 +7,7 @@ import { DIR } from "./store.ts";
 // project without overwriting each other.
 //
 // It is a git worktree: a second folder holding the same repository, on its
-// own branch (agent/<name>). The copies live in ~/.orrery/work/<name>. Work in
+// own branch (agent/<name>). The copies live in ~/.nthplace/work/<name>. Work in
 // a copy reaches the main code only when its branch is merged, which is a
 // decision for the user.
 

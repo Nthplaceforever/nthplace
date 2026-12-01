@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.ARFoundation;
 
-namespace Orrery
+namespace Nthplace
 {
     // Switches between the two ways of seeing the agents:
     //
@@ -23,7 +23,7 @@ namespace Orrery
         public GameObject[] voidOnly;      // things that only make sense in the Void (the floor)
         public Color voidColor = new Color(0.012f, 0.014f, 0.022f, 1f);
 
-        const string PrefKey = "orrery.deskMode";
+        const string PrefKey = "nthplace.deskMode";
 
         public bool Desk { get; private set; }
 

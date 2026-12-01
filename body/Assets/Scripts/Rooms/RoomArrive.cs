@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // How a room arrives (the recipe's `arrive`): for a few seconds after it
     // takes over, its ground, shapes and particles come in rather than snapping

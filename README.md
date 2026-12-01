@@ -10,8 +10,13 @@ subscription and streams their state; the headset app (the "body") draws it, so
 everything also works from a plain web dashboard with no headset at all. Claude
 Code is supported today; Codex and Gemini CLI are planned.
 
+Guides: [How to use Claude Code on a Meta Quest 3](https://nthplace.com/guides/claude-code-on-quest-3/),
+[running several AI coding agents at once](https://nthplace.com/guides/running-several-coding-agents/),
+and [coding in VR in 2026](https://nthplace.com/guides/coding-in-vr/).
+
 The website's source is in `site/` (`node site/build.mjs https://nthplace.com`
-writes the pages for a web server).
+writes the pages for a web server; `node site/guides/build-guides.mjs` adds the
+guides).
 
 ## Layout
 
@@ -55,7 +60,7 @@ To build it yourself instead:
 2. With the Unity editor closed, from this folder:
 
    ```
-   Unity.exe -batchmode -quit -projectPath body -buildTarget Android -executeMethod Orrery.EditorTools.OrrerySetup.BuildQuest -logFile body/Logs/quest-build.log
+   Unity.exe -batchmode -quit -projectPath body -buildTarget Android -executeMethod Nthplace.EditorTools.NthplaceSetup.BuildQuest -logFile body/Logs/quest-build.log
    ```
 
    It takes about four minutes and writes `body/Builds/Nthplace.apk`.
@@ -64,9 +69,8 @@ To build it yourself instead:
 4. Pair a Bluetooth keyboard to the headset, start `Nthplace.cmd` on the PC and
    open the app in the headset.
 
-Inside the code some names still say "Orrery", the earliest name of the
-project (the settings folder `~/.orrery`, the app id, the code namespace).
-"Nebula" is the name of a room.
+The project was first called Orrery. A PC set up back then keeps its settings
+in `~/.orrery`; a new one uses `~/.nthplace`. "Nebula" is the name of a room.
 
 ## Status
 

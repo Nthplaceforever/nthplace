@@ -23,7 +23,7 @@ import { Journal, awayText } from "../src/away.ts";
 const arg = (name, fallback) => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : fallback; };
 const port = Number(arg("--port", 4486));
 // Must be set before rooms.ts (and store.ts behind it) is loaded.
-process.env.ORRERY_HOME = arg("--home", null) ?? mkdtempSync(join(tmpdir(), "nebula-fake-"));
+process.env.NTHPLACE_HOME = arg("--home", null) ?? mkdtempSync(join(tmpdir(), "nebula-fake-"));
 // review.ts loads store.ts too, so it is loaded here, after the folder is set, never at the top:
 // loaded first it fixed the folder to the user's real one, and the stand-in read and watched that.
 const { buildCards } = await import("../src/review.ts");
@@ -75,7 +75,7 @@ const makePackage = () => {
 
 function reset() {
   agents.clear(); lead = ""; workers = []; pack = null;
-  add("guide", "C:\\Users\\you\\.orrery\\guide", [["agent", "Welcome to Nthplace! What would you like to make or work on today?"]]);
+  add("guide", "C:\\Users\\you\\.nthplace\\guide", [["agent", "Welcome to Nthplace! What would you like to make or work on today?"]]);
   const n = Number(arg("--agents", 0));
   const demo = [
     ["api", "C:\\code\\shop-api", [["user", "add a login route"], ["agent", "I'll add a POST /login route and a test.\nFirst I'm reading the existing routes."], ["tool", "", "Read src/server/routes/index.ts", "completed"], ["agent", "The routes are registered in one place. Adding login there."]]],
@@ -107,7 +107,7 @@ function handle(m) {
     setTimeout(() => {
       if (a.name === lead) {
         workers = ["builder-1", "builder-2"];
-        for (const w of workers) if (!agents.has(w)) add(w, "C:\\Users\\you\\.orrery\\work\\" + w, [["system", "Task from " + lead]]);
+        for (const w of workers) if (!agents.has(w)) add(w, "C:\\Users\\you\\.nthplace\\work\\" + w, [["system", "Task from " + lead]]);
         say(a.name, "agent", "I'll split this in two.\n@task builder-1: add the login route\n@task builder-2: add a test for it");
         team({ event: "task", from: lead, to: "builder-1", text: "add the login route" });
         setTimeout(() => team({ event: "task", from: lead, to: "builder-2", text: "add a test" }), 600);
@@ -139,12 +139,12 @@ function handle(m) {
   }
   else if (m.type === "set_lead" && a) { lead = lead === a.name ? "" : a.name; team(); }
   else if (m.type === "package_answer" && pack) { if (m.note) console.log("   sent back with:", m.note); pack.state = m.approve ? "done" : "rejected"; pack.result = m.approve ? "Merged 2 branches. npm test: passed." : "Rejected."; send({ type: "package", package: pack }); }
-  else if (m.type === "guide") { if (!agents.has("guide")) add("guide", "C:\\Users\\you\\.orrery\\guide", [["agent", "Hello again."]]); }
+  else if (m.type === "guide") { if (!agents.has("guide")) add("guide", "C:\\Users\\you\\.nthplace\\guide", [["agent", "Hello again."]]); }
 }
 
 function report(ws, m) {
   let text = "";
-  if (m.kind === "folders") text = ["shop-api\tC:\\code\\shop-api\tin use", "shop-web\tC:\\code\\shop-web\t", "shop-docs\tC:\\code\\shop-docs\t", "orrery\tC:\\Users\\you\\orrery\t", "podcast-site\tC:\\Users\\you\\podcast-site\t", "data-notebook\tC:\\Users\\you\\data-notebook\t", "team-wiki\tC:\\Users\\you\\team-wiki\t", "todo-app\tC:\\Users\\you\\todo-app\t", "recipes\tC:\\Users\\you\\Documents\\recipes\t", "newsletter\tC:\\Users\\you\\newsletter\t", "portfolio\tC:\\Users\\you\\portfolio\t", "budget-tool\tC:\\Users\\you\\budget-tool\t"].join("\n");
+  if (m.kind === "folders") text = ["shop-api\tC:\\code\\shop-api\tin use", "shop-web\tC:\\code\\shop-web\t", "shop-docs\tC:\\code\\shop-docs\t", "nthplace\tC:\\Users\\you\\nthplace\t", "podcast-site\tC:\\Users\\you\\podcast-site\t", "data-notebook\tC:\\Users\\you\\data-notebook\t", "team-wiki\tC:\\Users\\you\\team-wiki\t", "todo-app\tC:\\Users\\you\\todo-app\t", "recipes\tC:\\Users\\you\\Documents\\recipes\t", "newsletter\tC:\\Users\\you\\newsletter\t", "portfolio\tC:\\Users\\you\\portfolio\t", "budget-tool\tC:\\Users\\you\\budget-tool\t"].join("\n");
   else if (m.kind === "away") {
     const seconds = typeof m.away_seconds === "number" && m.away_seconds > 0 ? m.away_seconds : 1800;
     text = awayText(journal.rows([...agents.values()], pack, seconds), seconds, clock());
@@ -202,4 +202,4 @@ wss.on("connection", (ws) => {
   if (pack) ws.send(JSON.stringify({ type: "package", package: pack }));
 });
 startRooms((m) => { for (const ws of sockets) if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(m)); });
-server.listen(port, "127.0.0.1", () => console.log("fake brain on", port, "rooms in", process.env.ORRERY_HOME));
+server.listen(port, "127.0.0.1", () => console.log("fake brain on", port, "rooms in", process.env.NTHPLACE_HOME));

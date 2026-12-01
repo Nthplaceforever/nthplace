@@ -5,7 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // Which model each agent runs on, shown under its terminal, and keys to
     // change it. They act on the selected agent, or the one being looked at.
@@ -234,8 +234,8 @@ namespace Orrery
         static string Where(AgentView view)
         {
             string folder = (view.Cwd ?? "").Replace('\\', '/').TrimEnd('/');
-            if (folder.Length == 0 || folder.EndsWith("/.orrery/guide")) return "";
-            if (folder.Contains("/.orrery/work/")) return "in its own copy";
+            if (folder.Length == 0 || folder.EndsWith("/.nthplace/guide")) return "";
+            if (folder.Contains("/.nthplace/work/")) return "in its own copy";
             return "in " + Clean(folder.Substring(folder.LastIndexOf('/') + 1));
         }
 

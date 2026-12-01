@@ -10,19 +10,19 @@ under Rooms.
   from a recipe. `RoomRecipe.cs` reads a recipe and clamps its numbers,
   `RoomSky.cs` builds the sky from it, `RoomHost.cs` shows a room and swaps to
   the next once it is ready. The app carries `Resources/Rooms/nebula.json` and
-  `stars.json`; "Change the sky" steps through them (PlayerPrefs `orrery.room`).
+  `stars.json`; "Change the sky" steps through them (PlayerPrefs `nthplace.room`).
 - The generator is part of the format: the same recipe must give the same sky,
   so never reorder a random draw in `RoomSky`. After any change there, run the
   check with the editor closed: `Unity.exe -batchmode -projectPath body
-  -buildTarget Android -executeMethod Orrery.EditorTools.RoomSkyCheck.Run
+  -buildTarget Android -executeMethod Nthplace.EditorTools.RoomSkyCheck.Run
   -logFile body/Logs/sky-check.log` (exit 0 and `sky check: PASS` in the log).
 - `VoidSky.cs` is the old sky, kept as the way back (PlayerPrefs
-  `orrery.sky.old` = 1) until the user has seen the new one. Do not add to it.
+  `nthplace.sky.old` = 1) until the user has seen the new one. Do not add to it.
 - Phase 2 is built: rooms reach the headset from the PC. `brain/src/rooms.ts`
   checks a recipe (every problem named by field; unknown fields and wrong types
   are errors, numbers out of range are clamped with a warning), keeps the
-  library (`brain/rooms` built in, `~/.orrery/rooms/<id>.json` kept) and watches
-  the draft, `~/.orrery/rooms-studio/room.json`. Messages are in
+  library (`brain/rooms` built in, `~/.nthplace/rooms/<id>.json` kept) and watches
+  the draft, `~/.nthplace/rooms-studio/room.json`. Messages are in
   `docs/protocol.md` under Rooms. `brain/rooms/*.json` and the headset's
   `Resources/Rooms/*.json` must be the same files (`npm test` checks).
 - `RoomLink.cs` is the headset's end: "Change the room (sky)" steps through the
@@ -45,7 +45,7 @@ under Rooms.
   seeded by the room's seed and the layer's name) and `RoomBody`, which merges
   a layer into one mesh, or four when it is over 10,000 triangles.
   `RoomGround.cs` (`RoomFloor`) makes the disc or grid. Light, haze and mirror
-  dimming are baked into vertex colours, drawn by `Resources/OrreryRoom.shader`;
+  dimming are baked into vertex colours, drawn by `Resources/NthplaceRoom.shader`;
   there are no lights in the scene. Glowing layers (`blend: add`) draw at queue
   2800, after everything solid and before terminals and menus.
 - The room sits where the agents' layout sits (`ModeSwitch.field.content`): its
@@ -66,7 +66,7 @@ under Rooms.
     material's `_Tint`. Dimming only: never brighter than built. A copy that the
     motion could carry into `keepClear` is left out when the layer is built
     (`RoomBody.InClearSpace`).
-  - `lit` shading: `Resources/OrreryRoomLit.shader` adds up to two point lights
+  - `lit` shading: `Resources/NthplaceRoomLit.shader` adds up to two point lights
     vertex by vertex. `RoomBody.Light` hands it their places and strengths each
     frame as shader globals. There are still no lights in the scene. A disc
     ground is lit too when the room has point lights.
@@ -94,7 +94,7 @@ under Rooms.
   menu (and "Make a room" in the dashboard's Rooms panel) takes a few typed
   words and sends `make_room`. `brain/src/roomstudio.ts` then starts an agent
   named `room-maker` (Sonnet, medium) in its own copy of the studio, a tiny
-  repository at `~/.orrery/rooms-studio` holding `FORMAT.md`, the built-in rooms
+  repository at `~/.nthplace/rooms-studio` holding `FORMAT.md`, the built-in rooms
   as examples and an empty `room.json`. That copy's `room.json` becomes the
   draft, so every save is checked and shown in a watching headset. Writing in
   its own copy is tier 1, so the user is asked nothing.
@@ -125,12 +125,12 @@ under Rooms.
   edge); all zeros means nothing is arriving, so tools that never run it draw
   rooms whole. The sky is not part of it. It plays when the room changes and
   when a draft's `arrive` changes, never on each save. The headset's "Make a
-  new room" screen has a row to choose it (PlayerPrefs `orrery.room.arrive`),
+  new room" screen has a row to choose it (PlayerPrefs `nthplace.room.arrive`),
   passed to the room maker with the user's words. Seen working on the headset
   by screenshot (grow); fade and rise were not caught mid-way.
 - **The room maker runs on Opus** (the user's choice: looks over speed).
 - **A picture with no headset:** `Unity.exe -batchmode -projectPath body
-  -buildTarget Android -executeMethod Orrery.EditorTools.RoomPhoto.Run -logFile
+  -buildTarget Android -executeMethod Nthplace.EditorTools.RoomPhoto.Run -logFile
   body/Logs/room-photo.log` (editor closed, never `-nographics`) renders every
   recipe in `Resources/Rooms` and `docs/room-examples` to
   `body/Logs/photos/<id>.png`: four views from the user's seat. Set `ROOM_PHOTO`
@@ -140,8 +140,8 @@ under Rooms.
   Nebula's clouds.
 - **The painted sky (`RoomVista.cs`, 2026-12-01).** A recipe's `sky.nebula`,
   `sky.sun`, `sky.planets` (up to 2) and `platform` are built by `RoomVista`:
-  a nebula painted once into six 2048-pixel faces (`OrreryNebulaBake.shader`,
-  shown by `OrreryNebulaSky.shader`), a sun with glare, planets shaded per
+  a nebula painted once into six 2048-pixel faces (`NthplaceNebulaBake.shader`,
+  shown by `NthplaceNebulaSky.shader`), a sun with glare, planets shaded per
   pixel with rings, and a glass floor that mirrors the nebula. Deep Field is the
   built-in room that uses all of them. This is where room quality comes from:
   the user parked the low-poly rooms and asked for the background art to be the
@@ -156,10 +156,10 @@ under Rooms.
   - **The shards fault, fixed 2026-12-01.** In the headset the nebula showed as
     flat angular shards (smooth on the PC). The cause was the noise's hash: it
     multiplied fractions and kept what was past the point, which the headset's
-    chip does less exactly than a PC's. The hash in `OrreryNebulaBake.shader`
+    chip does less exactly than a PC's. The hash in `NthplaceNebulaBake.shader`
     is now whole-number arithmetic, the same on every chip; seen smooth on the
     headset by screenshot. It reshuffled every nebula, so Deep Field was
-    retuned (seed 42, cover 0.38, brightness 1.0). `OrreryPlanet.shader` still
+    retuned (seed 42, cover 0.38, brightness 1.0). `NthplacePlanet.shader` still
     has the old kind of hash; its planets looked right on the headset. Never
     put a fraction-multiplying hash back in a shader that must match the PC.
   - `RoomPhoto`'s four views are 80 degrees tall and about 96 wide each, 90

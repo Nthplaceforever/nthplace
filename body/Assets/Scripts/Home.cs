@@ -5,7 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // The home screen: the one place to start from. It opens by itself when the
     // room is empty, from the Home button on the dock, and when the guide's

@@ -3,7 +3,7 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Shows what an agent is asking permission for, in full, on its own
     // terminal: the command it wants to run, or the file and the text it wants

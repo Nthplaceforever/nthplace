@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // A small kit for things the user can point at: buttons, labels and flat
     // panels, drawn the same way everywhere.
@@ -167,7 +167,7 @@ namespace Orrery
 
         static Ui instance;
         static Material panelMaterial;
-        static Shader shader;       // Resources/OrreryUi: rounded, bordered, graded
+        static Shader shader;       // Resources/NthplaceUi: rounded, bordered, graded
         static bool shaderLooked;
         Transform head;
         Transform dot;
@@ -217,7 +217,7 @@ namespace Orrery
             if (!shaderLooked)
             {
                 shaderLooked = true;
-                shader = Resources.Load<Shader>("OrreryUi");
+                shader = Resources.Load<Shader>("NthplaceUi");
             }
             if (shader == null) { var plain = new Material(panelMaterial); plain.SetColor(BaseColor, top); return plain; }
             var material = new Material(shader);
@@ -239,7 +239,7 @@ namespace Orrery
             if (!shaderLooked)
             {
                 shaderLooked = true;
-                shader = Resources.Load<Shader>("OrreryUi");
+                shader = Resources.Load<Shader>("NthplaceUi");
                 if (shader == null) Debug.LogWarning("[Nthplace] The interface shader is missing; drawing plain rectangles.");
             }
             var quad = GameObject.CreatePrimitive(PrimitiveType.Quad);

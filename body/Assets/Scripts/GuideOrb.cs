@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // The guide's presence in the room. The guide is the agent the brain starts
     // by itself (named "guide"). Here it is only a floating 5D shape with no
@@ -12,9 +12,9 @@ namespace Orrery
     public class GuideOrb : MonoBehaviour
     {
         public const string GuideName = "guide";
-        const string SetUpKey = "orrery.guide.orb";       // the terminal was hidden once, on first sight
-        const string HiddenKey = "orrery.hidden." + GuideName; // TerminalSwitch's own switch for this agent
-        public const string TutorialSeenKey = "orrery.tutorial.seen";
+        const string SetUpKey = "nthplace.guide.orb";       // the terminal was hidden once, on first sight
+        const string HiddenKey = "nthplace.hidden." + GuideName; // TerminalSwitch's own switch for this agent
+        public const string TutorialSeenKey = "nthplace.tutorial.seen";
 
         // True while the user is talking to the guide in its terminal.
         public static bool Talking;

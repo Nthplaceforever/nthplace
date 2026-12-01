@@ -9,7 +9,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-process.env.ORRERY_HOME = mkdtempSync(join(tmpdir(), "nebula-gate-test-"));
+process.env.NTHPLACE_HOME = mkdtempSync(join(tmpdir(), "nebula-gate-test-"));
 const { gateAnswer, gatePrompt } = await import("../src/gate.ts");
 
 let wrong = 0;

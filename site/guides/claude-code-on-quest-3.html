@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to use Claude Code on a Meta Quest 3</title>
+<meta name="description" content="A step-by-step guide to running Claude Code from a Meta Quest 3: what you need, how to set up the PC and the headset, and how to work once you are in.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="name" href="/">Nthplace</a>
+    <nav aria-label="Site"><a href="/guides/">Guides</a><a href="https://github.com/Nthplaceforever/nthplace">GitHub</a></nav>
+  </header>
+  <main>
+    <h1>How to use Claude Code on a Meta Quest 3</h1>
+    <p class="meta">Last updated December 1, 2026 &middot; about 8 minutes to read</p>
+
+    <p class="lede">You can run Claude Code on your Windows PC and work with it from a Meta Quest 3 over your home Wi-Fi. The headset shows each Claude Code agent as its own terminal around you, and you type on a Bluetooth keyboard. This guide uses Nthplace, a free and open-source app built for exactly this.</p>
+
+    <p>Claude Code does not run on the headset itself. It runs on your PC, where your code and your Claude sign-in already are. The headset is the screen and the controls. That keeps your files on your own machine and means nothing about how Claude Code works changes.</p>
+
+    <h2>What you need</h2>
+    <ul>
+      <li><strong>A Meta Quest 3.</strong> Nthplace has only been tested on the Quest 3.</li>
+      <li><strong>A Windows PC</strong> on the same Wi-Fi network as the headset.</li>
+      <li><strong>Claude Code, signed in</strong> on that PC, which needs a Claude subscription.</li>
+      <li><strong>Node.js 22.6 or newer</strong> on the PC.</li>
+      <li><strong>A Bluetooth keyboard</strong> paired to the headset. Typing on the floating keyboard in VR is slow enough that you will want a real one.</li>
+    </ul>
+
+    <h2>Step 1: set up the PC</h2>
+    <ol>
+      <li>Install Node.js from nodejs.org if you do not have it. In a terminal, <code>node --version</code> should print 22.6 or higher.</li>
+      <li>Make sure Claude Code works: run <code>claude</code> in a terminal and sign in if it asks.</li>
+      <li>Download Nthplace from <a href="https://github.com/Nthplaceforever/nthplace">its GitHub page</a> (Code, then Download ZIP) and unzip it anywhere.</li>
+      <li>Double-click <code>Nthplace.cmd</code>. The first time, it installs what it needs, which takes a minute. Then a page opens in your browser showing your agents. Leave the window open: closing it stops Nthplace.</li>
+    </ol>
+    <p>That browser page is a full version of Nthplace on its own. You can start agents, read what they say and approve their work there, with no headset at all. It is worth trying once before you put the headset on, so you know the PC side works.</p>
+
+    <h2>Step 2: put the app on the headset</h2>
+    <ol>
+      <li>Switch on developer mode for your Quest 3. You do this in the Meta Horizon app on your phone, under the headset's settings, after registering as a developer on Meta's site. It is free.</li>
+      <li>Download <a href="https://github.com/Nthplaceforever/nthplace/releases/latest/download/Nthplace-quest3.apk">the Nthplace headset app</a>.</li>
+      <li>Install it. The easiest way is SideQuest on your PC: connect the headset by USB, then drag the file onto SideQuest. If you already use Android's adb tool, <code>adb install -r Nthplace-quest3.apk</code> does the same.</li>
+      <li>In the headset's settings, pair your Bluetooth keyboard.</li>
+    </ol>
+
+    <h2>Step 3: connect the two</h2>
+    <ol>
+      <li>Keep <code>Nthplace.cmd</code> running on the PC.</li>
+      <li>In the headset, open your app library, switch the list to unknown sources, and open Nthplace.</li>
+      <li>The headset looks for your PC on the Wi-Fi and shows a four-digit number.</li>
+      <li>On the PC's browser page, click <strong>Allow</strong> next to the same number.</li>
+    </ol>
+    <p>This only happens once. From then on the headset finds your PC by itself whenever both are on.</p>
+    <div class="note">Nobody needs to type an address or a password in the headset. If the number never appears, the PC and the headset are usually on different networks, or Windows asked whether to let Node.js use the network and the answer was no.</div>
+
+    <h2>Step 4: start working</h2>
+    <p>The home screen offers <strong>Start coding</strong>. Pick a project from the list of folders on your PC, type what you want done, and choose one agent or a team. A team is a lead agent that splits the goal into small tasks and hands them to workers.</p>
+    <p>A few things that make it comfortable:</p>
+    <ul>
+      <li><strong>Pick an agent by pointing or looking at it</strong>, then pinch. Whatever you type goes to the selected agent.</li>
+      <li><strong>The Inbox button</strong> shows what is waiting for you, one card at a time: an agent asking permission, or a finished piece of work with a two-line summary, the files it changed and whether its tests ran.</li>
+      <li><strong>Agents in their own copy of your code</strong> can change files freely there. Nothing reaches your main code until you approve it. An agent working directly in your main code asks before every change.</li>
+      <li><strong>Take the headset off whenever you like.</strong> When you put it back on after a break, a catch-up screen shows what finished, what failed and what needs you.</li>
+    </ul>
+
+    <h2>How it works underneath</h2>
+    <p>Nthplace's PC program starts each Claude Code agent through the Agent Client Protocol, the same way code editors embed Claude Code. It keeps the agents running, records what they do, and sends their state to the headset over your local network. Approvals, merges and the rules about what an agent may do on its own all live on the PC. The headset app draws what it is told and sends back your answers.</p>
+    <p>Because of that split, you can also reach the same agents from the browser page on the PC, and work continues while the headset is off.</p>
+
+    <h2>Things to know</h2>
+    <ul>
+      <li><strong>It is early.</strong> Nthplace is built by one person, so expect rough edges. Problems can be reported on GitHub.</li>
+      <li><strong>Reading in a headset is harder than on a monitor.</strong> Long reviews of code are still easier on a screen. Nthplace is built for short visits: put it on, see what your agents did, answer them, take it off.</li>
+      <li><strong>Your code stays on your PC.</strong> Nthplace has no server that receives it. Claude Code itself sends what it reads to Anthropic, exactly as it does in a terminal.</li>
+      <li><strong>Only Claude Code is supported today.</strong> Codex and Gemini CLI are planned.</li>
+    </ul>
+
+    <h2>Questions</h2>
+    <div class="faq">
+      <h3>Does Claude Code run on the Quest 3 itself?</h3>
+      <p>Not with Nthplace. Claude Code runs on your Windows PC, next to your code and your Claude sign-in, and the Quest 3 shows it and sends your answers back. This keeps your files on your own computer and means Claude Code behaves exactly as it does in a terminal.</p>
+      <h3>Do I need Quest Link or a cable?</h3>
+      <p>No. The headset talks to your PC over your home Wi-Fi. A USB cable is only needed once, to install the app with SideQuest or adb.</p>
+      <h3>Is Nthplace free?</h3>
+      <p>Yes. Nthplace is free and open source under the MIT licence. The only cost is your own Claude subscription, which the agents run under.</p>
+      <h3>Does it work on a Mac or Linux PC?</h3>
+      <p>Nthplace has only been tested on Windows. The PC program is written in Node.js, so other systems may work, but the launcher and the setup steps are written for Windows.</p>
+      <h3>Can I run more than one Claude Code agent from the headset?</h3>
+      <p>Yes. Each agent gets its own terminal around you, and each can work in its own copy of your code so they do not overwrite each other. A lead agent can also run a small team of workers and bring you one result to approve.</p>
+    </div>
+
+    <section class="more" aria-label="More guides">
+      <h2 style="margin-top:0">More guides</h2>
+      <ul>
+        <li><a href="running-several-coding-agents.html">How to run several AI coding agents at once without losing track</a></li>
+        <li><a href="coding-in-vr.html">Coding in VR in 2026: the options, and what each is good for</a></li>
+      </ul>
+    </section>
+  </main>
+  <footer><span><a href="/">Nthplace</a> &middot; free and open source</span><span>Not affiliated with Meta or Anthropic.</span></footer>
+</div>
+</body>
+</html>

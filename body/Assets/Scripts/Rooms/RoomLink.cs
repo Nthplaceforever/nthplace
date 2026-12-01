@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Rooms that come from the PC. The brain keeps the library (its built-in
     // rooms and the ones the user kept) and watches the draft, the one file a

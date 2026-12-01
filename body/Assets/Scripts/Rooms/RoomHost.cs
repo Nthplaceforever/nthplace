@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Owns the room that is showing. A room is built from a recipe
     // (`RoomRecipe`). The app carries three, in Resources/Rooms (nebula, stars,
@@ -18,9 +18,9 @@ namespace Orrery
     // read or built is refused whole and the room that was showing stays.
     public class RoomHost : MonoBehaviour
     {
-        const string PrefKey = "orrery.room";
-        const string OldSkyPref = "orrery.sky";         // what VoidSky remembered: 0 Stars, 1 Nebula
-        const string UseOldSkyPref = "orrery.sky.old";  // 1: draw the sky with VoidSky, as before rooms
+        const string PrefKey = "nthplace.room";
+        const string OldSkyPref = "nthplace.sky";         // what VoidSky remembered: 0 Stars, 1 Nebula
+        const string UseOldSkyPref = "nthplace.sky.old";  // 1: draw the sky with VoidSky, as before rooms
         const string SavedFile = "room.json";           // the recipe of a remembered room that is not built in
 
         public static readonly string[] BuiltIn = { "nebula", "stars", "silver-lattice", "deep-field" };

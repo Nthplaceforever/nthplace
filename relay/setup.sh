@@ -3,8 +3,8 @@
 #
 #   1. Point a DNS name at the server (an A record), e.g. relay.example.com
 #   2. From the PC, in the repository folder:
-#        scp -r relay root@SERVER:/opt/orrery-relay
-#        ssh root@SERVER bash /opt/orrery-relay/setup.sh relay.example.com
+#        scp -r relay root@SERVER:/opt/nthplace-relay
+#        ssh root@SERVER bash /opt/nthplace-relay/setup.sh relay.example.com
 #
 # It installs Node and Caddy, runs the relay as its own unprivileged user under
 # systemd, and has Caddy serve it over TLS (the certificate is fetched and
@@ -14,7 +14,7 @@ set -euo pipefail
 NAME="${1:-}"
 if [ -z "$NAME" ]; then echo "usage: setup.sh <dns name, such as relay.example.com>"; exit 1; fi
 if [ "$(id -u)" != "0" ]; then echo "run this as root"; exit 1; fi
-DIR=/opt/orrery-relay
+DIR=/opt/nthplace-relay
 if [ ! -f "$DIR/server.mjs" ]; then echo "copy the relay folder to $DIR first"; exit 1; fi
 
 export DEBIAN_FRONTEND=noninteractive
@@ -34,7 +34,7 @@ if ! command -v caddy >/dev/null; then
 fi
 
 # The relay runs as a user that owns nothing and can log in nowhere.
-id orrery-relay >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin orrery-relay
+id nthplace-relay >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin nthplace-relay
 cd "$DIR"
 npm install --omit=dev --no-audit --no-fund
 # Files copied from a Windows PC can arrive readable by root only; the relay's
@@ -42,13 +42,13 @@ npm install --omit=dev --no-audit --no-fund
 chown -R root:root "$DIR"
 chmod -R a+rX,go-w "$DIR"
 
-cat > /etc/systemd/system/orrery-relay.service <<UNIT
+cat > /etc/systemd/system/nthplace-relay.service <<UNIT
 [Unit]
 Description=Nthplace relay
 After=network.target
 
 [Service]
-User=orrery-relay
+User=nthplace-relay
 WorkingDirectory=$DIR
 Environment=PORT=8787
 Environment=HOST=127.0.0.1
@@ -77,15 +77,21 @@ ufw allow 80/tcp >/dev/null
 ufw allow 443/tcp >/dev/null
 ufw --force enable >/dev/null
 
+# A server set up before the rename runs the relay as "orrery-relay" on the same
+# port: stop it and take its unit away, so the two do not fight over the port.
+if systemctl list-unit-files | grep -q '^orrery-relay\.service'; then
+  systemctl disable --now orrery-relay || true
+  rm -f /etc/systemd/system/orrery-relay.service
+fi
 systemctl daemon-reload
-systemctl enable --now orrery-relay
-systemctl restart orrery-relay
+systemctl enable --now nthplace-relay
+systemctl restart nthplace-relay
 systemctl reload caddy || systemctl restart caddy
 
 sleep 3
 echo
-systemctl is-active orrery-relay && echo "relay: running"
-echo "Check from anywhere:  curl https://$NAME/health   (should print: orrery relay)"
+systemctl is-active nthplace-relay && echo "relay: running"
+echo "Check from anywhere:  curl https://$NAME/health   (should print: nthplace relay)"
 echo "The web app is at:    https://$NAME/"
-echo "Then on the PC, put this in ~/.orrery/relay.json and restart Nthplace:"
+echo "Then on the PC, put this in ~/.nthplace/relay.json and restart Nthplace:"
 echo "  {\"url\": \"wss://$NAME\"}"

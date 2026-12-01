@@ -1,5 +1,5 @@
 {
-  "name": "orrery-brain",
+  "name": "nthplace-brain",
   "version": "0.0.0",
   "private": true,
   "description": "Local service that runs AI coding agents over ACP and broadcasts their state.",

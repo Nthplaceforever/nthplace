@@ -71,9 +71,9 @@ async function askMeter(): Promise<string> {
   try {
     const stream = ndJsonStream(Writable.toWeb(child.stdin!) as WritableStream<Uint8Array>, Readable.toWeb(child.stdout!) as ReadableStream<Uint8Array>);
     // It has no reason to ask for anything; if it does, the answer is no.
-    const app = client({ name: "orrery-meter" }).onRequest(methods.client.session.requestPermission, async () => ({ outcome: { outcome: "cancelled" } }));
+    const app = client({ name: "nthplace-meter" }).onRequest(methods.client.session.requestPermission, async () => ({ outcome: { outcome: "cancelled" } }));
     const conn = app.connect(stream);
-    await conn.agent.request(methods.agent.initialize, { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: "orrery-meter", version: "0.0.0" } });
+    await conn.agent.request(methods.agent.initialize, { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: "nthplace-meter", version: "0.0.0" } });
     const session = await conn.agent.buildSession({ cwd, mcpServers: [] }).start();
     let text = "";
     void session.prompt("/usage").catch(() => {});

@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // The dock: a row of buttons low in front of the user, always there, for
     // the things that are not about one agent. Look at one and pinch; F1 to F7

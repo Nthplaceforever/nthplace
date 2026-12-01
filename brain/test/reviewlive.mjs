@@ -10,7 +10,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-process.env.ORRERY_HOME = mkdtempSync(join(tmpdir(), "nebula-reviewlive-"));
+process.env.NTHPLACE_HOME = mkdtempSync(join(tmpdir(), "nebula-reviewlive-"));
 const { summarise, stopReview } = await import("../src/review.ts");
 
 const cases = [

@@ -2,7 +2,7 @@
 // adds light. A small hot disc, a soft halo, and four thin spikes like those a
 // telescope's mirror supports leave on a photograph. No post-processing: the
 // glow is drawn, not computed from the picture.
-Shader "Orrery/SunGlare"
+Shader "Nthplace/SunGlare"
 {
     SubShader
     {

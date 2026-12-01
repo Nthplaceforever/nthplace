@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const home = mkdtempSync(join(tmpdir(), "nebula-studio-"));
-process.env.ORRERY_HOME = home;
+process.env.NTHPLACE_HOME = home;
 const rooms = await import("../src/rooms.ts");
 const studio = await import("../src/roomstudio.ts");
 const here = (p) => fileURLToPath(new URL(p, import.meta.url));

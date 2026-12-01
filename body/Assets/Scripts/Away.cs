@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
 
-namespace Orrery
+namespace Nthplace
 {
     // "While you were out". Nobody wears a headset for hours: it comes off for a
     // break and goes back on. When it goes back on after a couple of minutes,
@@ -26,7 +26,7 @@ namespace Orrery
         const float MinAway = 120f;          // a shorter gap is not worth a screen
         const float DefaultWindow = 1800f;   // opened by hand with no absence to report
         const float MaxAway = 7f * 24f * 3600f;
-        const string LeftKey = "orrery.away.left";
+        const string LeftKey = "nthplace.away.left";
 
         const float W = 0.9f;
         const float Distance = 1.15f, Drop = 0.04f;

@@ -1,4 +1,4 @@
-namespace Orrery
+namespace Nthplace
 {
     // The words of the tutorial, one page per entry: a title and a body. It is
     // plain text shown by the home screen, so it costs no tokens and works with

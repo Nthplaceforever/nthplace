@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // A room recipe: the data a room is built from (docs/rooms-plan.md, section 1).
     // One JSON file. The names here are the names in the file, so they stay

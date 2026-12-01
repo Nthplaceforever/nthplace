@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Orrery
+namespace Nthplace
 {
     // A room's particles (docs/rooms-plan.md 1.9): embers, fireflies, snow, dust.
     // Small soft lights in the air, each emitter one mesh that is rewritten every
@@ -56,7 +56,7 @@ namespace Orrery
             int total = 0;
             foreach (RoomEmitter emitter in recipe.particles) total += emitter.count;
             if (total == 0) return null;
-            Shader shader = RoomBody.Find("Orrery/Room", "OrreryRoom");
+            Shader shader = RoomBody.Find("Nthplace/Room", "NthplaceRoom");
             var particles = new GameObject("Room Particles (" + recipe.id + ")").AddComponent<RoomParticles>();
             particles.recipe = recipe;
             particles.mode = mode;

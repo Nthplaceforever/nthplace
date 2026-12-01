@@ -141,10 +141,10 @@ const home = join(root, "home");
 const repo = join(root, "project");
 mkdirSync(home);
 mkdirSync(repo);
-process.env.ORRERY_HOME = home; // before team.ts (and store.ts behind it) is loaded
+process.env.NTHPLACE_HOME = home; // before team.ts (and store.ts behind it) is loaded
 const git = (folder, ...args) => execFileSync("git", ["-C", folder, ...args], { encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "pipe"] }).trim();
 git(repo, "init", "-q");
-for (const [key, value] of [["user.name", "test"], ["user.email", "test@orrery.local"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"], ["core.hooksPath", join(root, "no-hooks")]]) git(repo, "config", key, value);
+for (const [key, value] of [["user.name", "test"], ["user.email", "test@nthplace.local"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"], ["core.hooksPath", join(root, "no-hooks")]]) git(repo, "config", key, value);
 writeFileSync(join(repo, "shared.txt"), "start\n");
 git(repo, "add", "-A");
 git(repo, "commit", "-q", "-m", "start");

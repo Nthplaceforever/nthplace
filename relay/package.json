@@ -1,8 +1,8 @@
 {
-  "name": "orrery-relay",
+  "name": "nthplace-relay",
   "version": "0.1.0",
   "private": true,
-  "description": "Passes encrypted messages between an Orrery headset and its PC. Reads and stores nothing.",
+  "description": "Passes encrypted messages between an Nthplace headset and its PC. Reads and stores nothing.",
   "type": "module",
   "scripts": {
     "start": "node server.mjs"

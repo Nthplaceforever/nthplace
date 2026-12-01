@@ -15,11 +15,11 @@ using UnityEngine.XR.ARFoundation;
 using UnityEngine.XR.Management;
 using UnityEngine.XR.OpenXR;
 
-namespace Orrery.EditorTools
+namespace Nthplace.EditorTools
 {
     // One-time project setup, kept as code so it can be re-run and reviewed.
-    // Menu: Orrery > Set Up Project. Command line: -executeMethod Orrery.EditorTools.OrrerySetup.Run
-    public static class OrrerySetup
+    // Menu: Nthplace > Set Up Project. Command line: -executeMethod Nthplace.EditorTools.NthplaceSetup.Run
+    public static class NthplaceSetup
     {
         public const string VoidScenePath = "Assets/Scenes/Void.unity";
         const string OpenXRLoader = "UnityEngine.XR.OpenXR.OpenXRLoader";
@@ -45,7 +45,7 @@ namespace Orrery.EditorTools
             "MetaQuestTouchPlusControllerProfile",  // Quest 3 controllers
         };
 
-        [MenuItem("Orrery/Set Up Project")]
+        [MenuItem("Nthplace/Set Up Project")]
         public static void Run()
         {
             try
@@ -121,10 +121,10 @@ namespace Orrery.EditorTools
         }
 
         // Builds the app that runs on the Quest itself (no Link). Menu, or from the
-        // command line: -buildTarget Android -executeMethod Orrery.EditorTools.OrrerySetup.BuildQuest
+        // command line: -buildTarget Android -executeMethod Nthplace.EditorTools.NthplaceSetup.BuildQuest
         public const string QuestApkPath = "Builds/Nthplace.apk";
 
-        [MenuItem("Orrery/Build for Quest (native)")]
+        [MenuItem("Nthplace/Build for Quest (native)")]
         public static void BuildQuest()
         {
             try
@@ -133,7 +133,7 @@ namespace Orrery.EditorTools
                     throw new Exception("Android Build Support is not installed for this editor");
 
                 var android = UnityEditor.Build.NamedBuildTarget.Android;
-                PlayerSettings.SetApplicationIdentifier(android, "com.orrery.body");
+                PlayerSettings.SetApplicationIdentifier(android, "com.nthplace.app");
                 PlayerSettings.productName = "Nthplace";
                 PlayerSettings.SetScriptingBackend(android, ScriptingImplementation.IL2CPP);
                 PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -253,25 +253,25 @@ namespace Orrery.EditorTools
             // Recenter moves in front of the user's gaze. The agents themselves
             // are created at run time from what the brain reports.
             var content = new GameObject("Content");
-            var app = new GameObject("Orrery");
-            var brain = app.AddComponent<Orrery.BrainClient>();
-            var field = app.AddComponent<Orrery.AgentField>();
+            var app = new GameObject("Nthplace");
+            var brain = app.AddComponent<Nthplace.BrainClient>();
+            var field = app.AddComponent<Nthplace.AgentField>();
             field.brain = brain;
             field.content = content.transform;
             field.lineMaterial = MakeMaterial("Assets/Materials/Line.mat", Color.white, "Universal Render Pipeline/Unlit");
             field.panelMaterial = MakeMaterial("Assets/Materials/Panel.mat", new Color(0.035f, 0.04f, 0.055f), "Universal Render Pipeline/Unlit");
-            app.AddComponent<Orrery.Recenter>().content = content.transform;
-            var selector = app.AddComponent<Orrery.AgentSelector>();
+            app.AddComponent<Nthplace.Recenter>().content = content.transform;
+            var selector = app.AddComponent<Nthplace.AgentSelector>();
             selector.brain = brain;
             selector.field = field;
-            app.AddComponent<Orrery.Sharpness>();
+            app.AddComponent<Nthplace.Sharpness>();
 
             // Desk mode: passthrough. The AR session and camera manager come from
             // AR Foundation; Unity's Meta OpenXR package feeds them over Link.
             new GameObject("AR Session").AddComponent<ARSession>();
             var passthrough = camGo.AddComponent<ARCameraManager>();
             passthrough.enabled = false;
-            var mode = app.AddComponent<Orrery.ModeSwitch>();
+            var mode = app.AddComponent<Nthplace.ModeSwitch>();
             mode.viewCamera = cam;
             mode.passthrough = passthrough;
             mode.field = field;
@@ -312,10 +312,10 @@ namespace Orrery.EditorTools
             {
                 // Finish setup by itself the first time the editor sees a project
                 // that has not been switched to URP yet.
-                if (!OrrerySetup.UrpIsOn && !EditorApplication.isPlayingOrWillChangePlaymode && !Application.isBatchMode)
-                    OrrerySetup.Run();
+                if (!NthplaceSetup.UrpIsOn && !EditorApplication.isPlayingOrWillChangePlaymode && !Application.isBatchMode)
+                    NthplaceSetup.Run();
 
-                var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(OrrerySetup.VoidScenePath);
+                var scene = AssetDatabase.LoadAssetAtPath<SceneAsset>(NthplaceSetup.VoidScenePath);
                 if (scene != null) EditorSceneManager.playModeStartScene = scene;
             };
         }

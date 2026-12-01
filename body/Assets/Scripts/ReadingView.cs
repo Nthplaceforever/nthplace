@@ -4,7 +4,7 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Reading view, the way a terminal shows a conversation unless the user asks
     // for the steps: the agent's words are the main text, what the user typed is
@@ -53,7 +53,7 @@ namespace Orrery
 
         // --- which view an agent shows ----------------------------------------
 
-        const string StepsKey = "orrery.steps."; // 1: this agent shows the raw terminal
+        const string StepsKey = "nthplace.steps."; // 1: this agent shows the raw terminal
 
         public static bool ShowsSteps(string agentName)
         {

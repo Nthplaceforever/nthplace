@@ -1,11 +1,17 @@
 # Nthplace
 
-The product is called Nthplace (nthplace.com). Everything a person reads says Nthplace. The names the program runs on still say
-Orrery (the first name): the `~/.orrery` folder, `com.orrery.body`,
-`namespace Orrery`, `ORRERY_HOME`, `X-Orrery-Token`, shader names. Do not rename
-those piecemeal: they change together, in one step, with the folder moved for
-the user. "Nebula" (the second name) is now only the name of a room and of the
-cloud in the sky.
+The product is called Nthplace (nthplace.com), in what people read and in the
+code: `namespace Nthplace`, `com.nthplace.app`, `NTHPLACE_HOME`,
+`X-Nthplace-Token`, `~/.nthplace`.
+
+**On a PC set up before the rename the settings folder is still `~/.orrery`**
+(the project's first name was Orrery). The brain uses `~/.nthplace` only where
+no `~/.orrery` exists, and never moves the old one: agents' conversations and
+their copies of the code are tied to the paths inside it. So wherever these
+notes say `~/.nthplace`, read "the settings folder", and on this PC look in
+`~/.orrery`. `ORRERY_HOME` and the `X-Orrery-Token` header are still accepted.
+The working folder itself may still be named `orrery`. "Nebula" (the second
+name) is now only the name of a room and of the cloud in the sky.
 
 Mission control for AI coding agents in VR.
 

@@ -46,7 +46,7 @@ refusals.
 Nothing here runs until the brain is given a relay address:
 
 - `--relay wss://relay.example.com` when starting the brain, or
-- a file `~/.orrery/relay.json` containing `{"url": "wss://relay.example.com"}`.
+- a file `~/.nthplace/relay.json` containing `{"url": "wss://relay.example.com"}`.
 
 ## Running a relay
 
@@ -81,7 +81,7 @@ minute per address, 5000 rooms.
   C# and TypeScript halves agree. It needs the .NET SDK.
 - For testing with the real headset, a file in the app's folder overrides the
   address and can force the relay:
-  `/sdcard/Android/data/com.orrery.body/files/relay.json` containing
+  `/sdcard/Android/data/com.nthplace.app/files/relay.json` containing
   `{"url": "ws://<PC address>:8787", "only": true}`. Delete it afterwards.
 
 ## The web app

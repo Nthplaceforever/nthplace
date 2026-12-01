@@ -1,0 +1,45 @@
+/* The guides: the same plain look as the home page. Black on paper, one
+   reading column, blue links, hairlines. */
+:root {
+  color-scheme: light;
+  --paper: #fbfbf9;
+  --ink: #111111;
+  --dim: #5d5d5a;
+  --line: #dcdcd6;
+  --link: #0b4fd8;
+  --sans: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 17px/1.65 var(--sans); }
+.page { max-width: 44rem; margin-inline: auto; padding-left: max(22px, env(safe-area-inset-left, 0px)); padding-right: max(22px, env(safe-area-inset-right, 0px)); padding-block: 0 72px; }
+a { color: var(--link); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.top { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding-block: 22px; border-bottom: 1px solid var(--line); }
+.top .name { font-weight: 600; font-size: 18px; letter-spacing: -0.02em; color: var(--ink); text-decoration: none; }
+.top nav { display: flex; gap: 20px; font-size: 15px; }
+.top nav a { color: var(--ink); text-decoration: none; }
+.top nav a:hover { text-decoration: underline; }
+h1, h2, h3 { font-weight: 600; letter-spacing: -0.02em; text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(32px, 5vw, 46px); line-height: 1.08; letter-spacing: -0.03em; margin-top: clamp(40px, 7vw, 72px); }
+h2 { font-size: clamp(22px, 2.6vw, 27px); line-height: 1.25; margin: 44px 0 12px; }
+h3 { font-size: 18px; margin: 26px 0 6px; }
+p { margin: 0 0 15px; }
+.meta { color: var(--dim); font-size: 14.5px; margin: 14px 0 28px; }
+.lede { font-size: 19.5px; line-height: 1.55; }
+ol, ul { margin: 0 0 15px; padding-left: 1.3em; }
+li { margin: 5px 0; padding-left: 3px; }
+li::marker { color: var(--dim); }
+code { font: 400 .87em/1.5 var(--mono); background: #efefea; padding: 1px 5px; border-radius: 3px; overflow-wrap: anywhere; }
+pre { font: 400 14px/1.55 var(--mono); background: #efefea; padding: 12px 14px; border-radius: 5px; overflow-x: auto; margin: 0 0 15px; }
+.note { border-left: 3px solid var(--ink); padding: 4px 0 4px 16px; margin: 22px 0; color: var(--ink); }
+.tablewrap { overflow-x: auto; margin: 10px 0 18px; }
+table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 15.5px; }
+th, td { text-align: left; padding: 10px 14px 10px 0; border-top: 1px solid var(--line); vertical-align: top; }
+thead th { border-top: 0; font-weight: 500; font-size: 14px; color: var(--dim); }
+tbody th { font-weight: 500; }
+.faq h3 { margin-top: 22px; }
+.faq p { color: var(--dim); }
+.more { margin-top: 52px; padding-top: 20px; border-top: 1px solid var(--line); }
+.more ul { list-style: none; padding: 0; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 14px; color: var(--dim); display: flex; flex-wrap: wrap; gap: 6px 22px; justify-content: space-between; }

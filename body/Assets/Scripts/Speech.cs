@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // Plays what the brain sends to be heard: a sentence an agent speaks when it
     // needs approval, finishes or fails, or the user's own sound for that moment.
@@ -14,7 +14,7 @@ namespace Orrery
     {
         // Renamed once: an earlier build muted on Ctrl+M, which later became the menu key,
         // so headsets could be left silently muted.
-        const string MutedKey = "orrery.quiet";
+        const string MutedKey = "nthplace.quiet";
         const float Volume = 1f;
 
         [Serializable]

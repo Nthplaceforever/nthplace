@@ -9,7 +9,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-process.env.ORRERY_HOME = mkdtempSync(join(tmpdir(), "nebula-review-test-"));
+process.env.NTHPLACE_HOME = mkdtempSync(join(tmpdir(), "nebula-review-test-"));
 const { readable, buildCards, markStatus, parseNumstat, risksFor, summaryAnswer, summaryPrompt, testsFrom } = await import("../src/review.ts");
 
 let wrong = 0;
@@ -85,8 +85,8 @@ const options = [{ optionId: "yes", name: "Allow", kind: "allow_once" }, { optio
 const agents = [
   { name: "solo", cwd: "C:\\code\\shop", approvals: [{ id: "a1", title: "Edit src/cart.ts", toolKind: "edit", input: "+ total", options }], output: [] },
   { name: "lead", cwd: "C:\\code\\app", approvals: [], output: [] },
-  { name: "ui", cwd: "C:\\Users\\x\\.orrery\\work\\ui", home: "C:\\code\\app", approvals: [], output: [tool("npm test", "failed")] },
-  { name: "api", cwd: "C:\\Users\\x\\.orrery\\work\\api", home: "C:\\code\\app", approvals: [], output: [tool("npm test", "completed")] },
+  { name: "ui", cwd: "C:\\Users\\x\\.nthplace\\work\\ui", home: "C:\\code\\app", approvals: [], output: [tool("npm test", "failed")] },
+  { name: "api", cwd: "C:\\Users\\x\\.nthplace\\work\\api", home: "C:\\code\\app", approvals: [], output: [tool("npm test", "completed")] },
 ];
 const pack = {
   id: "p7", lead: "lead", notes: "Login works end to end.\nThe ui tests still fail on Safari.\nMore.", commands: ["npm run build"], state: "waiting", result: "",

@@ -9,7 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Keeps a WebSocket open to the brain and hands its messages to the main
     // thread. It finds the brain by itself, in this order:
@@ -17,7 +17,7 @@ namespace Orrery
     //   1. This device. That is the brain when the app runs on the PC (Link),
     //      or when the headset is cabled with "adb reverse".
     //   2. The PC it was paired with before, over Wi-Fi.
-    //   3. Any PC on the same network running Orrery. The headset asks it to
+    //   3. Any PC on the same network running Nthplace. The headset asks it to
     //      pair and shows a four-digit number; the user clicks Allow next to
     //      the same number on that PC. Nothing is typed in the headset.
     //
@@ -27,11 +27,11 @@ namespace Orrery
         public string localUrl = "ws://127.0.0.1:4477/ws";
         public const int DefaultPort = 4477;
 
-        const string HostKey = "orrery.brainHost";
-        const string PortKey = "orrery.brainPort";
-        const string TokenKey = "orrery.brainToken";
-        const string RelayKey = "orrery.relay";        // where to reach the PC from outside, learned from the brain at home
-        const string Discover = "ORRERY_DISCOVER";
+        const string HostKey = "nthplace.brainHost";
+        const string PortKey = "nthplace.brainPort";
+        const string TokenKey = "nthplace.brainToken";
+        const string RelayKey = "nthplace.relay";        // where to reach the PC from outside, learned from the brain at home
+        const string Discover = "NTHPLACE_DISCOVER";
 
         public bool Connected { get; private set; }
         public string Status => status;
@@ -63,7 +63,7 @@ namespace Orrery
         volatile string status = "Looking for the brain...";
         string deviceName = "headset";
 
-        [Serializable] class DiscoveryReply { public int orrery; public int port; public string name; }
+        [Serializable] class DiscoveryReply { public int nthplace; public int port; public string name; }
         [Serializable] class PairRequest { public string type = "pair_request"; public string device; public string number; }
         [Serializable] class PairResult { public string type; public bool ok; public string token; public string reason; }
 
@@ -137,8 +137,16 @@ namespace Orrery
 #if UNITY_EDITOR || UNITY_STANDALONE
             try
             {
-                string home = Environment.GetEnvironmentVariable("ORRERY_HOME");
-                if (string.IsNullOrEmpty(home)) home = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".orrery");
+                // The settings folder, as the brain finds it (brain/src/store.ts): a PC set up
+                // before the rename keeps ~/.orrery.
+                string home = Environment.GetEnvironmentVariable("NTHPLACE_HOME");
+                if (string.IsNullOrEmpty(home)) home = Environment.GetEnvironmentVariable("ORRERY_HOME");
+                if (string.IsNullOrEmpty(home))
+                {
+                    string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+                    string now = Path.Combine(profile, ".nthplace"), before = Path.Combine(profile, ".orrery");
+                    home = !Directory.Exists(now) && Directory.Exists(before) ? before : now;
+                }
                 string text = File.ReadAllText(Path.Combine(home, "config.json"));
                 var match = System.Text.RegularExpressions.Regex.Match(text, "\"token\"\\s*:\\s*\"([A-Za-z0-9]+)\"");
                 if (match.Success) return match.Groups[1].Value;
@@ -260,7 +268,7 @@ namespace Orrery
             {
                 try
                 {
-                    if (secret != null) ws.Options.SetRequestHeader("X-Orrery-Token", secret);
+                    if (secret != null) ws.Options.SetRequestHeader("X-Nthplace-Token", secret);
                     // An address that does not answer would otherwise hang for a long time.
                     using (var connectTimeout = CancellationTokenSource.CreateLinkedTokenSource(token))
                     {
@@ -406,7 +414,7 @@ namespace Orrery
                 DiscoveryReply reply;
                 try { reply = JsonUtility.FromJson<DiscoveryReply>(Encoding.UTF8.GetString(answer.Buffer)); }
                 catch { return null; }
-                if (reply == null || reply.orrery != 1) return null;
+                if (reply == null || reply.nthplace != 1) return null;
                 return new Found
                 {
                     host = answer.RemoteEndPoint.Address.ToString(),

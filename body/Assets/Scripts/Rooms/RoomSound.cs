@@ -3,7 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // A room's sound (docs/rooms-plan.md 1.11): up to two beds, each a quiet loop
     // made in code when the room is built. No audio files travel.
@@ -26,7 +26,7 @@ namespace Orrery
         const float Seconds = 8f;
         const float FadeIn = 2f;
         const float Loudness = 0.18f;               // what every bed is brought to (root mean square), if its peaks allow
-        const string QuietKey = "orrery.quiet";     // the same switch that silences the agents' voices
+        const string QuietKey = "nthplace.quiet";     // the same switch that silences the agents' voices
 
         // Hidden while the room it replaces is still showing.
         public bool Hidden;

@@ -14,14 +14,14 @@ dashboard today, the headset app later. The TypeScript types live in
   client on the same machine that sends no `Origin` header is accepted.
 - Started with `--lan`, the brain also accepts a viewer on the local network at
   `ws://<pc-address>:4477/ws` that presents the brain's secret in an
-  `X-Orrery-Token` header (or a `token` query parameter). The secret is kept
-  in `~/.orrery/config.json`. A network connection is refused without it, if
+  `X-Nthplace-Token` header (or a `token` query parameter). The secret is kept
+  in `~/.nthplace/config.json`. A network connection is refused without it, if
   it carries an `Origin` header (so never from a browser), and after 8 wrong
   secrets from one address for 10 minutes. The dashboard page is never served
   over the network.
 - A headset gets the secret by pairing, with nothing typed in the headset:
-  1. **Find.** It sends the text `ORRERY_DISCOVER` as a UDP broadcast to port
-     4477. The brain answers `{"orrery":1,"port":4477,"name":"<pc name>"}`.
+  1. **Find.** It sends the text `NTHPLACE_DISCOVER` as a UDP broadcast to port
+     4477. The brain answers `{"nthplace":1,"port":4477,"name":"<pc name>"}`.
   2. **Ask.** It opens `ws://<pc-address>:4477/pair` and sends
      `{"type":"pair_request","device":"Quest 3","number":"4821"}`, where
      `number` is four digits it made up and shows to the user.
@@ -152,7 +152,7 @@ end of the list. Then:
 The brain keeps the last 500 entries per agent for snapshots.
 
 It also saves them, with the id of the agent's session, in
-`~/.orrery/sessions/<agent>.json`. When the brain starts an agent again it
+`~/.nthplace/sessions/<agent>.json`. When the brain starts an agent again it
 loads them and asks the agent to pick up that session, so the agent remembers
 the conversation; entry ids carry on from where they were. A `system` entry
 says whether the agent remembers what is above it or had to start a new
@@ -184,7 +184,7 @@ always that agent's full list, in the same shape as `options` in a `snapshot`.
   only listed for models that have it.
 - For Claude the brain passes on `model`, `effort` and `fast`. It never passes
   on the agent's permission mode, so no viewer can switch off always-ask.
-- What the user chose is kept per agent in `~/.orrery/config.json` and put back
+- What the user chose is kept per agent in `~/.nthplace/config.json` and put back
   when the brain starts that agent again. Until the user chooses, an agent runs
   on the default of the user's own account.
 
@@ -221,7 +221,7 @@ The message also has `texts`, the shared settings that are words:
 Every setting in `settings` is a number with a range. A viewer can draw its controls from
 this list alone, so it shows settings it has never heard of; acting on one
 needs code that knows the `key`. The list is defined in
-`brain/src/settings.ts` and the values are kept in `~/.orrery/config.json`.
+`brain/src/settings.ts` and the values are kept in `~/.nthplace/config.json`.
 
 | `key` | Meaning |
 |---|---|
@@ -246,7 +246,7 @@ samples in base64, at `rate` samples per second with `channels` channels (1 or
 ```
 
 The audio is the user's own file when one exists at
-`~/.orrery/sounds/<agent>/<event>.wav` or `~/.orrery/sounds/<event>.wav`
+`~/.nthplace/sounds/<agent>/<event>.wav` or `~/.nthplace/sounds/<event>.wav`
 (16-bit PCM WAV, at most 30 seconds), and otherwise a sentence spoken with the
 voices built into Windows. Start the brain with `--quiet` to turn it off.
 
@@ -498,7 +498,7 @@ A viewer asks with `{ "type": "review" }` and is answered, alone, with:
 - The queue only reads. Nothing is answered through it.
 
 `{ "type": "review_changed" }` (brain to every viewer) says a summary has been written since: ask
-again. A viewer should also ask again after a `state` or `package` message. `~/.orrery/review.json`
+again. A viewer should also ask again after a `state` or `package` message. `~/.nthplace/review.json`
 may hold `{ "summaries": false }` to switch the model's summaries off, or `"model"` to change it.
 
 ## Fresh start

@@ -2,9 +2,9 @@ using System.Collections.Generic;
 using System.Text;
 using TMPro;
 using UnityEngine;
-using Entry = Orrery.ReadingView.Entry;
+using Entry = Nthplace.ReadingView.Entry;
 
-namespace Orrery
+namespace Nthplace
 {
     // One agent in the scene: its 4D shape, and a terminal panel under it
     // showing its name, state, pending approvals, the tail of its output (as

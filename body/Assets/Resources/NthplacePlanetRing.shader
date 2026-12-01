@@ -3,7 +3,7 @@
 // plane y = 0. Per pixel: how thick the ring is at this distance, whether the
 // planet hides this point from the eye, and whether the planet shades it from
 // the sun.
-Shader "Orrery/PlanetRing"
+Shader "Nthplace/PlanetRing"
 {
     SubShader
     {

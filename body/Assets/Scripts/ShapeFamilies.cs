@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     public enum ShapeFamily { Cube, Cross, Simplex, TwentyFour, Hopf }
 

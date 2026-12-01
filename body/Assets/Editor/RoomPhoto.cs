@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEditor;
 
-namespace Orrery.EditorTools
+namespace Nthplace.EditorTools
 {
     // Takes pictures of a room on the PC, with no headset: four views from where
     // the user sits (ahead, right, behind, left), side by side in one PNG. It is
@@ -20,7 +20,7 @@ namespace Orrery.EditorTools
     //
     // Command line (editor closed):
     //   Unity.exe -batchmode -projectPath body -buildTarget Android
-    //     -executeMethod Orrery.EditorTools.RoomPhoto.Run -logFile body/Logs/room-photo.log
+    //     -executeMethod Nthplace.EditorTools.RoomPhoto.Run -logFile body/Logs/room-photo.log
     // It photographs every recipe in Assets/Resources/Rooms and docs/room-examples,
     // or only the files named in the environment variable ROOM_PHOTO (separated
     // by ;). Pictures go to body/Logs/photos/<id>.png. Do not pass -nographics.
@@ -30,7 +30,7 @@ namespace Orrery.EditorTools
         const float EyeHeight = 1.2f;               // the layout is made for a seated eye at this height
         const float Time_ = 7.3f;                   // the moment the particles and lights are caught at
 
-        [MenuItem("Orrery/Photograph the rooms")]
+        [MenuItem("Nthplace/Photograph the rooms")]
         public static void Run()
         {
             int failed = 0;
@@ -98,7 +98,7 @@ namespace Orrery.EditorTools
                 }
 
                 // The ground and the layers.
-                Shader plain = RoomBody.Find("Orrery/Room", "OrreryRoom"), lit = RoomBody.Find("Orrery/RoomLit", "OrreryRoomLit");
+                Shader plain = RoomBody.Find("Nthplace/Room", "NthplaceRoom"), lit = RoomBody.Find("Nthplace/RoomLit", "NthplaceRoomLit");
                 if (recipe.ground.type != "none")
                     Part(root.transform, "Ground", RoomFloor.Make(recipe), recipe.ground.type == "grid", false, plain, lit, things);
                 foreach (RoomLayer layer in recipe.geometry)

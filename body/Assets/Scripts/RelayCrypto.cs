@@ -3,7 +3,7 @@ using System.IO;
 using System.Security.Cryptography;
 using System.Text;
 
-namespace Orrery
+namespace Nthplace
 {
     // The headset's half of the end-to-end encryption used when it reaches its
     // PC through the relay (docs/relay.md). It must agree byte for byte with

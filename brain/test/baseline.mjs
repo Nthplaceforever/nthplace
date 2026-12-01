@@ -35,8 +35,8 @@ async function context(options) {
   const child = spawn(process.execPath, [adapter], { cwd, stdio: ["pipe", "pipe", "ignore"] });
   try {
     const stream = ndJsonStream(Writable.toWeb(child.stdin), Readable.toWeb(child.stdout));
-    const conn = client({ name: "orrery-baseline" }).onRequest(methods.client.session.requestPermission, async () => ({ outcome: { outcome: "cancelled" } })).connect(stream);
-    await conn.agent.request(methods.agent.initialize, { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: "orrery-baseline", version: "0.0.0" } });
+    const conn = client({ name: "nthplace-baseline" }).onRequest(methods.client.session.requestPermission, async () => ({ outcome: { outcome: "cancelled" } })).connect(stream);
+    await conn.agent.request(methods.agent.initialize, { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: "nthplace-baseline", version: "0.0.0" } });
     const session = await conn.agent.buildSession({ cwd, mcpServers: [], _meta: { claudeCode: { options } } }).start();
     let text = "";
     void session.prompt("/context").catch(() => {});

@@ -22,7 +22,7 @@ is in `~/nebula-research/reports/`.
   them. That part counts every conversation kept for the project's folders:
   today's agents, earlier ones, and Claude Code run by hand in the project
   folder ("at the desk"; a session started in another folder is not seen). Each
-  day's totals are also kept in `~/.orrery/usage.json`, because the agent
+  day's totals are also kept in `~/.nthplace/usage.json`, because the agent
   program deletes old conversation files.
 - Per reply it also keeps how long what was stored is kept (an hour or five
   minutes; the service says, in `cache_creation`) and when the reply was made.
@@ -40,13 +40,13 @@ is in `~/nebula-research/reports/`.
   "/usage" with the plan's own meter (percent of the week's limit, all models
   and the top model) without a model call. The brain runs `meter.ts` as a
   program of its own 90 seconds after it starts and then every hour: it reads
-  the meter and adds a reading to `~/.orrery/meter.json`, beside the running
+  the meter and adds a reading to `~/.nthplace/meter.json`, beside the running
   totals of every kind of token in every conversation file on the PC, by model
   family. The usage report starts with where the meter stands and what went
   with the points it has moved. The point: nobody publishes how a subscription
   weighs written, stored and reread tokens, and one reply is far too small to
   move a whole-percent weekly meter, so the weights have to come from many
-  readings. A brain started with `ORRERY_HOME` (a test brain) or `--no-meter`
+  readings. A brain started with `NTHPLACE_HOME` (a test brain) or `--no-meter`
   takes none. `/context` sent the same way gives a session's baseline by part.
 - **The cache timer** (`brain/src/cache.ts`, the user's idea). Viewers are sent
   a `cache` message for each agent: how long ago it last replied, how long its
@@ -82,7 +82,7 @@ is in `~/nebula-research/reports/`.
       than one the agent writes, and the new conversation is told so.
     `how: "ask"` or `"record"` in the message forces one or the other.
   - Workers, by themselves, between tasks: when a worker's context is over
-    `freshAbove` tokens (`~/.orrery/team.json`, default 120000, 0 for never) it
+    `freshAbove` tokens (`~/.nthplace/team.json`, default 120000, 0 for never) it
     is given a fresh start before its next task, and the task comes with a
     reminder of its last three tasks and reports (`recall` in `team.ts`). No
     extra reply is spent. So a lead's task must be complete in itself.
@@ -132,7 +132,7 @@ is in `~/nebula-research/reports/`.
 - **The lead says how hard a task is** (`readLevel`, `levelChoice` and `feed`
   in `team.ts`): `@task api (easy): ...` or `@task api (hard): ...`, with
   nothing for ordinary work. Easy is the workers' model at low effort; hard is
-  Opus at high. `levels` in `~/.orrery/team.json` changes what each means, for
+  Opus at high. `levels` in `~/.nthplace/team.json` changes what each means, for
   example `{ "hard": { "model": "fable", "effort": "high" } }`. A new worker
   starts on what its first task calls for. An existing worker is made ready
   between tasks: a change of effort is just set (it keeps the stored
@@ -149,7 +149,7 @@ is in `~/nebula-research/reports/`.
   points under the limit, which in practice is after the weekly reset. A lead
   with a conversation of 60k or more gets a fresh start at the same time. The
   user is told each time. Settings and which leads were moved are in
-  `~/.orrery/models.json`; `"fableLimit": 0` switches the watch off. It looks
+  `~/.nthplace/models.json`; `"fableLimit": 0` switches the watch off. It looks
   every five minutes and acts only on a reading less than three hours old.
   Tried for real with a meter file that said 85%, then 5%.
 - A change of model inside a conversation stores all of it again in the new

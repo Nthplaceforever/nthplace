@@ -4,7 +4,7 @@ using System.Text;
 using TMPro;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // The home screen's project menu ("Start coding"), for a PC with many
     // projects. Four sections, in this order:
@@ -25,8 +25,8 @@ namespace Orrery
     // the rest), so "recent" is simply the order received.
     public partial class Home
     {
-        const string PinnedKey = "orrery.projects.pinned";   // folder paths, one per line
-        const string ByRecentKey = "orrery.projects.byRecent";
+        const string PinnedKey = "nthplace.projects.pinned";   // folder paths, one per line
+        const string ByRecentKey = "nthplace.projects.byRecent";
 
         const int RecentCount = 4;
         const float ListTop = 0.166f, ListBottom = -0.198f;
@@ -127,7 +127,7 @@ namespace Orrery
                         if (inside && (owner == null || key.Length > KeyOf(owner.path).Length)) owner = project;
                     }
                     // A worker's copy is not a project of its own.
-                    if (owner == null && !cwd.Contains("/.orrery/work/")) owner = Include(view.Cwd, LeafOf(view.Cwd), int.MaxValue);
+                    if (owner == null && !cwd.Contains("/.nthplace/work/")) owner = Include(view.Cwd, LeafOf(view.Cwd), int.MaxValue);
                 }
                 if (owner != null) owner.agents++;
             }

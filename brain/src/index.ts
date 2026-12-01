@@ -15,7 +15,7 @@ import { startCache } from "./cache.ts";
 import { stopGate } from "./gate.ts";
 import { initReview, stopReview } from "./review.ts";
 import type { BrainMessage } from "./protocol.ts";
-import { loadConfig, saveConfig } from "./store.ts";
+import { TRYING, loadConfig, saveConfig } from "./store.ts";
 
 const USAGE = `Usage: npm start -- [--port 4477] [--lan] [name=folder ...]
 
@@ -178,7 +178,7 @@ startModels({
 startCache(agents, broadcast, taps);
 
 // The plan's own meter, read once an hour beside what was used (meter.ts). No tokens.
-if (!process.argv.includes("--no-meter") && !process.env.ORRERY_HOME) startMeter();
+if (!process.argv.includes("--no-meter") && !TRYING) startMeter();
 
 // A fresh start: an agent writes itself a handoff note and carries on in a new,
 // short conversation (fresh.ts). Workers get theirs between tasks, from team.ts.

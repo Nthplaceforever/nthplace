@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Which project each agent belongs to, and "Collapse everything but this".
     //

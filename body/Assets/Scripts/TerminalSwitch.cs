@@ -5,7 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // Turning a terminal off, two ways. Both act on the selected agent, or the
     // one being looked at.
@@ -24,7 +24,7 @@ namespace Orrery
     // collapsed team or project (TeamLinks, ProjectGroups) hides them.
     public class TerminalSwitch : MonoBehaviour
     {
-        const string HiddenKey = "orrery.hidden.";
+        const string HiddenKey = "nthplace.hidden.";
         // An agent whose terminal stays hidden even while it is selected (the
         // guide, while its options are open). Set by GuideOrb.
         public static string KeepHidden;

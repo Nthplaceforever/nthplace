@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.LowLevel;
 
-namespace Orrery
+namespace Nthplace
 {
     // The menus that are not part of one agent's terminal. They all appear on
     // one small panel that follows the view, and only one is open at a time.
@@ -63,7 +63,7 @@ namespace Orrery
         [Serializable] class ReportRequest { public string type = "report"; public string kind; public string agent; }
         [Serializable] class ReportReply { public string kind; public string title; public string text; }
 
-        const string FoldersKey = "orrery.folders";
+        const string FoldersKey = "nthplace.folders";
 
         AgentField field;
         BrainClient brain;

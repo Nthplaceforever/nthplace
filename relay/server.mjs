@@ -15,7 +15,7 @@
 //                                        viewer as the headset, in a browser. The
 //                                        page holds no secret; the code is typed
 //                                        into it and never leaves that browser.
-//   GET /health                          "orrery relay"
+//   GET /health                          "nthplace relay"
 //
 // To the brain, each viewer is a numbered channel: {"open":n} and {"close":n}
 // as text, and its data as binary frames that start with the 4-byte number.
@@ -69,7 +69,7 @@ const http = createServer((req, res) => {
   }
   const health = path === "/health" || (path === "/" && !page);
   res.writeHead(health ? 200 : 404, { "content-type": "text/plain" });
-  res.end(health ? "orrery relay\n" : "not found\n");
+  res.end(health ? "nthplace relay\n" : "not found\n");
 });
 const wss = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME });
 
@@ -155,4 +155,4 @@ setInterval(() => {
 }, 25_000).unref();
 wss.on("connection", (ws) => { ws.alive = true; ws.on("pong", () => { ws.alive = true; }); });
 
-http.listen(PORT, process.env.HOST || "127.0.0.1", () => console.log(`orrery relay on ${process.env.HOST || "127.0.0.1"}:${PORT}`));
+http.listen(PORT, process.env.HOST || "127.0.0.1", () => console.log(`nthplace relay on ${process.env.HOST || "127.0.0.1"}:${PORT}`));

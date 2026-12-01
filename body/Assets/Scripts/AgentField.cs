@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Turns the brain's messages into the scene: one AgentView per agent,
     // arranged in an arc in front of the user.
@@ -24,7 +24,7 @@ namespace Orrery
         public float fill = 0.92f;         // share of its slot a terminal fills; the rest is gap
 
         const float MinUserScale = 0.5f, MaxUserScale = 2.5f, ScaleStep = 1.1f;
-        const string ScaleKey = "orrery.scale.";
+        const string ScaleKey = "nthplace.scale.";
         const float OverlayHeight = 1.7f;
 
         float autoScale = 1f;

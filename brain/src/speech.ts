@@ -1,6 +1,6 @@
 import { spawn } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { DIR } from "./store.ts";
 import { join } from "node:path";
 import type { BrainMessage } from "./protocol.ts";
 
@@ -11,8 +11,8 @@ import type { BrainMessage } from "./protocol.ts";
 // The audio is one of two things:
 //
 //   - Your own sound file, if there is one for that agent and moment:
-//       ~/.orrery/sounds/<agent>/<moment>.wav     for one agent
-//       ~/.orrery/sounds/<moment>.wav             for every agent
+//       ~/.nthplace/sounds/<agent>/<moment>.wav     for one agent
+//       ~/.nthplace/sounds/<moment>.wav             for every agent
 //     where <moment> is needs_approval, done or error. Plain WAV, 16-bit.
 //
 //   - Otherwise a spoken sentence, using the voices built into Windows. Each
@@ -20,7 +20,7 @@ import type { BrainMessage } from "./protocol.ts";
 //
 // Either way viewers receive raw 16-bit samples, so they need no file decoder.
 
-const SOUNDS = join(process.env.ORRERY_HOME || join(homedir(), ".orrery"), "sounds");
+const SOUNDS = join(DIR, "sounds");
 const RATE = 16000;
 const MIN_GAP_MS = 2500; // per agent, so a burst of requests is not a burst of talking
 const PITCHES = ["+0%", "+18%", "-14%"];
@@ -144,7 +144,7 @@ async function speak(agent: string, sentence: string): Promise<Audio | null> {
   const h = hash(agent);
   const voice = voices[h % voices.length]!;
   const pitch = PITCHES[Math.floor(h / voices.length) % PITCHES.length]!;
-  const pcm = await runPowerShell(SPEAK, { ORRERY_TEXT: sentence, ORRERY_VOICE: voice, ORRERY_PITCH: pitch, ORRERY_RATE: String(RATE) });
+  const pcm = await runPowerShell(SPEAK, { NTHPLACE_TEXT: sentence, NTHPLACE_VOICE: voice, NTHPLACE_PITCH: pitch, NTHPLACE_RATE: String(RATE) });
   return pcm.length > 0 ? { rate: RATE, channels: 1, pcm } : null;
 }
 
@@ -153,12 +153,12 @@ async function speak(agent: string, sentence: string): Promise<Audio | null> {
 const SPEAK = `
 Add-Type -AssemblyName System.Speech
 $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
-$format = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo([int]$env:ORRERY_RATE, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
+$format = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo([int]$env:NTHPLACE_RATE, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
 $stream = New-Object System.IO.MemoryStream
 $s.SetOutputToAudioStream($stream, $format)
-try { $s.SelectVoice($env:ORRERY_VOICE) } catch {}
-$text = [System.Security.SecurityElement]::Escape($env:ORRERY_TEXT)
-$s.SpeakSsml('<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><prosody pitch="' + $env:ORRERY_PITCH + '">' + $text + '</prosody></speak>')
+try { $s.SelectVoice($env:NTHPLACE_VOICE) } catch {}
+$text = [System.Security.SecurityElement]::Escape($env:NTHPLACE_TEXT)
+$s.SpeakSsml('<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="en-US"><prosody pitch="' + $env:NTHPLACE_PITCH + '">' + $text + '</prosody></speak>')
 $s.Dispose()
 $out = [Console]::OpenStandardOutput()
 $bytes = $stream.ToArray()

@@ -2,7 +2,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 
-namespace Orrery.EditorTools
+namespace Nthplace.EditorTools
 {
     // Draws the cache gauge's four shapes (5D, 4D, 3D, 2D) to a picture on the PC,
     // from the same corner and edge code the headset uses, so their look can be
@@ -11,13 +11,13 @@ namespace Orrery.EditorTools
     //
     // Command line (editor closed):
     //   Unity.exe -batchmode -projectPath body -buildTarget Android
-    //     -executeMethod Orrery.EditorTools.GaugePhoto.Run -logFile body/Logs/gauge-photo.log
+    //     -executeMethod Nthplace.EditorTools.GaugePhoto.Run -logFile body/Logs/gauge-photo.log
     // The picture goes to body/Logs/photos/cache-gauge.png.
     public static class GaugePhoto
     {
         const int Cell = 260, Height = 260;
 
-        [MenuItem("Orrery/Draw the cache gauge")]
+        [MenuItem("Nthplace/Draw the cache gauge")]
         public static void Run()
         {
             int[] dimensions = { 5, 4, 3, 2 };

@@ -29,7 +29,7 @@ import { join } from "node:path";
 const DASHBOARD = fileURLToPath(new URL("../public/index.html", import.meta.url));
 // The web app: the same page the relay serves to a phone (relay/public/index.html).
 const WEB_APP = fileURLToPath(new URL("../../relay/public/index.html", import.meta.url));
-const DISCOVER = "ORRERY_DISCOVER";
+const DISCOVER = "NTHPLACE_DISCOVER";
 
 export type ServerOptions = {
   port: number;
@@ -257,7 +257,7 @@ export function startServer(agents: Map<string, Agent>, options: ServerOptions):
           "content-type": "text/html; charset=utf-8",
           "cache-control": "no-store",
         });
-        res.end(html.toString("utf8").replace("__ORRERY_PAGE_KEY__", pageKey));
+        res.end(html.toString("utf8").replace("__NTHPLACE_PAGE_KEY__", pageKey));
       } catch {
         res.writeHead(500).end("dashboard file missing");
       }
@@ -267,7 +267,7 @@ export function startServer(agents: Map<string, Agent>, options: ServerOptions):
       try {
         const html = await readFile(WEB_APP);
         res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" });
-        res.end(html.toString("utf8").replace("__ORRERY_PAGE_KEY__", pageKey));
+        res.end(html.toString("utf8").replace("__NTHPLACE_PAGE_KEY__", pageKey));
       } catch {
         res.writeHead(404).end("the web app is not in this copy of Nthplace");
       }
@@ -344,7 +344,7 @@ export function startServer(agents: Map<string, Agent>, options: ServerOptions):
 
     if (url.pathname !== "/ws") return reject("404 Not Found");
 
-    const header = req.headers["x-orrery-token"];
+    const header = req.headers["x-nthplace-token"] ?? req.headers["x-orrery-token"]; // the old name, from before the rename
     const given = (typeof header === "string" ? header : null) ?? url.searchParams.get("token");
     const onThisPc = localOk(req);
     // Only the dashboard counts as "the PC" for answering pairing requests.
@@ -404,8 +404,11 @@ export function startServer(agents: Map<string, Agent>, options: ServerOptions):
     const udp = createSocket({ type: "udp4", reuseAddr: true });
     udp.on("error", (e) => console.error(`  headset discovery is off: ${e.message}`));
     udp.on("message", (message, from) => {
-      if (message.toString("utf8").trim() !== DISCOVER) return;
-      udp.send(JSON.stringify({ orrery: 1, port, name: hostname() }), from.port, from.address);
+      // A headset app from before the rename calls by the old name and looks for
+      // the old field in the answer, so both are understood and both are sent.
+      const call = message.toString("utf8").trim();
+      if (call !== DISCOVER && call !== "ORRERY_DISCOVER") return;
+      udp.send(JSON.stringify({ nthplace: 1, orrery: 1, port, name: hostname() }), from.port, from.address);
     });
     udp.bind(port);
   }

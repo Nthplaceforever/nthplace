@@ -73,7 +73,7 @@ export function prepareStudio(folder = STUDIO_DIR): void {
   writeFileSync(join(folder, "room.json"), JSON.stringify({ format: 1, id: "new-room", name: "New room", background: [0.012, 0.014, 0.022] }, null, 1) + "\n");
   git(folder, "add", "-A");
   try {
-    git(folder, "-c", "user.name=Nthplace", "-c", "user.email=nebula@orrery.local", "commit", "-q", "-m", "The studio: format, examples and an empty room");
+    git(folder, "-c", "user.name=Nthplace", "-c", "user.email=nebula@nthplace.local", "commit", "-q", "-m", "The studio: format, examples and an empty room");
   } catch {
     // Nothing had changed since last time.
   }

@@ -1,7 +1,7 @@
 using TMPro;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // An agent's menu, made from its own body. A 4D cube has eight cubic
     // cells; opening the menu folds the shape down and flies the eight cells

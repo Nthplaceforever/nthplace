@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR;
 
-namespace Orrery
+namespace Nthplace
 {
     // A frame-rate readout for stress testing, off unless asked for. Once a
     // second it shows, on one small line under the status strip:
@@ -26,7 +26,7 @@ namespace Orrery
         const float FontSize = 0.11f;      // Ui.Label scales it up to about the strip's size
         const float Window = 1f;           // seconds per measurement
         const float AssumedRefresh = 72f;
-        const string ShownKey = "orrery.fps.shown";
+        const string ShownKey = "nthplace.fps.shown";
 
         static readonly Color Amber = new Color(1f, 0.71f, 0.28f);
 

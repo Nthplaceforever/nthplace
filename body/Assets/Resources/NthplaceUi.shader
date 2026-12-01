@@ -6,7 +6,7 @@
 //
 // It writes depth, so a nearer panel hides farther interface and text, and it
 // throws away the pixels outside the rounded corners so nothing is hidden there.
-Shader "Orrery/Ui"
+Shader "Nthplace/Ui"
 {
     Properties
     {

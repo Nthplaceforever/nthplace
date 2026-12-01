@@ -269,7 +269,7 @@ const listening = (port) => new Promise((done) => {
 const answersTo = (port, secret) => new Promise((done) => {
   const asking = request({ host: "127.0.0.1", port, path: "/ws", timeout: 2000, headers: {
     Connection: "Upgrade", Upgrade: "websocket", "Sec-WebSocket-Version": "13",
-    "Sec-WebSocket-Key": Buffer.alloc(16).toString("base64"), "X-Orrery-Token": secret,
+    "Sec-WebSocket-Key": Buffer.alloc(16).toString("base64"), "X-Nthplace-Token": secret,
   } });
   asking.on("upgrade", (_response, socket) => { socket.destroy(); done(true); });
   asking.on("response", (response) => { response.resume(); done(false); });
@@ -344,13 +344,13 @@ const quoted = (value) => "'" + value.replaceAll("'", "''") + "'";
 function brainCommand(folder, home, flags) {
   const agents = [["explain", "demo-notes"], ["editor", "demo-notes"]]
     .map(([name, repo]) => quoted(`${name}=${join(folder, repo)}`)).join(" ");
-  return `$env:ORRERY_HOME = ${quoted(home)}; node ${quoted(join(root, "brain", "src", "index.ts"))} ${flags} --no-guide ${agents}`;
+  return `$env:NTHPLACE_HOME = ${quoted(home)}; node ${quoted(join(root, "brain", "src", "index.ts"))} ${flags} --no-guide ${agents}`;
 }
 
 function instructions(folder, home) {
   say(`
 Commands are for PowerShell. Use a new window for the demo brain, and close it
-afterwards (ORRERY_HOME stays set in that window). This script starts nothing.
+afterwards (NTHPLACE_HOME stays set in that window). This script starts nothing.
 
 A. REHEARSE on the dashboard (your own brain can keep running)
 

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Orrery
+namespace Nthplace
 {
     // The quiet sky of the Void, in one of two skins:
     //
@@ -26,7 +26,7 @@ namespace Orrery
     //
     // SUPERSEDED: rooms now draw the sky from a recipe (Rooms/RoomHost.cs,
     // Rooms/RoomSky.cs, Resources/Rooms/nebula.json and stars.json). This stays
-    // as the way back (PlayerPrefs orrery.sky.old = 1) and as what the editor
+    // as the way back (PlayerPrefs nthplace.sky.old = 1) and as what the editor
     // check compares the recipe sky with, until the user has seen them match.
     public class VoidSky : MonoBehaviour
     {
@@ -36,7 +36,7 @@ namespace Orrery
 
         public enum Skin { Stars, Nebula }
 
-        const string PrefKey = "orrery.sky";
+        const string PrefKey = "nthplace.sky";
 
         const int Seed = 4477;
         const float Radius = 70f;               // metres; inside the camera's far plane (100)

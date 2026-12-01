@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Buttons under an agent's terminal, so acting on an agent needs no
     // remembered key:

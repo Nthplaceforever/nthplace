@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // The room menu. It opens from the dock's Rooms button (F4) and from "Rooms"
     // in the command list.
@@ -57,7 +57,7 @@ namespace Orrery
         // How the new room should arrive: the user's choice, passed on with their words.
         static readonly string[] Arrivals = { "none", "fade", "grow", "rise" };
         static readonly string[] ArrivalNames = { "Just appear", "Fade in", "Grow outward", "Rise from the floor" };
-        const string ArrivalPref = "orrery.room.arrive";
+        const string ArrivalPref = "nthplace.room.arrive";
         int arrival = 2;
         float selectUntil;
 

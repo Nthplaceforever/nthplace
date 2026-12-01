@@ -1,13 +1,13 @@
 // Paints one face of a nebula sky, once, when a room is built (RoomVista.cs).
 // It is far too heavy to run every frame: about thirty-five noise lookups per
-// pixel. The result is kept in a texture and shown by Orrery/NebulaSky.
+// pixel. The result is kept in a texture and shown by Nthplace/NebulaSky.
 //
 // A face is the square seen along _F, with _R to its right and _U up; a pixel
 // at (x, y), each from -1 to 1, looks along _F + x _R + y _U.
 //
 // Colours are worked out and stored as they appear on screen (as everywhere in
 // rooms); the shader that shows them turns them into linear light.
-Shader "Hidden/Orrery/NebulaBake"
+Shader "Hidden/Nthplace/NebulaBake"
 {
     SubShader
     {

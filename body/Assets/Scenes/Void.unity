@@ -685,7 +685,7 @@ GameObject:
   - component: {fileID: 1929910554}
   - component: {fileID: 1929910553}
   m_Layer: 0
-  m_Name: Orrery
+  m_Name: Nthplace
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -702,7 +702,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: cab6849eaee6f4d4b9a4e9a28e02f10d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Orrery.ModeSwitch
+  m_EditorClassIdentifier: Assembly-CSharp::Nthplace.ModeSwitch
   viewCamera: {fileID: 196409080}
   passthrough: {fileID: 196409076}
   field: {fileID: 1929910557}
@@ -720,7 +720,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 68e6ca9c245159645b5988c239f25cbe, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Orrery.Sharpness
+  m_EditorClassIdentifier: Assembly-CSharp::Nthplace.Sharpness
   eyeResolutionScale: 1.5
 --- !u!114 &1929910555
 MonoBehaviour:
@@ -733,7 +733,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2e91b8520e0d69b44bee017107c96b5d, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Orrery.AgentSelector
+  m_EditorClassIdentifier: Assembly-CSharp::Nthplace.AgentSelector
   brain: {fileID: 1929910558}
   field: {fileID: 1929910557}
   hoverAngle: 13
@@ -754,7 +754,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 319f4bcd1c5f52142b873752336b42aa, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Orrery.Recenter
+  m_EditorClassIdentifier: Assembly-CSharp::Nthplace.Recenter
   content: {fileID: 975650832}
   seatedEyeHeight: 1.2
 --- !u!114 &1929910557
@@ -768,7 +768,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c97e4840bfcf3ae45ab92f01c3f7b098, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Orrery.AgentField
+  m_EditorClassIdentifier: Assembly-CSharp::Nthplace.AgentField
   brain: {fileID: 1929910558}
   content: {fileID: 975650832}
   lineMaterial: {fileID: 2100000, guid: 9586b434887304642be66341539d86c4, type: 2}
@@ -788,7 +788,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fee31c4b283bb27459d9f495972e91f2, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Orrery.BrainClient
+  m_EditorClassIdentifier: Assembly-CSharp::Nthplace.BrainClient
   url: ws://127.0.0.1:4477/ws
 --- !u!4 &1929910559
 Transform:

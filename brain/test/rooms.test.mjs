@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 
 // The brain's folder for this test only. Must be set before rooms.ts is loaded.
 const home = mkdtempSync(join(tmpdir(), "nebula-rooms-"));
-process.env.ORRERY_HOME = home;
+process.env.NTHPLACE_HOME = home;
 const rooms = await import("../src/rooms.ts");
 const { checkRoom, checkRoomText, readRoomFile, roomsMessage, startRooms, handleRoomMessage, forgetRoomViewer, KEPT_DIR, STUDIO_DIR } = rooms;
 

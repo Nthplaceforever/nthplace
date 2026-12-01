@@ -734,14 +734,14 @@ The ring is open ahead, so the flames never sit behind the terminals.
 
 ### 3.1 Files on the PC
 
-All under the brain's folder (`~/.orrery`, or `ORRERY_HOME`).
+All under the brain's folder (`~/.nthplace`, or `NTHPLACE_HOME`).
 
 | Path | What | Who writes it |
 |---|---|---|
 | `brain/rooms/*.json` (in the repository) | built-in rooms | developers |
-| `~/.orrery/rooms/<id>.json` | rooms the user kept | the brain, on the user's press |
-| `~/.orrery/rooms-studio/` | a small git repository with `FORMAT.md`, examples and `room.json` | the brain sets it up |
-| `~/.orrery/work/<name>/room.json` | the draft, in the designer's own copy | the designer agent |
+| `~/.nthplace/rooms/<id>.json` | rooms the user kept | the brain, on the user's press |
+| `~/.nthplace/rooms-studio/` | a small git repository with `FORMAT.md`, examples and `room.json` | the brain sets it up |
+| `~/.nthplace/work/<name>/room.json` | the draft, in the designer's own copy | the designer agent |
 
 The headset app also carries Nebula inside it, so it has a sky with no PC.
 It saves the last chosen room and its recipe, and shows it at the next start.
@@ -891,7 +891,7 @@ There is no voice input today. Describing by voice is later work.
 
 `make_room` makes the brain:
 
-1. Create `~/.orrery/rooms-studio` if missing.
+1. Create `~/.nthplace/rooms-studio` if missing.
 2. Start an agent named `room-maker` with its own copy of it.
 3. Use a mid model at medium effort (changeable on its card).
 4. Send the brief, then the user's words.

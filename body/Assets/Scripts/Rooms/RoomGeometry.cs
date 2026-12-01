@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Orrery
+namespace Nthplace
 {
     // The shapes a geometry layer can be made of, each in its own space, centred
     // on the origin and filling `size`. A shape is a list of triangles; every
@@ -329,7 +329,7 @@ namespace Orrery
         public static RoomBody Build(RoomRecipe recipe, ModeSwitch mode, bool hidden)
         {
             if (recipe.ground.type == "none" && recipe.geometry.Length == 0) return null;
-            Shader shader = Find("Orrery/Room", "OrreryRoom"), lit = Find("Orrery/RoomLit", "OrreryRoomLit");
+            Shader shader = Find("Nthplace/Room", "NthplaceRoom"), lit = Find("Nthplace/RoomLit", "NthplaceRoomLit");
             var body = new GameObject("Room Body (" + recipe.id + ")").AddComponent<RoomBody>();
             body.recipe = recipe;
             body.mode = mode;

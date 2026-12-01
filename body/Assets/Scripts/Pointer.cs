@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Hands;
 
-namespace Orrery
+namespace Nthplace
 {
     // Where the user is aiming, in one place: buttons (Ui), the highlighted
     // agent (AgentSelector) and the agent a pinch takes hold of (Hands) all read

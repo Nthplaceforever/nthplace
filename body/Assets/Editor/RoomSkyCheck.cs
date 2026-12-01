@@ -6,22 +6,22 @@ using System.Reflection;
 using UnityEditor;
 using UnityEngine;
 
-namespace Orrery.EditorTools
+namespace Nthplace.EditorTools
 {
     // Checks that the sky built from Resources/Rooms/nebula.json and stars.json is
     // the sky VoidSky.cs drew before rooms: the same stars, glow, shooting star
     // and cloud picture, number for number. Also checks that a recipe with fields
     // left out gets the format's defaults.
     //
-    // Menu: Orrery > Check the recipe sky. Command line (editor closed):
+    // Menu: Nthplace > Check the recipe sky. Command line (editor closed):
     //   Unity.exe -batchmode -projectPath body -buildTarget Android
-    //     -executeMethod Orrery.EditorTools.RoomSkyCheck.Run -logFile body/Logs/sky-check.log
+    //     -executeMethod Nthplace.EditorTools.RoomSkyCheck.Run -logFile body/Logs/sky-check.log
     // It exits with 0 when everything matches and 1 when anything does not.
     public static class RoomSkyCheck
     {
         const float Close = 0.0005f;    // metres at 70 m, or parts of a texture: far below anything visible
 
-        [MenuItem("Orrery/Check the recipe sky")]
+        [MenuItem("Nthplace/Check the recipe sky")]
         public static void Run()
         {
             var problems = new List<string>();

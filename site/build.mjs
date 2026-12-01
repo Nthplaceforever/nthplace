@@ -80,7 +80,9 @@ const html = `<!doctype html>
 <meta property="og:title" content="${TITLE}">
 <meta property="og:description" content="${DESCRIPTION}">
 <meta property="og:url" content="${site}/">
-<meta property="og:image" content="${site}/assets/room.jpg">
+<meta property="og:image" content="${site}/library/social-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -126,6 +128,8 @@ const out = join(here, "dist");
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 cpSync(join(here, "assets"), join(out, "assets"), { recursive: true });
+// The headset pictures and clips the page shows (site/library/README.md says how they were made).
+cpSync(join(here, "library"), join(out, "library"), { recursive: true, filter: (from) => !from.endsWith(".md") });
 writeFileSync(join(out, "index.html"), html);
 writeFileSync(join(out, "llms.txt"), llms);
 writeFileSync(join(out, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`);

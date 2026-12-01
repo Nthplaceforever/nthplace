@@ -4,7 +4,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // A status strip that stays low in view wherever the user looks: every
     // agent's name and state on one line, so it is plain who is working, who is
@@ -26,7 +26,7 @@ namespace Orrery
         const float StripHeight = 0.038f;
         const float MaxWidth = 0.8f;       // the strip shrinks to stay inside this
         const float ArrowAngle = 25f;      // an agent further off to the side than this gets an arrow
-        const string HiddenKey = "orrery.hud.hidden";
+        const string HiddenKey = "nthplace.hud.hidden";
 
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly Color Grey = new Color(0.5f, 0.5f, 0.53f);

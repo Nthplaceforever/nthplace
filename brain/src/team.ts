@@ -61,7 +61,7 @@ export type TeamHooks = {
 };
 
 // Workers do small, well-described tasks, so they run on a cheaper, faster model
-// at lower effort than the lead. Change these in ~/.orrery/team.json
+// at lower effort than the lead. Change these in ~/.nthplace/team.json
 // ("workerModel", "workerEffort"), or per worker from its model control; a
 // choice made there is remembered for that worker's name.
 const DEFAULT_WORKER_MODEL = "sonnet";
@@ -560,7 +560,7 @@ function onWorkerTurnEnd(name: string, failed: boolean): void {
     if (execFileSync("git", ["-C", folder, "status", "--porcelain"], { encoding: "utf8", windowsHide: true }).trim()) {
       execFileSync("git", ["-C", folder, "add", "-A"], { windowsHide: true, stdio: "ignore" });
       const subject = `${name}: ${task.replace(/\s+/g, " ").slice(0, 60)}`;
-      execFileSync("git", ["-C", folder, "-c", `user.name=Nthplace worker ${name}`, "-c", "user.email=worker@orrery.local", "commit", "-q", "-m", subject], { windowsHide: true, stdio: "ignore" });
+      execFileSync("git", ["-C", folder, "-c", `user.name=Nthplace worker ${name}`, "-c", "user.email=worker@nthplace.local", "commit", "-q", "-m", subject], { windowsHide: true, stdio: "ignore" });
       committed = true;
     }
   } catch (e) {
@@ -717,7 +717,7 @@ Nothing was merged. Act on the note, then send a new package.` : "[package] The 
     if (dirty) throw new Error(`the main code has uncommitted changes (${dirty.split("\n").length} file(s)); commit or put them aside first`);
     for (const merge of pack.merges) {
       try {
-        git("-c", "user.name=Nthplace", "-c", "user.email=orrery@orrery.local", "merge", "--no-ff", "-m", `Merge ${merge.branch}: ${pack.notes.split("\n")[0]!.slice(0, 60)}`, merge.branch);
+        git("-c", "user.name=Nthplace", "-c", "user.email=nthplace@nthplace.local", "merge", "--no-ff", "-m", `Merge ${merge.branch}: ${pack.notes.split("\n")[0]!.slice(0, 60)}`, merge.branch);
         log.push(`merged ${merge.branch}`);
       } catch (e) {
         try { git("merge", "--abort"); } catch { /* nothing to abort */ }

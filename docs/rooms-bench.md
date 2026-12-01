@@ -103,8 +103,8 @@ the app and check in its log that it is talking to the stand-in **before pressin
 anything**.
 
 ```bash
-adb shell am force-stop com.orrery.body
-adb shell am start -n com.orrery.body/com.unity3d.player.UnityPlayerGameActivity
+adb shell am force-stop com.nthplace.app
+adb shell am start -n com.nthplace.app/com.unity3d.player.UnityPlayerGameActivity
 adb logcat -c
 adb logcat -s Unity | grep --line-buffered '\[Nthplace\]' | tee bench.log    # third terminal
 ```

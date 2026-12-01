@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 using TMPro;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Notice cards: when an agent finishes, fails or needs an answer, a small
     // card appears low in view saying which, what it last said and what it did.
@@ -31,7 +31,7 @@ namespace Orrery
     // It only reads what the brain reports; it changes nothing.
     public class Notices : MonoBehaviour
     {
-        const string OffKey = "orrery.notices.off";
+        const string OffKey = "nthplace.notices.off";
         const int MaxCards = 3;
         const float Settle = 0.15f;          // lets the rest of a turn's messages arrive
         const float Lasts = 8f, FadeSeconds = 1f;

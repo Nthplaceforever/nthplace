@@ -5,7 +5,7 @@ using TMPro;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // The review queue: everything waiting for the user, one card at a time
     // (the user's idea: "a summary of what each sub agent did and what it

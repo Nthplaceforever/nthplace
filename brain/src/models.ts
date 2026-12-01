@@ -136,7 +136,7 @@ export async function checkModels(now = Date.now()): Promise<void> {
 
 export function startModels(h: Hooks): void {
   hooks = h;
-  const every = Number(process.env.ORRERY_MODELS_EVERY_MS) || 5 * 60_000;
+  const every = Number(process.env.NTHPLACE_MODELS_EVERY_MS) || 5 * 60_000;
   setTimeout(() => void checkModels(), Math.min(every, 30_000)).unref();
   setInterval(() => void checkModels(), every).unref();
 }

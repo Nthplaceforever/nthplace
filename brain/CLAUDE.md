@@ -27,7 +27,7 @@ npm start -- backend=C:\path\to\repo frontend=C:\path\to\other
 ```
 
 Shared settings (layout, terminal size, volume) are defined in `brain/src/settings.ts`,
-saved in `~/.orrery/config.json` and edited from the dashboard's Settings button.
+saved in `~/.nthplace/config.json` and edited from the dashboard's Settings button.
 
 Each agent's model, effort and fast mode are chosen on its dashboard card and saved
 per agent in the same file. The choices come from the agent itself; `SHOWN_OPTIONS`
@@ -35,13 +35,13 @@ in `brain/src/agent.ts` lists which ones viewers may change. Never add the agent
 permission mode to that list.
 
 The brain saves each agent's session id and terminal history in
-`~/.orrery/sessions/<name>.json` and picks the session up again on start
+`~/.nthplace/sessions/<name>.json` and picks the session up again on start
 (`brain/src/sessions.ts`), so agents remember their conversations across a restart.
 A turn that is running when the brain stops is lost.
 
 To try a change without stopping the running brain (stopping it cuts off its agents'
 turns), start a second one with its own folder and port:
-`ORRERY_HOME=<empty folder> node src/index.ts --port 4478`.
+`NTHPLACE_HOME=<empty folder> node src/index.ts --port 4478`.
 
 Dashboard at http://127.0.0.1:4477. `npm run check` type-checks. Node runs the
 TypeScript directly (no build step), so use only erasable TypeScript syntax.
@@ -60,7 +60,7 @@ TypeScript directly (no build step), so use only erasable TypeScript syntax.
   requests. Choosing a lead again (or removing it) ends only its team: its workers
   stay as ordinary agents in their copies, and its waiting package is dropped.
 - Who belongs to whom is plain functions in `brain/src/teams.ts` (checked by
-  `npm test`), saved in `~/.orrery/team.json` and restored on start, dropping
+  `npm test`), saved in `~/.nthplace/team.json` and restored on start, dropping
   names that no longer exist. A file from before several leads names one lead and
   no workers (no `teams` key): on the first start the lead adopts the agents with
   their own copy of its repository, up to six, oldest first, and the file is saved
@@ -87,7 +87,7 @@ TypeScript directly (no build step), so use only erasable TypeScript syntax.
   them folded under each worker; the headset's package panel lists them below the
   notes.
 - Workers start on a cheaper model at lower effort (Sonnet, medium) than the lead.
-  Change the default in `~/.orrery/team.json` (`workerModel`, `workerEffort`), or
+  Change the default in `~/.nthplace/team.json` (`workerModel`, `workerEffort`), or
   one worker's from its model control.
 - **The gatekeeper** (`brain/src/gate.ts`) decides most tier 2 requests in the
   lead's place. It is a small conversation of its own with no tools, its own
@@ -97,8 +97,8 @@ TypeScript directly (no build step), so use only erasable TypeScript syntax.
   installs, pushes, merges and anything outside the copy still go to the user.
   Whatever it is unsure of, and anything that goes wrong (no answer in 45 s, an
   answer that is not exactly one of the three, a failure to start), goes to the
-  lead as before. Every decision is written to `~/.orrery/gatekeeper.log`; read
-  it over now and then. `"gatekeeper": false` in `~/.orrery/team.json` switches
+  lead as before. Every decision is written to `~/.nthplace/gatekeeper.log`; read
+  it over now and then. `"gatekeeper": false` in `~/.nthplace/team.json` switches
   it off; `gatekeeperModel` changes its model (Sonnet 5.5 at low effort).
   - Why: each request the lead decided reread its whole conversation, 160k
     tokens and more, to write one line; a third of the lead's tokens went that
@@ -162,7 +162,7 @@ TypeScript directly (no build step), so use only erasable TypeScript syntax.
 
 - **Own copy.** `add_agent` with `own_copy` (a tick box on the dashboard, a choice
   in the headset launcher) gives the agent a git worktree in
-  `~/.orrery/work/<name>` on branch `agent/<name>` (`brain/src/workspace.ts`). Its
+  `~/.nthplace/work/<name>` on branch `agent/<name>` (`brain/src/workspace.ts`). Its
   work reaches the main code only when that branch is merged. The headset app can
   only be built from the main folder, because Unity's cache lives there.
 - **Restart.** `Nthplace.cmd` runs the brain under `brain/supervise.mjs`. The Restart
@@ -170,15 +170,15 @@ TypeScript directly (no build step), so use only erasable TypeScript syntax.
   agents keep their conversations. Never restart the brain from an agent's own
   command: the agent runs inside it.
 - **Fallback.** Brain code that has run for a minute is copied to
-  `~/.orrery/brain-good`. If new code fails to start, that copy runs instead.
+  `~/.nthplace/brain-good`. If new code fails to start, that copy runs instead.
 - **Rollback.** `node tools/push.mjs --rollback` reinstalls the previous headset
   build; `--good` pins the current one as the build to return to.
 - **Who may connect.** Programs on this PC must identify themselves to the brain:
   the dashboard with a key built into its page, anything else with the secret in
-  `~/.orrery/config.json`. Do not weaken this: an agent's command runs on this PC.
+  `~/.nthplace/config.json`. Do not weaken this: an agent's command runs on this PC.
 - **Testing brain changes.** Never test on the user's running brain or send test
   prompts to their agents. Start a second one:
-  `ORRERY_HOME=<temp folder> node src/index.ts --quiet --port 4480 name=folder`.
+  `NTHPLACE_HOME=<temp folder> node src/index.ts --quiet --port 4480 name=folder`.
 
 ## Tokens and models
 

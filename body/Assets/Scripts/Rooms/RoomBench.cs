@@ -5,7 +5,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 
-namespace Orrery
+namespace Nthplace
 {
     // The measuring tool for rooms (docs/rooms-plan.md, section 1.13 and phase 0
     // of section 6; how to run it: docs/rooms-bench.md). It adds one kind of load

@@ -1,7 +1,7 @@
-// Shows one painted face of a nebula sky (see OrreryNebulaBake.shader). One
+// Shows one painted face of a nebula sky (see NthplaceNebulaBake.shader). One
 // texture lookup per pixel. The part of the sky straight ahead of the user,
 // where they read text, is dimmed towards the background.
-Shader "Orrery/NebulaSky"
+Shader "Nthplace/NebulaSky"
 {
     Properties
     {

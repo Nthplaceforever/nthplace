@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // A screen for menus that are not tied to one agent. It has a title, a body,
     // a row of buttons and a line of key hints.

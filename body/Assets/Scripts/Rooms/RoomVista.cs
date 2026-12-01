@@ -3,15 +3,15 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Orrery
+namespace Nthplace
 {
     // The rich part of a room's sky and what goes with it (the recipe's
     // `sky.nebula`, `sky.sun`, `sky.planets` and `platform`):
     //
     //   nebula    Six square pictures, one for each side of a box round the
     //             user, painted once by the graphics chip when the room is
-    //             built (Hidden/Orrery/NebulaBake, about 35 noise lookups a
-    //             pixel) and then only shown (Orrery/NebulaSky, one lookup).
+    //             built (Hidden/Nthplace/NebulaBake, about 35 noise lookups a
+    //             pixel) and then only shown (Nthplace/NebulaSky, one lookup).
     //             2048 pixels a side: about as fine as the headset can show.
     //   sun       A square that faces the user and adds a disc, a halo and
     //             spikes. It is also where the planets' light comes from.
@@ -32,7 +32,7 @@ namespace Orrery
         const float SunFar = 66f;
 
         // The six sides: which way each looks, and its right and up. The glass's
-        // shader (OrreryPlatform.shader, `sky`) reads them back by the same table.
+        // shader (NthplacePlatform.shader, `sky`) reads them back by the same table.
         static readonly Vector3[,] Faces =
         {
             { Vector3.right, Vector3.back, Vector3.up },
@@ -139,8 +139,8 @@ namespace Orrery
 
         void MakeNebula()
         {
-            Shader painter = Find("Hidden/Orrery/NebulaBake", "OrreryNebulaBake");
-            Shader shown = Find("Orrery/NebulaSky", "OrreryNebulaSky");
+            Shader painter = Find("Hidden/Nthplace/NebulaBake", "NthplaceNebulaBake");
+            Shader shown = Find("Nthplace/NebulaSky", "NthplaceNebulaSky");
             if (painter == null || shown == null) { Debug.LogWarning("[Nthplace] No nebula: its shaders are missing."); return; }
             RoomNebula nebula = recipe.sky.nebula;
 
@@ -243,7 +243,7 @@ namespace Orrery
 
         void MakeSun(Vector3 way, Color colour)
         {
-            Shader shader = Find("Orrery/SunGlare", "OrrerySunGlare");
+            Shader shader = Find("Nthplace/SunGlare", "NthplaceSunGlare");
             if (shader == null) return;
             RoomSkySun sun = recipe.sky.sun;
             Material material = NewMaterial(shader);
@@ -269,7 +269,7 @@ namespace Orrery
 
         void MakePlanet(RoomPlanet planet, int index, Vector3 sunWay, Color sunColour)
         {
-            Shader shader = Find("Orrery/Planet", "OrreryPlanet");
+            Shader shader = Find("Nthplace/Planet", "NthplacePlanet");
             if (shader == null) return;
             Vector3 way = Way(planet.bearingDeg, planet.elevationDeg);
             float radius = PlanetFar * Mathf.Tan(planet.sizeDeg * 0.5f * Mathf.Deg2Rad);
@@ -299,7 +299,7 @@ namespace Orrery
             Part("Ball", holder, Ball(), material);
 
             if (!rings) return;
-            Shader ringShader = Find("Orrery/PlanetRing", "OrreryPlanetRing");
+            Shader ringShader = Find("Nthplace/PlanetRing", "NthplacePlanetRing");
             if (ringShader == null) return;
             Material ring = NewMaterial(ringShader);
             ring.SetVector("_Ring", new Vector4(planet.rings.inner, planet.rings.outer, planet.rings.opacity, 0f));
@@ -350,7 +350,7 @@ namespace Orrery
 
         void MakePlatform()
         {
-            Shader shader = Find("Orrery/Platform", "OrreryPlatform");
+            Shader shader = Find("Nthplace/Platform", "NthplacePlatform");
             // In the room, at the floor. A tool that draws one picture has no room: under its camera then.
             Transform room = mode != null && mode.field != null ? mode.field.content : null;
             if (shader == null || (room == null && !Immediate)) return;

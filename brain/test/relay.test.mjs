@@ -16,7 +16,7 @@ import { roomOf, viewerHandshake } from "../src/relaycrypto.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const RELAY = 8791, BRAIN = 4489;
-const home = mkdtempSync(join(tmpdir(), "orrery-relay-test-"));
+const home = mkdtempSync(join(tmpdir(), "nthplace-relay-test-"));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const children = [];
 const start = (cwd, args, env) => { const c = spawn(process.execPath, args, { cwd, env: { ...process.env, ...env }, stdio: ["ignore", "pipe", "pipe"] }); c.out = ""; c.stdout.on("data", (d) => (c.out += d)); c.stderr.on("data", (d) => (c.out += d)); children.push(c); return c; };
@@ -25,7 +25,7 @@ let failed = 0;
 const check = (name, ok, detail = "") => { console.log(`${ok ? "ok  " : "FAIL"} ${name}${detail ? "  (" + detail + ")" : ""}`); if (!ok) failed++; };
 
 const relay = start(join(here, "..", "..", "relay"), ["server.mjs"], { PORT: String(RELAY) });
-const brain = start(join(here, ".."), ["src/index.ts", "--quiet", "--no-guide", "--port", String(BRAIN), "--relay", `ws://127.0.0.1:${RELAY}`], { ORRERY_HOME: home });
+const brain = start(join(here, ".."), ["src/index.ts", "--quiet", "--no-guide", "--port", String(BRAIN), "--relay", `ws://127.0.0.1:${RELAY}`], { NTHPLACE_HOME: home });
 for (let i = 0; i < 40 && !brain.out.includes("relay: connected"); i++) await sleep(250);
 check("the brain connects out to the relay", brain.out.includes("relay: connected"), brain.out.includes("relay: connected") ? "" : (brain.out + relay.out).slice(-300));
 const secret = JSON.parse(readFileSync(join(home, "config.json"), "utf8")).token;
@@ -94,7 +94,7 @@ check("a room with no PC connected is refused", nobody.refused === 404);
 
 // 8. The relay gives nothing away over plain HTTP.
 const page = await (await fetch(`http://127.0.0.1:${RELAY}/health`)).text();
-check("the relay's page lists nothing", page.trim() === "orrery relay");
+check("the relay's page lists nothing", page.trim() === "nthplace relay");
 
 stop();
 console.log(failed ? `${failed} check(s) failed` : "all relay checks passed");

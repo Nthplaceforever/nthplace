@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace Orrery
+namespace Nthplace
 {
     // The sky of a room, built from the recipe's `sky` section (docs/rooms-plan.md
     // 1.4): a base colour (flat, a gradient, or a glow at the horizon), soft

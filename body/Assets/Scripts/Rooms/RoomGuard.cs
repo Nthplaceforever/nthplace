@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // The caps on a recipe cannot promise a steady frame rate by themselves:
     // heat, the number of agents and long output cost time too. So while a room

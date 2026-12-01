@@ -18,11 +18,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RESTART = 75;            // the brain's exit code for "start me again"
-const WORKED_AFTER_MS = Number(process.env.ORRERY_WORKED_AFTER_MS) || 60_000;
+const WORKED_AFTER_MS = Number(process.env.NTHPLACE_WORKED_AFTER_MS) || 60_000;
 const FAILED_WITHIN_MS = 20_000;
 
 const brain = dirname(fileURLToPath(import.meta.url));
-const home = process.env.ORRERY_HOME || join(homedir(), ".orrery");
+const home = process.env.NTHPLACE_HOME || join(homedir(), ".nthplace");
 const good = join(home, "brain-good");
 const args = process.argv.slice(2);
 

@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.XR;
 
-namespace Orrery
+namespace Nthplace
 {
     // Renders each eye at more than the headset's native resolution and lets
     // the result be scaled down, which keeps thin lines and small text clean.

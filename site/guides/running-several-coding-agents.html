@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to run several AI coding agents at once without losing track</title>
+<meta name="description" content="Practical habits for running several Claude Code or other AI coding agents in parallel: separate copies of the code, small tasks, reviewing by the result instead of by every edit, and noticing who is stuck.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400&display=swap">
+<link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <a class="name" href="/">Nthplace</a>
+    <nav aria-label="Site"><a href="/guides/">Guides</a><a href="https://github.com/Nthplaceforever/nthplace">GitHub</a></nav>
+  </header>
+  <main>
+    <h1>How to run several AI coding agents at once without losing track</h1>
+    <p class="meta">Last updated December 1, 2026 &middot; about 7 minutes to read</p>
+
+    <p class="lede">One coding agent is easy to follow. With three or four running at once, the hard part stops being the code and becomes keeping track: which agent is waiting on you, which two are editing the same file, and what each one actually changed. These are the habits that help most, whatever tools you use.</p>
+
+    <h2>1. Give every agent its own copy of the code</h2>
+    <p>Two agents working in the same folder will eventually overwrite each other, and you will not be able to tell which one made which change. The fix is a separate working copy per agent. With git that is a worktree:</p>
+    <pre>git worktree add ../myapp-api -b agent/api
+git worktree add ../myapp-ui  -b agent/ui</pre>
+    <p>Each agent works in its own folder on its own branch. Their work meets only when you merge a branch, which is a decision you make with the whole change in front of you. Worktrees share one repository, so they are quick to create and take little space. Installed packages are the usual snag: a fresh worktree has none, so either install them per copy or link the folder from the main one.</p>
+
+    <h2>2. Keep each task small and written down</h2>
+    <p>"Add a login route and a test for it" is a good task for one agent. "Build the accounts system" is a project, and an agent given a project tends to wander. Small tasks finish sooner, are easier to review, and fail cheaply.</p>
+    <p>Write the task as the first message, in one or two sentences, and include what done looks like. When you come back to an agent an hour later, that first message is how you remember what it was meant to be doing.</p>
+
+    <h2>3. Review the result, not every edit</h2>
+    <p>Approving each edit as it happens feels safe, but with several agents it turns into a stream of yes or no questions with no context, and you end up saying yes without reading. A better split:</p>
+    <ul>
+      <li><strong>Inside an agent's own copy</strong>, let it edit files and run read-only commands without asking. Nothing it does there touches your main code.</li>
+      <li><strong>Anything that reaches outside the copy</strong> (installing packages, pushing, deleting, network access) still asks you every time.</li>
+      <li><strong>When the agent is done</strong>, review its branch as a whole: the diff, which files changed, and whether the tests ran. Then merge or send it back with a note.</li>
+    </ul>
+    <p>This is also where a short summary helps. A two-line description of what changed, written from the diff, tells you in seconds whether a branch is what you asked for. Treat it as a pointer, not as proof: the file list and the test result are the facts.</p>
+
+    <h2>4. Make "needs me" impossible to miss</h2>
+    <p>The most common time sink with parallel agents is an agent that has been waiting on a question for twenty minutes while you watched a different one. Whatever setup you use, you want one place that lists every agent that is blocked on you, and some signal (a sound, a colour, a notification) when that list changes.</p>
+
+    <h2>5. Watch for two agents touching the same file</h2>
+    <p>Separate copies prevent overwriting, but two branches that both change the same file will conflict when you merge them. Glance at which files each agent has changed while they work. If two overlap, finish and merge one first, then tell the other to update from main.</p>
+
+    <h2>6. Let one agent coordinate the others</h2>
+    <p>For a larger goal, one lead agent can split the work and hand tasks to workers, then report back once. You talk to the lead, not to five agents. Two cautions: the lead should not change files itself, only plan and check, and its decisions about what workers may do should stay inside the workers' own copies. Anything that reaches your main code still comes to you.</p>
+
+    <h2>7. Start fresh between unrelated tasks</h2>
+    <p>An agent's conversation grows with every task. Long conversations cost more on every reply and drift in focus. When an agent finishes something and you give it an unrelated job, start it a new conversation with a short note of what matters, rather than piling onto the old one.</p>
+
+    <h2>Tools that help</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th scope="col">Approach</th><th scope="col">Good for</th><th scope="col">Limit</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Terminal tabs or a terminal multiplexer</th><td>Two or three agents, no setup</td><td>You find out an agent is waiting only when you look at its tab</td></tr>
+          <tr><th scope="row">Git worktrees by hand</th><td>Keeping agents from overwriting each other</td><td>Creating, merging and cleaning up copies is manual</td></tr>
+          <tr><th scope="row">Desktop apps that run agents side by side</th><td>Seeing several terminals in a grid on one monitor</td><td>Screen space runs out past four or so</td></tr>
+          <tr><th scope="row">Nthplace</th><td>Every agent visible around you in a VR headset, a review card per agent, a catch-up screen after breaks</td><td>Needs a Meta Quest 3; reading in a headset is slower than on a monitor</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Nthplace, which publishes this guide, puts these habits into one place: each agent gets its own copy automatically, small requests inside that copy are handled by rules, and finished work arrives as one card to approve. It is free and open source. If you have a Quest 3, the <a href="claude-code-on-quest-3.html">setup guide</a> takes about fifteen minutes. If you do not, every habit above works with plain git and a terminal.</p>
+
+    <h2>Questions</h2>
+    <div class="faq">
+      <h3>How many Claude Code agents can I run at once?</h3>
+      <p>Claude Code sets no fixed number. In practice the limits are your plan's usage limits, since every agent uses them, and your own attention. Three to five agents on small, separate tasks is a common working range. Nthplace caps a team at six workers per lead.</p>
+      <h3>What is a git worktree?</h3>
+      <p>A git worktree is a second working folder for the same repository, checked out on its own branch. Several worktrees share one repository, so they are quick to make and small, and changes in one do not appear in another until you merge its branch.</p>
+      <h3>How do I stop two AI agents from overwriting each other?</h3>
+      <p>Give each agent its own git worktree on its own branch, so they never edit the same folder. When two branches change the same file, merge one first and ask the other agent to update from main before you merge it.</p>
+      <h3>Should I approve every edit an AI coding agent makes?</h3>
+      <p>Inside the agent's own copy of the code, usually not: per-edit prompts pile up and get approved without reading. Let it work there freely, keep anything that reaches outside the copy behind your approval, and review the finished branch as a whole.</p>
+    </div>
+
+    <section class="more" aria-label="More guides">
+      <h2 style="margin-top:0">More guides</h2>
+      <ul>
+        <li><a href="claude-code-on-quest-3.html">How to use Claude Code on a Meta Quest 3</a></li>
+        <li><a href="coding-in-vr.html">Coding in VR in 2026: the options, and what each is good for</a></li>
+      </ul>
+    </section>
+  </main>
+  <footer><span><a href="/">Nthplace</a> &middot; free and open source</span><span>Not affiliated with Anthropic.</span></footer>
+</div>
+</body>
+</html>

@@ -7,7 +7,7 @@
 //
 // One sun lights it (_Sun, in the planet's own space). The edge of the disc
 // glows with its air. Rings, if it has them, cast a shadow across it.
-Shader "Orrery/Planet"
+Shader "Nthplace/Planet"
 {
     SubShader
     {

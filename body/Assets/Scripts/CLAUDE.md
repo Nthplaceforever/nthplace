@@ -31,9 +31,9 @@ Point a finger at something to aim at it; with no finger pointing, looking aims.
   terminal forward to talk to.
 - **`HomeProjects.cs`** is Start coding's project menu: Pinned, In use, Recent,
   then All (by name or recent), in pages; each project shows its agent count and
-  has Pin / Unpin (PlayerPrefs `orrery.projects.pinned`); typing filters by name
+  has Pin / Unpin (PlayerPrefs `nthplace.projects.pinned`); typing filters by name
   and Esc clears it.
-- **`Notices.cs`** shows a card low in view, above the dock and to one side, when an agent finishes, hits an error or needs an answer: its name and what happened, the start of the last thing it said, what it did that turn, and Go / Dismiss. A card fades after about 8 seconds; one that needs an answer stays until answered or dismissed. At most three, newest at the bottom. None for the agent selected and in front, the guide, a team's workers unless a request of theirs is for the user, the snapshot on connecting, or events while Home or "While you were out" is open. "Notices: on or off" in the command list (PlayerPrefs `orrery.notices.off`).
+- **`Notices.cs`** shows a card low in view, above the dock and to one side, when an agent finishes, hits an error or needs an answer: its name and what happened, the start of the last thing it said, what it did that turn, and Go / Dismiss. A card fades after about 8 seconds; one that needs an answer stays until answered or dismissed. At most three, newest at the bottom. None for the agent selected and in front, the guide, a team's workers unless a request of theirs is for the user, the snapshot on connecting, or events while Home or "While you were out" is open. "Notices: on or off" in the command list (PlayerPrefs `nthplace.notices.off`).
 - **New project** (top of the headset's project menu, and beside Add agent on
   the dashboard): from a name alone the brain makes `<projects folder>/<name>`
   with git, a README and a first commit (`brain/src/newproject.ts`, checked by
@@ -67,7 +67,7 @@ Point a finger at something to aim at it; with no finger pointing, looking aims.
   line), a blank line between turns,
   and "Now: ..." last while the agent works. Steps / Words under the selected agent
   (or "Show the steps or just the words") switches to the raw terminal, remembered
-  per agent name (`orrery.steps.<name>`). `ReadingView.Fold` is a pure function from
+  per agent name (`nthplace.steps.<name>`). `ReadingView.Fold` is a pure function from
   the entries to lines; it guesses what a step did from its title, because tool
   entries carry no kind. Colour is painted on the letters (`OnPreRenderText`), so
   rich text stays off: never switch it on for agent text.
@@ -176,7 +176,7 @@ The brain's side of teams is in `brain/CLAUDE.md`.
   act on the selected agent's team, or the only team; with several and none
   selected they say "Select a lead first".
 - **Team view** (a lead's Team button, or "Show or hide the whole team" in the
-  command list; off by default, remembered per lead as `orrery.team.view.<name>`)
+  command list; off by default, remembered per lead as `nthplace.team.view.<name>`)
   brings that team's workers forward with their terminals: up to four in a curved
   row beside and below the lead, the fifth and sixth above. Hand-placed workers
   stay put. The layout is `TeamLinks.Spread`.
@@ -191,7 +191,7 @@ The brain's side of teams is in `brain/CLAUDE.md`.
   team; each has a dock tab, and none can be moved by hand while folded. Agents
   glide between layouts over 0.4 s (`TeamLinks.Ease`; `TeamLinks` runs after
   `Hands` so it can override saved places). Remembered per lead
-  (`orrery.team.collapsed.<name>`).
+  (`nthplace.team.collapsed.<name>`).
 - "Collapse everything but this" (`ProjectGroups.cs`) hides every terminal outside
   the selected agent's project (its `home`, else `cwd`; a team counts as its own
   lead's) and folds every team outside it; any can be expanded by hand meanwhile.

@@ -4,7 +4,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // Choosing an agent and acting on it.
     //

@@ -1,14 +1,28 @@
 import { randomInt } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { cleanSettings, type SettingValues } from "./settings.ts";
 
 // What the brain remembers between runs: the headset pairing code, the list of
 // agents and the shared settings. Kept in the user's own profile folder,
-// readable only by them. ORRERY_HOME points it somewhere else, so a second
+// readable only by them. NTHPLACE_HOME points it somewhere else, so a second
 // brain can be tried out without touching the real one's file.
-export const DIR = process.env.ORRERY_HOME || join(homedir(), ".orrery");
+//
+// The folder is ~/.nthplace. A PC set up when the project was called Orrery has
+// ~/.orrery instead, and keeps it: agents' conversations and their copies of the
+// code are tied to the paths inside it, so it is never moved or renamed here.
+// ORRERY_HOME is still read, for scripts written before the rename.
+function home(): string {
+  const set = process.env.NTHPLACE_HOME || process.env.ORRERY_HOME;
+  if (set) return set;
+  const now = join(homedir(), ".nthplace");
+  const before = join(homedir(), ".orrery");
+  return !existsSync(now) && existsSync(before) ? before : now;
+}
+export const DIR = home();
+// True when a folder for trying things out was named, so this is not the user's real brain.
+export const TRYING = Boolean(process.env.NTHPLACE_HOME || process.env.ORRERY_HOME);
 const FILE = join(DIR, "config.json");
 
 export type Config = {

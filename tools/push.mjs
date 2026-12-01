@@ -26,8 +26,8 @@ const apk = join(body, "Builds", "Nthplace.apk");
 const previousApk = join(body, "Builds", "Nthplace.previous.apk");
 const goodApk = join(body, "Builds", "Nthplace.good.apk");
 const log = join(body, "Logs", "quest-build.log");
-const lock = join(tmpdir(), "orrery-push.lock");
-const APP = "com.orrery.body";
+const lock = join(tmpdir(), "nthplace-push.lock");
+const APP = "com.nthplace.app";
 const ACTIVITY = `${APP}/com.unity3d.player.UnityPlayerGameActivity`;
 
 const args = new Set(process.argv.slice(2));
@@ -58,7 +58,7 @@ function adbPath(unity) {
 const unity = unityEditor();
 const adb = adbPath(unity);
 
-const wifiNote = join(tmpdir(), "orrery-headset-address.txt");
+const wifiNote = join(tmpdir(), "nthplace-headset-address.txt");
 
 function listDevices() {
   const out = run(adb, ["devices"], { timeout: 20000 }).stdout ?? "";
@@ -121,7 +121,7 @@ function build() {
   if (existsSync(apk)) copyFileSync(apk, previousApk);
   say("Building the headset app (2 to 4 minutes)...");
   const started = Date.now();
-  const result = run(unity, ["-batchmode", "-quit", "-projectPath", body, "-buildTarget", "Android", "-executeMethod", "Orrery.EditorTools.OrrerySetup.BuildQuest", "-logFile", log], { stdio: "ignore" });
+  const result = run(unity, ["-batchmode", "-quit", "-projectPath", body, "-buildTarget", "Android", "-executeMethod", "Nthplace.EditorTools.NthplaceSetup.BuildQuest", "-logFile", log], { stdio: "ignore" });
   const text = existsSync(log) ? readFileSync(log, "utf8") : "";
   const errors = [...new Set(text.split(/\r?\n/).filter((line) => /error CS\d+/.test(line)))];
   if (errors.length) fail(`The code does not compile:\n  ${errors.slice(0, 12).join("\n  ")}`);

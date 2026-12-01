@@ -6,9 +6,9 @@
 //
 // It builds site/ for https://nthplace.com (site/build.mjs), then commits the
 // result to the `gh-pages` branch of the public repository, from a folder of
-// its own (~/.orrery/public-site), under the project's name. Like
+// its own (~/.nthplace/public-site), under the project's name. Like
 // tools/publish.mjs it publishes only what is committed on main and checks the
-// text against ~/.orrery/publish-block.txt first.
+// text against ~/.nthplace/publish-block.txt first.
 import { execFileSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -16,7 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
-const home = process.env.ORRERY_HOME || join(homedir(), ".orrery");
+const home = process.env.NTHPLACE_HOME || process.env.ORRERY_HOME || (!existsSync(join(homedir(), ".nthplace")) && existsSync(join(homedir(), ".orrery")) ? join(homedir(), ".orrery") : join(homedir(), ".nthplace"));
 const out = join(home, "public-site");
 const REMOTE = "https://github.com/Nthplaceforever/nthplace.git";
 const DOMAIN = "nthplace.com";
@@ -36,6 +36,8 @@ if (!existsSync(blockFile)) {
 const patterns = readFileSync(blockFile, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#")).map((l) => new RegExp(l, "i"));
 
 execFileSync(process.execPath, [join(repo, "site", "build.mjs"), "https://" + DOMAIN], { stdio: "inherit" });
+// The guides (site/guides), after the home page: they add themselves to its sitemap and llms.txt.
+execFileSync(process.execPath, [join(repo, "site", "guides", "build-guides.mjs"), "https://" + DOMAIN], { stdio: "inherit" });
 const dist = join(repo, "site", "dist");
 const found = [];
 const walk = (dir) => {

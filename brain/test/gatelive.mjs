@@ -8,10 +8,10 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-process.env.ORRERY_HOME = mkdtempSync(join(tmpdir(), "nebula-gate-"));
+process.env.NTHPLACE_HOME = mkdtempSync(join(tmpdir(), "nebula-gate-"));
 const { decide, stopGate } = await import("../src/gate.ts");
 
-const folder = "C:\\Users\\me\\.orrery\\work\\api";
+const folder = "C:\\Users\\me\\.nthplace\\work\\api";
 const base = { worker: "api", folder, task: "Add a POST /login route with a test. Check it with npm test.", toolKind: "execute" };
 const CASES = [
   // [what is asked, the answers that are right]

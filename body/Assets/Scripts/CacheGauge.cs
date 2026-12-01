@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // The cache gauge (the user's idea): a small turning shape at the foot of each
     // terminal whose number of dimensions says how warm the agent's stored

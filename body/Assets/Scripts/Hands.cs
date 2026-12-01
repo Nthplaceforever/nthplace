@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Hands;
 
-namespace Orrery
+namespace Nthplace
 {
     // What the user's hands do. The pinch is detected here and nowhere else, and
     // one pinch does one thing:
@@ -41,7 +41,7 @@ namespace Orrery
         const float BothTime = 1f;         // seconds both hands stay pinched to bring everything back
         const float GrabAngle = 15f;       // how close to an agent the user must aim to grab it
         const float MarkerSize = 0.011f;
-        const string PosePrefix = "orrery.place.";
+        const string PosePrefix = "nthplace.place.";
 
         static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
         static readonly Color Idle = new Color(0.5f, 0.52f, 0.58f);

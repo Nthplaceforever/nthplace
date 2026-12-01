@@ -10,7 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const home = mkdtempSync(join(tmpdir(), "nebula-models-"));
-process.env.ORRERY_HOME = home;
+process.env.NTHPLACE_HOME = home;
 const { readLevel } = await import("../src/team.ts");
 const { isTopModel, loadModelSettings, whatNow } = await import("../src/models.ts");
 

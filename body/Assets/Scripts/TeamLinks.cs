@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Shows the teams at work. There can be several at once; each is drawn
     // around its own lead and has its own choices.
@@ -52,12 +52,12 @@ namespace Orrery
         const float OrbitWide = 0.3f;          // metres from the lead's shape to a worker, sideways, at the lead's size 1
         const float OrbitDeep = 0.14f;         // and toward or away from the user
         const float OrbitDegreesPerSecond = 14f;
-        const string MoonPrefix = "orrery.moon.";     // this worker's terminal was hidden once
-        const string HiddenPrefix = "orrery.hidden."; // TerminalSwitch's own switch
-        const string PlacedPrefix = "orrery.place."; // set by Hands when the user puts an agent somewhere
-        const string OldViewKey = "orrery.team.view";  // from when there was one team; read once
-        const string ViewPrefix = "orrery.team.view."; // per lead name
-        const string CollapsedPrefix = "orrery.team.collapsed."; // per lead name
+        const string MoonPrefix = "nthplace.moon.";     // this worker's terminal was hidden once
+        const string HiddenPrefix = "nthplace.hidden."; // TerminalSwitch's own switch
+        const string PlacedPrefix = "nthplace.place."; // set by Hands when the user puts an agent somewhere
+        const string OldViewKey = "nthplace.team.view";  // from when there was one team; read once
+        const string ViewPrefix = "nthplace.team.view."; // per lead name
+        const string CollapsedPrefix = "nthplace.team.collapsed."; // per lead name
 
         // A collapsed team's ring: smaller, nearer and slower. In metres at the
         // lead's size 1, like OrbitWide.

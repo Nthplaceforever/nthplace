@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.XR.Hands;
 
-namespace Orrery
+namespace Nthplace
 {
     // A few buttons that appear above an open palm turned toward the face.
     // Touch one with the index finger of the other hand. It needs no keyboard,

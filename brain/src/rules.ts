@@ -290,10 +290,10 @@ export function isReadOnlyCommand(folder: string, command: string): boolean {
 // any of these things without the words appearing here. It stops the plain forms
 // from being cleared by a lead; it does not confine anything.
 const USER_ONLY = /\b(push|publish|install|uninstall|rm|del|erase|rmdir|rd|format|shutdown|curl|wget|ssh|scp|ftp|winget|choco|pip|pip3|invoke-webrequest|invoke-restmethod|remove-item|start-process|reg|schtasks|netsh|taskkill|sudo|runas)\b/i;
-const ORRERY_ITSELF = /\.orrery|4477|push\.mjs|supervise\.mjs|orrery\.cmd/i;
+const NTHPLACE_ITSELF = /\.nthplace|\.orrery|4477|push\.mjs|supervise\.mjs|(nthplace|nebula|orrery)\.cmd/i;
 
 // The command with every mention of the worker's own copy replaced by ".".
-// A worker's copy lives inside Nthplace's own folder (~/.orrery/work/<name>), and
+// A worker's copy lives inside Nthplace's own folder (~/.nthplace/work/<name>), and
 // its shell often writes paths as /c/Users/..., so without this a worker that
 // names its own folder in full would always be sent to the user, even to run
 // its tests. Only the copy itself is taken out: its neighbours, the rest of
@@ -425,7 +425,7 @@ export function needsUser(folder: string, toolKind: string | null, rawInput: unk
   if (USER_ONLY.test(command)) return true;
   // From here on, the worker's own copy counts as ".".
   const rest = withoutOwnCopy(folder, command);
-  if (ORRERY_ITSELF.test(rest)) return true;
+  if (NTHPLACE_ITSELF.test(rest)) return true;
   // As written, and with the characters a shell would drop taken out.
   if ([rest, rest.replace(/["'`^]/g, ""), rest.replace(/["'`^\\]/g, "")].some((reading) => NAMES_PROTECTED.test(reading))) return true;
   if (changesOrInstalls(rest)) return true;

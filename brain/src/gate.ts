@@ -127,8 +127,8 @@ async function ready(): Promise<ActiveSession> {
   });
   const stream = ndJsonStream(Writable.toWeb(started.stdin!) as WritableStream<Uint8Array>, Readable.toWeb(started.stdout!) as ReadableStream<Uint8Array>);
   // It has no tools, so it has nothing to ask permission for. If it asks anyway, the answer is no.
-  const conn = client({ name: "orrery-gatekeeper" }).onRequest(methods.client.session.requestPermission, async () => ({ outcome: { outcome: "cancelled" } })).connect(stream);
-  await conn.agent.request(methods.agent.initialize, { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: "orrery-gatekeeper", version: "0.0.0" } });
+  const conn = client({ name: "nthplace-gatekeeper" }).onRequest(methods.client.session.requestPermission, async () => ({ outcome: { outcome: "cancelled" } })).connect(stream);
+  await conn.agent.request(methods.agent.initialize, { protocolVersion: PROTOCOL_VERSION, clientCapabilities: {}, clientInfo: { name: "nthplace-gatekeeper", version: "0.0.0" } });
   session = await conn.agent
     .buildSession({
       cwd,

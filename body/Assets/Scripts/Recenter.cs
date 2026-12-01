@@ -2,7 +2,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-namespace Orrery
+namespace Nthplace
 {
     // Puts the scene's content in front of wherever the user is actually
     // looking, once head tracking starts. The headset's idea of "forward" comes

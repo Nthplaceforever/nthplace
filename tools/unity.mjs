@@ -28,7 +28,7 @@ async function rpc(method, params, notify = false) {
 const [cmd, arg] = process.argv.slice(2);
 if (!cmd) { console.error("usage: unity.mjs --list | --schema <tool> | <tool> '<json>'"); process.exit(1); }
 try {
-  await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "orrery-dev", version: "0" } });
+  await rpc("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "nthplace-dev", version: "0" } });
   await rpc("notifications/initialized", undefined, true);
   if (cmd === "--list" || cmd === "--schema") {
     const { tools } = await rpc("tools/list");

@@ -4,7 +4,7 @@ using System.Net.WebSockets;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Orrery;
+using Nthplace;
 
 // A stand-in headset written against the headset's real RelayCrypto.cs.
 // Usage: relaytest <relay url> <secret>

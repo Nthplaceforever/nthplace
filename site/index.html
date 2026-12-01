@@ -49,6 +49,11 @@
   figure { margin: 0; }
   figure img, figure video { display: block; width: 100%; height: auto; border: 1px solid #1a1a1a; border-radius: 6px; background: #000; }
   figure video { aspect-ratio: 16 / 9; }
+  figure video.ui { aspect-ratio: 3 / 2; }
+  .pair figure + figure { margin-top: 20px; }
+  .rooms { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 18px; margin-top: 22px; }
+  .rooms .lead { grid-column: 1 / -1; }
+  .rooms figcaption b { font-weight: 500; color: var(--ink); }
   figcaption { font-size: 14px; color: var(--dim); padding-top: 9px; max-width: var(--text); }
 
   section { padding-top: clamp(52px, 7vw, 88px); }
@@ -81,6 +86,7 @@
   @media (max-width: 760px) {
     .top nav a.hide { display: none; }
     .pair { grid-template-columns: minmax(0, 1fr); }
+    .rooms { grid-template-columns: minmax(0, 1fr); }
     .log li { grid-template-columns: minmax(0, 1fr); gap: 0; }
   }
 </style>
@@ -89,6 +95,7 @@
   <header class="top">
     <a class="name" href="#top" id="top">Nthplace</a>
     <nav aria-label="Site">
+      <a class="hide" href="#rooms">Rooms</a>
       <a class="hide" href="#why">Why VR</a>
       <a class="hide" href="#install">Install</a>
       <a class="hide" href="#faq">Questions</a>
@@ -102,14 +109,14 @@
       <p class="lede">Nthplace puts your Claude Code agents around your desk on a Meta Quest 3. You can see all of them at once, review what each one changed, and ask for the room you work in.</p>
       <div class="go">
         <a class="button" href="https://github.com/Nthplaceforever/nthplace">Get it on GitHub</a>
-        <a href="#clip">Watch 30 seconds of it</a>
+        <a href="#clip">Watch 40 seconds of it</a>
       </div>
       <p class="dim">Free and open source. You need a Quest 3, a Windows PC and your own Claude subscription.</p>
     </div>
 
     <figure id="clip">
-      <video controls muted playsinline preload="metadata" poster="assets/demo-poster.jpg" src="assets/demo.mp4"></video>
-      <figcaption>Recorded inside the headset, no sound. I typed &ldquo;make a room that represents yourself&rdquo; and an agent built this around me.</figcaption>
+      <video controls muted playsinline preload="metadata" poster="library/video/demo-poster.jpg" src="library/video/demo.mp4"></video>
+      <figcaption>Recorded inside the headset, no sound. I typed &ldquo;make a room that represents yourself&rdquo; and an agent built this around me in 45 seconds. The middle of the clip is sped up.</figcaption>
     </figure>
 
     <section id="what" class="col">
@@ -120,16 +127,51 @@
 
     <section aria-label="What you do in it">
       <div class="pair">
-        <div><h3>See every agent at once</h3><p>Each agent has a shape and a terminal. One that needs you turns orange and says so. A lead agent can hand tasks to a team of workers and bring you one result.</p></div>
-        <figure><img src="assets/agents.jpg" alt="Inside the headset: two agents with terminals. One asks to write a file, with Allow and Deny buttons under it."><figcaption>Screenshot from the headset. The agent on the left is waiting for an answer.</figcaption></figure>
+        <div><h3>See every agent at once</h3><p>Each agent has a shape and a terminal. A row of buttons under your hands says what each one is doing. A lead agent can hand tasks to a team of workers and bring you one result.</p></div>
+        <figure><video class="ui" muted loop playsinline preload="none" poster="library/interface/agents.jpg" data-src="library/video/interface-agents.mp4" aria-label="Inside the headset: three agents, each a wire shape with a terminal, and a row of buttons below."></video><figcaption>Recorded in the headset. The agents here are examples with scripted words; the interface is the real one.</figcaption></figure>
+      </div>
+      <div class="pair">
+        <div><h3>Know when one needs you</h3><p>An agent that needs an answer turns orange, says so, and puts Allow and Deny under its terminal. A notice appears wherever you are looking, so you do not have to check each one.</p></div>
+        <figure><video class="ui" muted loop playsinline preload="none" poster="library/interface/approval.jpg" data-src="library/video/interface-approval.mp4" aria-label="One agent's terminal has turned orange and asks to write a file, with Allow and Deny buttons under it. A notice at the side says the agent needs an answer."></video><figcaption>The agent on the left asks to write a file.</figcaption></figure>
       </div>
       <div class="pair">
         <div><h3>Review what they changed</h3><p>One card per agent: two lines on what it did, the files it touched with lines added and removed, whether its tests ran, and anything risky. Agents work in their own copies of your code, and nothing reaches your main code until you approve it.</p></div>
-        <figure><img src="assets/review.jpg" alt="A review card: a two-line summary of one agent's work, a file count, a passed test, a warning that package.json changed, and the list of files."><figcaption>The same review on the PC's web page. The summary is written from the changes themselves, not from the agent's own account.</figcaption></figure>
+        <div>
+          <figure><img loading="lazy" width="1800" height="1200" src="library/interface/review-request.jpg" alt="A large card in the headset: an agent asks to write a file, the lines it wants to add, and Allow and Deny buttons."><figcaption>A card in the headset. Answering brings the next one.</figcaption></figure>
+          <figure><img loading="lazy" src="assets/review.jpg" alt="A review card: a two-line summary of one agent's work, a file count, a passed test, a warning that package.json changed, and the list of files."><figcaption>The same review on the PC's web page. The summary is written from the changes themselves, not from the agent's own account.</figcaption></figure>
+        </div>
+      </div>
+      <div class="pair">
+        <div><h3>Run a team</h3><p>Make one agent the lead and give it the goal. It hands small tasks to workers, clears their harmless requests itself, and brings you one package to approve instead of a stream of questions.</p></div>
+        <figure><img loading="lazy" width="1800" height="1200" src="library/interface/team.jpg" alt="A lead agent's terminal beside its workers' shapes, joined by lines. The Inbox button shows two things waiting."><figcaption>A lead and its workers. The Inbox button counts what is waiting for you.</figcaption></figure>
+      </div>
+      <div class="pair">
+        <div><h3>Catch up after a break</h3><p>Put the headset back on and one screen says what happened while you were away: what needs you, what went wrong, what finished and what is still working.</p></div>
+        <figure><video class="ui" muted loop playsinline preload="none" poster="library/interface/catch-up.jpg" data-src="library/video/interface-catch-up.mp4" aria-label="The catch-up screen: two things need you, one went wrong, one finished, one still working, each on its own line."></video><figcaption>The catch-up screen after thirty minutes away.</figcaption></figure>
       </div>
       <div class="pair">
         <div><h3>Ask for the room</h3><p>Type a sentence and an agent writes the room while you stand in it. The first version arrives in seconds and the full room in about a minute. Keep it, change it by asking, or throw it away.</p></div>
-        <figure><img src="assets/room.jpg" alt="A room: a ringed planet above a violet cloud."><figcaption>A room as the headset draws it.</figcaption></figure>
+        <div>
+          <figure><img loading="lazy" width="1800" height="1200" src="library/interface/rooms-menu.jpg" alt="The Rooms menu: four rooms to pick from, and a wide button that says Make a new room."><figcaption>The room menu. &ldquo;Make a new room&rdquo; is where you type the sentence.</figcaption></figure>
+          <figure><img loading="lazy" width="1920" height="1080" src="library/rooms/pages-and-light-2.jpg" alt="A room an agent made: glowing pages float in front of an amber and violet cloud, with two bright rings around a small sun."><figcaption>One answer to &ldquo;make a room that represents yourself&rdquo;.</figcaption></figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="rooms">
+      <h2>Rooms</h2>
+      <p class="col dim">Four rooms come with it. The rest of these were written by an agent from a sentence typed in the headset. Every picture is the headset&rsquo;s own.</p>
+      <div class="rooms">
+        <figure class="lead"><video muted loop playsinline preload="none" poster="library/rooms/deep-field.jpg" data-src="library/video/loop-deep-field.mp4" aria-label="A ringed gas planet above a violet cloud and a grid floor."></video><figcaption><b>Deep Field.</b> Comes with Nthplace.</figcaption></figure>
+        <figure><video muted loop playsinline preload="none" poster="library/rooms/pages-and-light.jpg" data-src="library/video/loop-pages-and-light.mp4" aria-label="A ringed planet in shadow with glowing pages drifting across it, against an amber cloud."></video><figcaption><b>A Room of Pages and Light.</b> An agent&rsquo;s answer to &ldquo;make a room that represents yourself&rdquo;.</figcaption></figure>
+        <figure><video muted loop playsinline preload="none" poster="library/rooms/silver-lattice.jpg" data-src="library/video/loop-silver-lattice.mp4" aria-label="Silver wire cubes nested inside each other, receding in every direction."></video><figcaption><b>Silver Lattice.</b> Comes with Nthplace.</figcaption></figure>
+        <figure><video muted loop playsinline preload="none" poster="library/rooms/the-open-question.jpg" data-src="library/video/loop-the-open-question.mp4" aria-label="Three thin rings standing over a dark blue horizon."></video><figcaption><b>The Open Question.</b> Made by an agent from one sentence.</figcaption></figure>
+        <figure><img loading="lazy" width="1920" height="1080" src="library/rooms/a-room-of-thought.jpg" alt="A red and cream ringed planet with pink pages floating around it."><figcaption><b>A Room of Thought.</b> An agent&rsquo;s answer to &ldquo;make a room that represents yourself&rdquo;.</figcaption></figure>
+        <figure><video muted loop playsinline preload="none" poster="library/rooms/deep-field-nebula.jpg" data-src="library/video/loop-deep-field-nebula.mp4" aria-label="A bright violet and blue cloud across the sky above a grid floor."></video><figcaption><b>Deep Field, looking the other way.</b> The cloud is worked out on the headset, not a picture.</figcaption></figure>
+        <figure><img loading="lazy" width="1920" height="1080" src="library/rooms/infinity-net.jpg" alt="Violet streaks of light over a white floor in a dark room."><figcaption><b>Infinity Net.</b> Made by an agent from one sentence.</figcaption></figure>
+        <figure><img loading="lazy" width="1920" height="1080" src="library/rooms/a-room-of-my-own.jpg" alt="A ringed planet above a row of violet and brown pages."><figcaption><b>A Room of My Own.</b> An agent&rsquo;s answer to &ldquo;make a room that represents yourself&rdquo;.</figcaption></figure>
+        <figure><img loading="lazy" width="1920" height="1080" src="library/rooms/the-quiet-lattice.jpg" alt="Dark pages and small coloured lights over a dim orange horizon."><figcaption><b>The Quiet Lattice.</b> Made by an agent from one sentence.</figcaption></figure>
+        <figure><img loading="lazy" width="1920" height="1080" src="library/rooms/nebula.jpg" alt="A faint violet cloud in a field of stars."><figcaption><b>Nebula.</b> Comes with Nthplace.</figcaption></figure>
       </div>
     </section>
 
@@ -188,6 +230,23 @@
       </ul>
     </section>
   </main>
+
+  <script>
+    // The short clips have no sound. They load and play only while on screen, and wait for a press if you asked for less motion.
+    (() => {
+      const clips = document.querySelectorAll("video[data-src]");
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) {
+        clips.forEach((v) => { v.src = v.dataset.src; v.controls = true; });
+        return;
+      }
+      const seen = new IntersectionObserver((list) => list.forEach(({ target: v, isIntersecting }) => {
+        if (!isIntersecting) return v.pause();
+        if (!v.src) v.src = v.dataset.src;
+        v.play().catch(() => { v.controls = true; });
+      }), { threshold: 0.25 });
+      clips.forEach((v) => seen.observe(v));
+    })();
+  </script>
 
   <footer><span>Nthplace &middot; MIT licence &middot; <a href="https://github.com/Nthplaceforever/nthplace">source on GitHub</a></span><span>Last updated 2026-12-01. Not affiliated with Meta or Anthropic.</span></footer>
 </div>

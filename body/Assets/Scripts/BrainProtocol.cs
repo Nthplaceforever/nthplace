@@ -1,6 +1,6 @@
 using System;
 
-namespace Orrery
+namespace Nthplace
 {
     // Mirrors docs/protocol.md (version 1). One flat class covers every
     // brain-to-viewer message; fields a message does not use stay empty.

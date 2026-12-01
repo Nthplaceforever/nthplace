@@ -11,7 +11,7 @@ import { dirname, join } from "node:path";
 const base = mkdtempSync(join(tmpdir(), "nebula-newproject-"));
 // The brain's folder for this test only. Must be set before the module is loaded.
 const home = join(base, "brain-home");
-process.env.ORRERY_HOME = home;
+process.env.NTHPLACE_HOME = home;
 const { projectNameProblem, projectsFolderProblem, projectTarget, defaultProjectsFolder, createProject, listProjects } = await import("../src/newproject.ts");
 const { cleanSettings, setSetting, resetSettings, listSettings, listTextSettings } = await import("../src/settings.ts");
 

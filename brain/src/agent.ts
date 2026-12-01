@@ -275,7 +275,7 @@ export class Agent {
       );
       // We advertise no fs or terminal capabilities, so the only request the
       // agent can send us is a permission request. It always goes to the UI.
-      const app = client({ name: "orrery-brain" }).onRequest(
+      const app = client({ name: "nthplace-brain" }).onRequest(
         methods.client.session.requestPermission,
         (ctx) => this.#onPermission(ctx.params, ctx.signal),
       );
@@ -285,7 +285,7 @@ export class Agent {
       await conn.agent.request(methods.agent.initialize, {
         protocolVersion: PROTOCOL_VERSION,
         clientCapabilities: {},
-        clientInfo: { name: "orrery-brain", version: "0.0.0" },
+        clientInfo: { name: "nthplace-brain", version: "0.0.0" },
       });
       const request = { cwd: this.cwd, mcpServers: [], _meta: sessionMeta(this.kind) };
       let note: string | null = null;

@@ -29,6 +29,12 @@ export const WELCOME = 0x02; // brain -> viewer: nonceB, proof
 export const CONFIRM = 0x03; // viewer -> brain: proof
 export const DATA = 0x10;
 
+// The three labels below ("orrery relay room v1", "... enc v1", "... mac v1")
+// are part of the wire format, not names: they are mixed into the keys, so a
+// headset app, a phone page and a brain agree only if all three use the same
+// words. They keep the project's first name on purpose. Changing them cuts off
+// every app and page already installed, as the rename to Nthplace did for an
+// hour; if they ever must change, call it v2 and have the brain accept both.
 export function roomOf(secret: string): string {
   return hmac(secret, "orrery relay room v1").subarray(0, 16).toString("hex");
 }

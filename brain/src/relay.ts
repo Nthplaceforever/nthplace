@@ -6,7 +6,7 @@ import { DIR } from "./store.ts";
 
 // The brain's link to the relay, so a paired headset can reach this PC from
 // anywhere (docs/relay.md). It is switched on by a relay address: the --relay
-// flag, or {"url": "wss://..."} in ~/.orrery/relay.json. Without one, nothing
+// flag, or {"url": "wss://..."} in ~/.nthplace/relay.json. Without one, nothing
 // here runs and the brain is reachable only as before.
 //
 // The brain connects out to the relay and waits. When a headset arrives, the
@@ -113,7 +113,7 @@ export function startRelay(url: string, secret: string, port: number): void {
         channel.timer = null;
         channel.session = session;
         // From here it is a viewer like any other: a connection to this brain.
-        const local = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { "X-Orrery-Token": secret } });
+        const local = new WebSocket(`ws://127.0.0.1:${port}/ws`, { headers: { "X-Nthplace-Token": secret } });
         channel.local = local;
         local.on("open", () => { for (const text of channel.queue.splice(0)) local.send(text); });
         local.on("message", (message) => send(channel, session.seal(String(message))));

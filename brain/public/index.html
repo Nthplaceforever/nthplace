@@ -1000,7 +1000,7 @@ document.getElementById("catchup").addEventListener("click", () => { if (away.op
 function connect() {
   const status = document.getElementById("conn");
   // The key is filled in by the brain when it serves this page.
-  ws = new WebSocket("ws://" + location.host + "/ws?key=__ORRERY_PAGE_KEY__");
+  ws = new WebSocket("ws://" + location.host + "/ws?key=__NTHPLACE_PAGE_KEY__");
   ws.onopen = () => {
     status.textContent = "connected";
     dropOpenPackages();

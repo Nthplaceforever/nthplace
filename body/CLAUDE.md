@@ -14,7 +14,7 @@ code has its own file, `Assets/Scripts/CLAUDE.md`, and rooms theirs,
   Play, read the console and take screenshots. Its telemetry is switched off in
   `Assets/Editor/McpTelemetryOff.cs`. Start its server from Window > MCP for Unity.
 - `Assets/Scripts/Recenter.cs` puts content in front of the user at start (Ctrl+R to redo).
-- Project setup is code: `body/Assets/Editor/OrrerySetup.cs` (menu Orrery > Set Up Project).
+- Project setup is code: `body/Assets/Editor/NthplaceSetup.cs` (menu Nthplace > Set Up Project).
   Change settings there and re-run it, rather than clicking through editor windows.
 - Package versions come from the editor's own recommended list. Do not guess them.
 - Pressing Play always starts the Void scene.
@@ -79,7 +79,7 @@ node tools/push.mjs --wifi     switch on installs over Wi-Fi (headset on USB onc
 ## Native Quest build and wireless
 
 - Build: close the Unity editor, then
-  `Unity.exe -batchmode -quit -projectPath body -buildTarget Android -executeMethod Orrery.EditorTools.OrrerySetup.BuildQuest -logFile body/Logs/quest-build.log`
+  `Unity.exe -batchmode -quit -projectPath body -buildTarget Android -executeMethod Nthplace.EditorTools.NthplaceSetup.BuildQuest -logFile body/Logs/quest-build.log`
   (about 4 minutes). Output: `body/Builds/Nthplace.apk`.
 - Install: `adb install -r body/Builds/Nthplace.apk`. adb is in the editor's
   `Data/PlaybackEngines/AndroidPlayer/SDK/platform-tools`. Read the app's log with
@@ -91,7 +91,7 @@ node tools/push.mjs --wifi     switch on installs over Wi-Fi (headset on USB onc
   four-digit number, and the user clicks Allow next to that number on the dashboard.
   An earlier version made the user type an address and code in VR; he found it too
   hard, so do not bring that back.
-- The brain keeps its secret and the agent list in `~/.orrery/config.json`.
+- The brain keeps its secret and the agent list in `~/.nthplace/config.json`.
 - Every socket the brain accepts needs an `error` handler. A headset dropping its
   connection mid-handshake once crashed the whole brain.
 - Enabling Meta OpenXR features from code also needs the hidden

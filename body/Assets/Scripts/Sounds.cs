@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // Short interface sounds, synthesised at start so the project needs no audio
     // files. Each is one or more soft sine notes with a fast attack and a decay.

@@ -1,7 +1,7 @@
 using System;
 using UnityEditor;
 
-namespace Orrery.EditorTools
+namespace Nthplace.EditorTools
 {
     // Keeps the third-party "MCP for Unity" package from sending usage telemetry.
     // The editor preference covers the Unity side; the environment variable is

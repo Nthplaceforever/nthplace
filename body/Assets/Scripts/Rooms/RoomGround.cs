@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Orrery
+namespace Nthplace
 {
     // A room's ground (docs/rooms-plan.md 1.5): a disc that fades to its rim, or
     // a grid of thin lines with nothing between them. It lies at the floor, y = 0.
