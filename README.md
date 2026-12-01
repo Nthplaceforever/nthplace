@@ -1,39 +1,83 @@
 # Nthplace
 
-Nthplace is a free, open-source app for Meta Quest 3 that runs AI coding agents in VR. Each agent,
-such as Claude Code, appears as a shape with its own terminal around your desk.
-You type on a real keyboard, approve what agents changed one card at a time,
-and can ask an agent to build the room around you.
+**AI coding agents in VR.** Nthplace puts your Claude Code agents around your
+desk on a Meta Quest 3. You see all of them at once, answer the one that needs
+you, review what each one changed, and can ask an agent to build the room you
+work in. Free and open source.
 
-A local service on your Windows PC (the "brain") runs the agents under your own
-subscription and streams their state; the headset app (the "body") draws it, so
-everything also works from a plain web dashboard with no headset at all. Claude
-Code is supported today; Codex and Gemini CLI are planned.
+[![A room an agent built from one sentence, recorded in the headset](https://nthplace.com/library/video/readme.gif)](https://nthplace.com/#clip)
 
-Guides: [How to use Claude Code on a Meta Quest 3](https://nthplace.com/guides/claude-code-on-quest-3/),
-[running several AI coding agents at once](https://nthplace.com/guides/running-several-coding-agents/),
+[Watch the 40-second clip](https://nthplace.com/#clip) · [Website](https://nthplace.com) · [Download the headset app](https://github.com/Nthplaceforever/nthplace/releases/latest/download/Nthplace-quest3.apk)
+
+No headset? The PC program has a web dashboard with the same agents,
+approvals, teams and review queue, so you can try Nthplace with a browser
+alone.
+
+## What it does
+
+| | |
+|---|---|
+| ![Three agents with terminals in the headset](https://nthplace.com/library/interface/agents.jpg) | **See every agent at once.** Each agent is a shape with its own terminal. A row of buttons says what each one is doing. |
+| ![An agent asking to write a file, with Allow and Deny](https://nthplace.com/library/interface/approval.jpg) | **Know when one needs you.** An agent that needs an answer turns orange and puts Allow and Deny under its terminal. Nothing is approved for you. |
+| ![The catch-up screen](https://nthplace.com/library/interface/catch-up.jpg) | **Catch up after a break.** One screen says what needs you, what went wrong, what finished and what is still working. |
+| ![Nine rooms](https://nthplace.com/library/rooms-grid.jpg) | **Ask for the room.** Type a sentence and an agent builds the room around you in about a minute. |
+
+Also in it: teams (a lead agent hands tasks to workers and brings you one
+package to approve), a review queue with file counts and test results, and
+agents that work in their own copies of your code so nothing reaches your main
+code until you approve it.
+
+The interface pictures use example agents with scripted words. The interface
+and the rooms are recorded in the headset as they are.
+
+## What you need
+
+- A Windows PC with [Node](https://nodejs.org) 22.6 or newer
+- Claude Code, signed in with your own subscription
+- For VR: a Meta Quest 3 with developer mode on, on the same Wi-Fi as the PC,
+  and a Bluetooth keyboard
+
+## Install
+
+1. Download this repository (Code, then Download ZIP) and unpack it.
+2. Double-click `Nthplace.cmd`. It starts the PC program and opens the
+   dashboard in your browser. You can stop here and use it without a headset.
+3. Download [`Nthplace-quest3.apk`](https://github.com/Nthplaceforever/nthplace/releases/latest/download/Nthplace-quest3.apk)
+   and install it on the Quest 3 with SideQuest or `adb install -r Nthplace-quest3.apk`.
+4. Pair the keyboard to the headset and open Nthplace in it. It finds the PC
+   and shows a four-digit number. Click Allow next to the same number on the
+   dashboard. After that it connects by itself.
+
+Step by step, with more detail:
+[How to use Claude Code on a Meta Quest 3](https://nthplace.com/guides/claude-code-on-quest-3/).
+Other guides: [running several AI coding agents at once](https://nthplace.com/guides/running-several-coding-agents/)
 and [coding in VR in 2026](https://nthplace.com/guides/coding-in-vr/).
 
-The website's source is in `site/` (`node site/build.mjs https://nthplace.com`
-writes the pages for a web server; `node site/guides/build-guides.mjs` adds the
-guides).
+## What it does not do
 
-## Layout
+- It sends nothing to us. There are no Nthplace servers that receive your code,
+  and Nthplace collects nothing. The agent talks to its model provider exactly
+  as Claude Code does in a terminal. The headset app is built with Unity, which
+  may send Unity anonymous hardware statistics when the app starts.
+- Claude Code only for now. Codex and Gemini CLI are planned, not built.
+- Quest 3 and Windows only. Other headsets and systems have not been tried.
+- To remove it: delete the folder, uninstall the app from the headset, and
+  delete the settings folder (`~/.nthplace`).
 
-- `brain/`: local Node service that runs agents over the Agent Client Protocol
-- `body/`: Unity (OpenXR) PC VR app
-- `docs/`: the protocol between the two
+## Status
 
-## Start it
+Early, and built by one person. Problems and ideas are welcome in
+[Issues](https://github.com/Nthplaceforever/nthplace/issues).
 
-Double-click `Nthplace.cmd`. It starts the brain and opens the dashboard. Then open
-Nthplace in the headset: it finds the PC on your Wi-Fi and shows a four-digit number,
-and you click Allow next to the same number on the dashboard. After that it
-connects by itself.
+## For developers
 
-## Try the brain by hand
+- `brain/`: the PC program, a local Node service that runs agents over the
+  Agent Client Protocol and serves the dashboard
+- `body/`: the headset app (Unity 6, OpenXR)
+- `docs/`: the messages between the two
+- `site/`: the website's source
 
-Needs Node 22.6 or newer and a logged-in Claude Code.
+Run the PC program by hand:
 
 ```
 cd brain
@@ -42,21 +86,11 @@ npm start -- backend=C:\path\to\repo frontend=C:\path\to\other
 ```
 
 Then open http://127.0.0.1:4477. Each `name=folder` starts one Claude agent in
-that folder. Every action an agent wants approved shows up as Yes / No buttons;
-nothing is approved for you.
+that folder.
 
-## Put the headset app on a Quest 3
+Build the headset app yourself:
 
-The quick way: download `Nthplace-quest3.apk` from the
-[latest release](https://github.com/Nthplaceforever/nthplace/releases/latest),
-switch on developer mode on the headset, and install it with SideQuest or
-`adb install -r Nthplace-quest3.apk`. Then pair a Bluetooth keyboard, start
-`Nthplace.cmd` on the PC and open the app in the headset.
-
-To build it yourself instead:
-
-1. Install Unity 6 (6000.6) with Android build support, and switch on developer
-   mode on the headset.
+1. Install Unity 6 (6000.6) with Android build support.
 2. With the Unity editor closed, from this folder:
 
    ```
@@ -66,17 +100,9 @@ To build it yourself instead:
    It takes about four minutes and writes `body/Builds/Nthplace.apk`.
 3. Connect the headset by USB and run `adb install -r body/Builds/Nthplace.apk`.
    The adb program comes with the Android support in Unity.
-4. Pair a Bluetooth keyboard to the headset, start `Nthplace.cmd` on the PC and
-   open the app in the headset.
 
 The project was first called Orrery. A PC set up back then keeps its settings
 in `~/.orrery`; a new one uses `~/.nthplace`. "Nebula" is the name of a room.
-
-## Status
-
-Early, and built by one person. It works with Claude Code agents on a Meta
-Quest 3 and a Windows PC on the same Wi-Fi. Codex and Gemini CLI are not
-supported yet, and other headsets have not been tried.
 
 ## License
 
