@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
 const home = process.env.ORRERY_HOME || join(homedir(), ".orrery");
 const out = join(home, "public-site");
-const REMOTE = "https://github.com/ireadbrainwaves/nthplace.git";
+const REMOTE = "https://github.com/Nthplaceforever/nthplace.git";
 const DOMAIN = "nthplace.com";
 const WHO = ["-c", "user.name=Nthplace", "-c", "user.email=noreply@nthplace.com", "-c", "commit.gpgsign=false"];
 const withDomain = process.argv.includes("--domain");

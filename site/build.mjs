@@ -29,7 +29,7 @@ if (!/^https:\/\/[a-z0-9.-]+$/i.test(site)) {
 const TITLE = "Nthplace: AI coding agents in VR for Meta Quest 3";
 const DESCRIPTION = "Nthplace is a free, open-source app that runs AI coding agents such as Claude Code in VR on a Meta Quest 3. See every agent at once and review what each one changed.";
 const UPDATED = "2026-12-01";
-const REPO = "https://github.com/ireadbrainwaves/nthplace";
+const REPO = "https://github.com/Nthplaceforever/nthplace";
 
 let page = readFileSync(join(here, "index.html"), "utf8").replace(/\r\n/g, "\n");
 // The preview's own head lines are replaced by the real ones below.
