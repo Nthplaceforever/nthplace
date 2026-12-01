@@ -31,7 +31,10 @@ const home = process.env.NTHPLACE_HOME || process.env.ORRERY_HOME || (!existsSyn
 const out = join(home, "public");
 const blockFile = join(home, "publish-block.txt");
 // The two old launchers stay in the working folder for existing shortcuts and are not published.
-const SKIP = [/^docs\/screens\//, /^docs\/rooms-handoff\.md$/, /^docs\/demo-plan\.md$/, /^Nebula\.cmd$/, /^Nthplace\.cmd$/];
+// Written as "Orr" + "ery" so that a find-and-replace of the old name can never turn this into the new launcher's name again.
+const SKIP = [/^docs\/screens\//, /^docs\/rooms-handoff\.md$/, /^docs\/demo-plan\.md$/, /^Nebula\.cmd$/, new RegExp("^Orr" + "ery\\.cmd$")];
+// What must be in every publish: without it the install steps on the site fail.
+const REQUIRED = ["Nthplace.cmd", "README.md", "LICENSE.md", "brain/package.json", "brain/src/index.ts"];
 const WHO = ["-c", "user.name=Nthplace", "-c", "user.email=noreply@nthplace.com", "-c", "commit.gpgsign=false"];
 const checkOnly = process.argv.includes("--check");
 
@@ -53,6 +56,11 @@ if (git(repo, "branch", "--show-current") !== "main") {
 }
 // What is committed on main, not what happens to be in the folder.
 const files = git(repo, "ls-tree", "-r", "--name-only", "HEAD").split("\n").filter((f) => f && !SKIP.some((s) => s.test(f)));
+const missing = REQUIRED.filter((f) => !files.includes(f));
+if (missing.length) {
+  console.error(`Nothing published: these must be in the public copy and are not: ${missing.join(", ")}`);
+  process.exit(1);
+}
 
 const found = [];
 for (const file of files) {
