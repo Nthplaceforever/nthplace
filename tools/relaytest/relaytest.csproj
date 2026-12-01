@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the headset's own RelayCrypto.cs and talks to a real relay and
+       brain with it, to prove the C# and TypeScript halves agree.
+       Run it with:  node tools/relaytest/run.mjs -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>LatestMajor</RollForward>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\body\Assets\Scripts\RelayCrypto.cs" />
+  </ItemGroup>
+</Project>

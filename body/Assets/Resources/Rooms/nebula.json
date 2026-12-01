@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "id": "nebula",
+  "name": "Nebula",
+  "description": "Soft coloured clouds along a band of stars.",
+  "seed": 4477,
+  "background": [0.012, 0.014, 0.022],
+  "sky": {
+    "turnDegPerSecond": 0.12,
+    "clouds": {
+      "brightness": 0.16, "detail": 1.8, "octaves": 5,
+      "starts": 0, "full": 0.32, "colourDetail": 1.1,
+      "colours": [
+        { "at": -0.45, "color": [0.14, 0.72, 0.70] },
+        { "at": -0.12, "color": [0.20, 0.34, 1.00] },
+        { "at": 0.22, "color": [0.60, 0.28, 0.95] },
+        { "at": 0.55, "color": [0.90, 0.22, 0.62] }
+      ],
+      "bandBoost": 0.16, "thinning": 0.03, "bandWidthDeg": 18
+    },
+    "stars": {
+      "count": 3000, "sizeMin": 0.08, "sizeMax": 0.18,
+      "levelMin": 0.13, "levelMax": 0.45, "sizeFollowsBrightness": 0.6,
+      "tints": [
+        { "color": [0.93, 0.96, 1.00], "share": 0.72 },
+        { "color": [0.70, 0.82, 1.00], "share": 0.16 },
+        { "color": [1.00, 0.80, 0.58], "share": 0.12 }
+      ]
+    },
+    "band": {
+      "count": 5000, "sizeMin": 0.065, "sizeMax": 0.12,
+      "levelMin": 0.08, "levelMax": 0.28,
+      "bearingDeg": 0, "tiltDeg": 55, "spreadDeg": 6,
+      "wideShare": 0.25, "wideFactor": 2.2
+    },
+    "bright": {
+      "count": 12, "apartDeg": 35, "scaleMin": 0.75, "scaleMax": 1.15,
+      "levelMin": 0.5, "levelMax": 0.66
+    },
+    "shooting": {
+      "enabled": true, "waitMin": 40, "waitMax": 90, "seconds": 1,
+      "lengthDeg": 6, "travelDeg": 14, "width": 0.14, "level": 0.62,
+      "clearAheadDeg": 60
+    }
+  }
+}

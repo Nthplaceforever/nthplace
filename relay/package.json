@@ -1,0 +1,13 @@
+{
+  "name": "orrery-relay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Passes encrypted messages between an Orrery headset and its PC. Reads and stores nothing.",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

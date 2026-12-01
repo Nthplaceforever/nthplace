@@ -1,0 +1,70 @@
+{
+  "format": 1,
+  "id": "deep-field",
+  "name": "Deep Field",
+  "description": "A painted nebula, a ringed giant and its sun, seen from a sheet of dark glass.",
+  "seed": 42,
+  "background": [0.02, 0.022, 0.034],
+  "keepClear": 3.5,
+  "arrive": { "type": "fade", "seconds": 4 },
+  "platform": {
+    "radius": 16, "reflect": 0.75, "blur": 2.5, "spacing": 1, "lineWidth": 0.01,
+    "color": [0.022, 0.026, 0.04], "lineColor": [0.09, 0.12, 0.2]
+  },
+  "sky": {
+    "turnDegPerSecond": 0.05,
+    "nebula": {
+      "brightness": 1.0, "scale": 1.5, "warp": 0.9, "cover": 0.38, "dust": 0.7, "starDust": 0.6,
+      "colours": [
+        { "color": [0.1, 0.62, 0.66] },
+        { "color": [0.16, 0.3, 0.95] },
+        { "color": [0.56, 0.24, 0.9] },
+        { "color": [0.95, 0.26, 0.5] }
+      ],
+      "bandBearingDeg": 20, "bandTiltDeg": 58, "bandWidthDeg": 24, "bandBoost": 0.55,
+      "core": { "bearingDeg": 128, "elevationDeg": 24, "widthDeg": 20, "strength": 0.5, "color": [1, 0.66, 0.42] },
+      "calmAheadDeg": 38, "calm": 0.65
+    },
+    "sun": { "bearingDeg": 128, "elevationDeg": 24, "sizeDeg": 14, "glare": 0.7, "color": [1, 0.9, 0.76] },
+    "planets": [
+      {
+        "kind": "gas", "bearingDeg": -62, "elevationDeg": 21, "sizeDeg": 24, "tiltDeg": 20, "rollDeg": 14,
+        "bands": 10, "spinDegPerSecond": 0.5,
+        "color": [0.82, 0.66, 0.46], "color2": [0.5, 0.33, 0.26], "color3": [0.93, 0.86, 0.74],
+        "atmosphere": [0.42, 0.6, 1],
+        "rings": { "inner": 1.3, "outer": 2.3, "opacity": 0.85, "color": [0.84, 0.76, 0.64] }
+      },
+      {
+        "kind": "rock", "bearingDeg": -98, "elevationDeg": 34, "sizeDeg": 3.2, "tiltDeg": 10, "rollDeg": 0,
+        "spinDegPerSecond": 0.8,
+        "color": [0.3, 0.3, 0.33], "color2": [0.52, 0.5, 0.48], "color3": [0.78, 0.77, 0.75],
+        "atmosphere": [0.2, 0.22, 0.26]
+      }
+    ],
+    "stars": {
+      "count": 3200, "sizeMin": 0.07, "sizeMax": 0.17,
+      "levelMin": 0.16, "levelMax": 0.55, "sizeFollowsBrightness": 0.6,
+      "tints": [
+        { "color": [0.94, 0.96, 1.0], "share": 0.74 },
+        { "color": [0.7, 0.82, 1.0], "share": 0.15 },
+        { "color": [1.0, 0.8, 0.58], "share": 0.11 }
+      ]
+    },
+    "band": {
+      "count": 5200, "sizeMin": 0.06, "sizeMax": 0.11,
+      "levelMin": 0.1, "levelMax": 0.3,
+      "bearingDeg": 20, "tiltDeg": 58, "spreadDeg": 7,
+      "wideShare": 0.25, "wideFactor": 2.2
+    },
+    "bright": { "count": 10, "apartDeg": 35, "scaleMin": 0.75, "scaleMax": 1.15, "levelMin": 0.5, "levelMax": 0.68 },
+    "shooting": { "enabled": true, "waitMin": 45, "waitMax": 100, "seconds": 1, "lengthDeg": 6, "travelDeg": 14, "width": 0.14, "level": 0.62, "clearAheadDeg": 60 }
+  },
+  "particles": [
+    {
+      "kind": "dust", "count": 220, "size": 0.012, "color": [0.5, 0.6, 0.85],
+      "region": { "shape": "box", "center": [0, 1.8, 0], "size": [22, 5, 22] },
+      "velocity": [0.02, 0.004, 0.012], "wander": 0.05, "lifeMin": 12, "lifeMax": 26, "twinkle": 0.5
+    }
+  ],
+  "sound": [ { "bed": "hum", "volume": 0.1 } ]
+}

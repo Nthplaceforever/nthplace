@@ -1,0 +1,68 @@
+# --- Node (brain) ---
+node_modules/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+.npm/
+
+# --- Secrets and local config ---
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# --- Unity (body) ---
+/body/[Ll]ibrary/
+/body/[Tt]emp/
+/body/[Oo]bj/
+/body/[Bb]uild/
+/body/[Bb]uilds/
+/body/[Ll]ogs/
+/body/[Uu]ser[Ss]ettings/
+/body/[Mm]emoryCaptures/
+/body/[Rr]ecordings/
+/body/.vs/
+/body/.vscode/
+/body/.gradle/
+/body/*.csproj
+/body/*.sln
+/body/*.suo
+/body/*.user
+/body/*.userprefs
+/body/*.pidb
+/body/*.booproj
+/body/*.unityproj
+/body/*.pdb
+/body/*.mdb
+/body/*.apk
+/body/*.aab
+/body/*.unitypackage
+/body/crashlytics-build.properties
+/body/sysinfo.txt
+/body/[Aa]ssets/AssetStoreTools*
+/body/[Aa]ssets/Plugins/Editor/JetBrains*
+
+# --- OS / editors ---
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+
+# Unity solution file
+/body/*.slnx
+
+# Unity build output
+/body/Builds/
+
+# Android build scratch files
+/body/.utmp/
+
+# --- relay test (dotnet) ---
+tools/relaytest/bin/
+tools/relaytest/obj/
+
+# --- Site build output ---
+/site/dist/

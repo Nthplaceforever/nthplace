@@ -1,0 +1,994 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#0d0e11">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="referrer" content="no-referrer">
+<title>Nthplace</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0e11'/%3E%3Cpath d='M32 12 50 22v20L32 52 14 42V22z M32 24l8 5v8l-8 5-8-5v-8z M32 12v12 M50 22l-10 7 M50 42l-10-5 M32 52V42 M14 42l10-5 M14 22l10 7' fill='none' stroke='%23e9edf5' stroke-width='2.4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<!--
+  Nebula on the web: the agents on your own PC, from a phone or any browser.
+
+  This one page is served from two places:
+    - by the relay (https://relay.example.com/): it reaches the PC through the
+      relay, encrypted end to end with the pairing code, exactly as the headset
+      does (brain/src/relaycrypto.ts; the copy below must match it byte for byte);
+    - by the brain itself (http://127.0.0.1:4477/app): it talks to the brain
+      directly, like the dashboard.
+  Everything after the connection is the same: docs/protocol.md.
+
+  No frameworks, no other files, nothing loaded from anywhere else. Text from
+  agents is only ever put on the page as text, never as HTML.
+-->
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0d0e11; --panel: #15171c; --raised: #1c1f26; --line: #272a33; --line2: #343844;
+    --text: #e9ebf0; --dim: #969baa; --faint: #6b7080;
+    --needs: #f0a63a; --needs-bg: #2b2213; --bad: #f26d6d; --bad-bg: #2a1719; --good: #4fcf8f; --good-bg: #13261d; --work: #6aa9ff;
+    --go: #1b7f58; --go-hi: #219a6b;
+    --r: 12px;
+    --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overscroll-behavior: none; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 1px solid var(--line2); background: var(--raised); border-radius: 10px; padding: 10px 14px; min-height: 44px; }
+  button:hover { border-color: #4a4f5e; } button:active { transform: scale(.985); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.go { background: var(--go); border-color: var(--go-hi); font-weight: 600; }
+  button.go:hover { background: var(--go-hi); }
+  button.no { border-color: #6d3237; color: #ffb3b3; background: var(--bad-bg); }
+  button.quiet { border-color: transparent; background: transparent; color: var(--dim); }
+  button.quiet:hover { color: var(--text); background: var(--raised); }
+  button.icon { min-width: 44px; padding: 8px; font-size: 20px; line-height: 1; }
+  [hidden] { display: none !important; }
+
+  #app { height: 100dvh; display: grid; grid-template-columns: 1fr; }
+  .pane { min-width: 0; min-height: 0; display: flex; flex-direction: column; height: 100dvh; }
+  /* Phone: one pane at a time. */
+  #app[data-view="home"] #chat, #app[data-view="chat"] #home { display: none; }
+  @media (min-width: 900px) {
+    #app { grid-template-columns: 360px 1fr; }
+    #app[data-view] #home, #app[data-view] #chat { display: flex; }
+    #home { border-right: 1px solid var(--line); }
+    #back { display: none; }
+    #app.side-open { grid-template-columns: 360px 1fr minmax(320px, 38%); }
+  }
+
+  header.bar { display: flex; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; border-bottom: 1px solid var(--line); min-height: 60px; }
+  header.bar h1 { font-size: 17px; margin: 0; letter-spacing: .02em; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header.bar h1 small { display: block; font-size: 12px; font-weight: 400; color: var(--dim); letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; }
+  .scroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 12px 12px calc(16px + env(safe-area-inset-bottom)); }
+
+  #net { font-size: 13px; padding: 8px 14px; background: var(--needs-bg); color: #ffd699; border-bottom: 1px solid #4a3a1b; display: flex; gap: 10px; align-items: center; }
+  #net span { flex: 1; }
+  #net button { min-height: 32px; padding: 4px 10px; font-size: 13px; white-space: nowrap; }
+
+  .pill { font-size: 12px; padding: 2px 9px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+  .s-needs_approval { color: var(--needs); } .s-error { color: var(--bad); } .s-working { color: var(--work); } .s-done { color: var(--good); } .s-idle { color: var(--dim); }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; flex: none; }
+  .s-working .dot, .dot.s-working { animation: pulse 1.6s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .35; } }
+  @media (prefers-reduced-motion: reduce) { .s-working .dot, .dot.s-working { animation: none; } }
+
+  h2.group { font-size: 11px; letter-spacing: .1em; color: var(--faint); margin: 18px 6px 6px; font-weight: 700; }
+  h2.group.needs { color: var(--needs); } h2.group.bad { color: var(--bad); }
+  .row { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 10px; align-items: center; width: 100%; text-align: left; padding: 12px; margin: 0 0 6px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); min-height: 64px; }
+  .row.current { border-color: #56607a; background: var(--raised); }
+  .row.needs { border-color: #5e4a22; background: var(--needs-bg); } .row.bad { border-color: #5a2a2e; background: var(--bad-bg); }
+  .row b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .tag { font-size: 11px; color: var(--dim); border: 1px solid var(--line2); border-radius: 999px; padding: 0 7px; margin-left: 8px; font-weight: 400; }
+  .row .where { color: var(--faint); font-size: 12px; white-space: nowrap; }
+  .row .what { grid-column: 2 / -1; color: var(--dim); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row.needs .what { color: #ffd699; }
+
+  .card { border: 1px solid var(--line); background: var(--panel); border-radius: var(--r); padding: 14px; margin: 0 0 10px; }
+  .card h3 { margin: 0 0 2px; font-size: 16px; } .card .sub { color: var(--dim); font-size: 13px; margin: 0 0 10px; }
+  .card .head { display: flex; align-items: flex-start; gap: 8px; } .card .head > div { flex: 1; min-width: 0; }
+  .away-row { display: block; width: 100%; text-align: left; border: 0; border-left: 3px solid var(--line2); border-radius: 0 8px 8px 0; background: var(--raised); padding: 9px 12px; margin: 0 0 6px; min-height: 0; }
+  .away-row.finished { border-left-color: var(--good); } .away-row.failed { border-left-color: var(--bad); }
+  .away-row small { display: block; color: var(--dim); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pack { border-color: #2f4f7a; background: #121c2b; }
+  .pack pre.notes { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; margin: 0 0 10px; }
+  .pack details { margin: 0 0 10px; } .pack summary { color: var(--work); cursor: pointer; padding: 6px 0; }
+  pre.diff { font: 12px/1.45 var(--mono); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px; overflow: auto; max-height: 50vh; margin: 6px 0 0; white-space: pre; }
+  .diff .add { color: var(--good); } .diff .del { color: var(--bad); } .diff .hunk { color: var(--faint); }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; } .actions > button { flex: 1; }
+  .empty { text-align: center; color: var(--dim); padding: 36px 16px; }
+  .empty b { display: block; color: var(--text); font-size: 18px; margin-bottom: 6px; }
+  .foot { color: var(--faint); font-size: 12px; text-align: center; margin: 22px 0 4px; }
+  .foot button { min-height: 32px; padding: 2px 8px; font-size: 12px; }
+
+  /* The conversation. */
+  #feed { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 8px; max-width: 860px; width: 100%; margin: 0 auto; }
+  .msg { overflow-wrap: anywhere; }
+  .msg.user { align-self: flex-end; background: #25324a; border: 1px solid #34466a; border-radius: 16px 16px 4px 16px; padding: 9px 13px; max-width: 88%; white-space: pre-wrap; }
+  .msg.agent p { margin: 0 0 8px; white-space: pre-wrap; } .msg.agent p:last-child { margin-bottom: 0; }
+  .msg.agent pre { font: 13px/1.45 var(--mono); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px; overflow-x: auto; margin: 0 0 8px; white-space: pre; }
+  .msg.agent code { font: 0.9em var(--mono); background: var(--raised); border-radius: 4px; padding: 1px 5px; }
+  .msg.agent pre code { background: none; padding: 0; }
+  .msg.agent .order { color: var(--dim); font: 13px var(--mono); }
+  .msg.system { align-self: center; color: var(--faint); font-size: 12px; text-align: center; white-space: pre-wrap; }
+  details.steps, details.thought { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 13px; color: var(--dim); }
+  details.steps summary, details.thought summary { padding: 8px 12px; cursor: pointer; list-style: none; display: flex; gap: 8px; align-items: center; min-height: 40px; }
+  details summary::-webkit-details-marker { display: none; }
+  details.steps summary::before, details.thought summary::before { content: "\203A"; color: var(--faint); font-size: 16px; transition: transform .15s; }
+  details[open] > summary::before { transform: rotate(90deg); }
+  details.steps summary span.last { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; font-family: var(--mono); font-size: 12px; }
+  details.steps ol { margin: 0; padding: 0 12px 10px 34px; font: 12px/1.6 var(--mono); }
+  details.steps li.failed { color: var(--bad); } details.steps li.running { color: var(--work); }
+  details.thought div { padding: 0 12px 10px; white-space: pre-wrap; font-style: italic; }
+  #feed-empty { color: var(--dim); text-align: center; padding: 40px 16px; }
+
+  #dock { border-top: 1px solid var(--line); background: var(--bg); padding: 8px 12px calc(10px + env(safe-area-inset-bottom)); }
+  #dock > div { max-width: 860px; margin: 0 auto; }
+  .approval { border: 1px solid #5e4a22; background: var(--needs-bg); border-radius: var(--r); padding: 12px; margin: 0 0 8px; }
+  .approval .title { font-weight: 600; margin: 0 0 6px; color: #ffd699; }
+  .approval pre { font: 12px/1.45 var(--mono); color: var(--dim); margin: 0 0 10px; max-height: 132px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+  #quick { display: flex; gap: 6px; overflow-x: auto; padding: 0 0 8px; scrollbar-width: none; }
+  #quick button { min-height: 34px; padding: 4px 12px; font-size: 13px; white-space: nowrap; border-radius: 999px; color: var(--dim); }
+  #compose { display: flex; gap: 8px; align-items: flex-end; }
+  #compose textarea { flex: 1; resize: none; min-height: 46px; max-height: 40dvh; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; padding: 11px 12px; outline: none; }
+  #compose textarea:focus { border-color: #56607a; }
+  #compose button { min-width: 72px; height: 46px; }
+
+  /* Sheets: new session, changes, connect. */
+  .sheet { position: fixed; inset: 0; background: rgba(5, 6, 8, .72); display: flex; align-items: flex-end; justify-content: center; z-index: 20; }
+  .sheet > div { background: var(--panel); border: 1px solid var(--line2); border-radius: 18px 18px 0 0; width: 100%; max-width: 640px; max-height: 92dvh; display: flex; flex-direction: column; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
+  @media (min-width: 700px) { .sheet { align-items: center; } .sheet > div { border-radius: 18px; } }
+  .sheet h2 { margin: 0 0 4px; font-size: 19px; } .sheet p { color: var(--dim); margin: 0 0 12px; font-size: 14px; }
+  .sheet .list { overflow-y: auto; margin: 0 -4px 12px; padding: 0 4px; }
+  .sheet input, .sheet textarea { width: 100%; background: var(--bg); border: 1px solid var(--line2); border-radius: 10px; padding: 12px; outline: none; margin: 0 0 12px; }
+  .sheet input:focus, .sheet textarea:focus { border-color: #56607a; }
+  .choice { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+  .choice button { text-align: left; padding: 12px; } .choice button small { display: block; color: var(--dim); font-size: 12px; font-weight: 400; margin-top: 2px; }
+  .choice button.on { border-color: #6c8fd6; background: #1d2740; }
+  pre.report { font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; overflow-y: auto; margin: 0 0 12px; color: var(--dim); }
+
+  #side { display: none; }
+  @media (min-width: 900px) { #app.side-open #side { display: flex; border-left: 1px solid var(--line); } }
+
+  #connect { position: fixed; inset: 0; background: var(--bg); z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  #connect > div { width: 100%; max-width: 380px; text-align: center; }
+  #connect svg { width: 68px; height: 68px; margin-bottom: 10px; }
+  #connect h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: .04em; } #connect p { color: var(--dim); margin: 0 0 18px; }
+  #code { width: 100%; text-align: center; font: 600 26px var(--mono); letter-spacing: .14em; text-transform: uppercase; background: var(--panel); border: 1px solid var(--line2); border-radius: 12px; padding: 14px; outline: none; margin: 0 0 12px; }
+  #code:focus { border-color: #56607a; }
+  #connect button { width: 100%; } #connect .err { color: #ffb3b3; min-height: 22px; font-size: 14px; margin: 10px 0 0; }
+  #connect small { display: block; color: var(--faint); margin-top: 18px; font-size: 12px; line-height: 1.5; }
+  #toast { position: fixed; left: 50%; bottom: calc(86px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: #2a1719; border: 1px solid #6d3237; color: #ffd0d0; padding: 9px 14px; border-radius: 10px; font-size: 14px; z-index: 40; max-width: 90vw; }
+</style>
+</head>
+<body>
+<div id="app" data-view="home">
+  <section id="home" class="pane" aria-label="Agents">
+    <header class="bar">
+      <h1>Nthplace<small id="where"></small></h1>
+      <button id="new" class="go" type="button">New</button>
+    </header>
+    <div id="net" hidden><span id="net-text"></span><button id="net-retry" type="button">Try now</button></div>
+    <div class="scroll" id="home-scroll">
+      <div id="package"></div>
+      <div id="away"></div>
+      <div id="list"></div>
+      <div class="foot" id="foot"></div>
+    </div>
+  </section>
+
+  <section id="chat" class="pane" aria-label="Conversation">
+    <header class="bar">
+      <button id="back" class="quiet icon" type="button" aria-label="Back to all agents">&#8249;</button>
+      <h1 id="chat-title">&nbsp;<small></small></h1>
+      <span id="chat-state" class="pill" hidden></span>
+      <button id="more" class="quiet icon" type="button" aria-label="More for this agent">&#8943;</button>
+    </header>
+    <div class="scroll" id="feed-scroll" style="padding:0">
+      <div id="feed"></div>
+      <div id="feed-empty">Pick an agent on the left, or press New to start one.</div>
+    </div>
+    <div id="dock" hidden><div>
+      <div id="approvals"></div>
+      <div id="quick"></div>
+      <form id="compose">
+        <textarea id="prompt" rows="1" placeholder="Tell it what to do" enterkeyhint="send"></textarea>
+        <button id="send" class="go" type="submit">Send</button>
+        <button id="stop" class="no" type="button" hidden>Stop</button>
+      </form>
+    </div></div>
+  </section>
+
+  <section id="side" class="pane" aria-label="Workspace">
+    <header class="bar"><h1 id="side-title">Changes</h1><button id="side-refresh" class="quiet" type="button">Refresh</button><button id="side-close" class="quiet icon" type="button" aria-label="Close the workspace">&#215;</button></header>
+    <div class="scroll"><pre class="report" id="side-text"></pre></div>
+  </section>
+</div>
+
+<div id="sheet" class="sheet" hidden><div id="sheet-body"></div></div>
+
+<div id="connect" hidden><div>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8 53 20v24L32 56 11 44V20z M32 22l9 6v10l-9 6-9-6V28z M32 8v14 M53 20l-12 8 M53 44l-12-6 M32 56V44 M11 44l12-6 M11 20l12 8" fill="none" stroke="#e9edf5" stroke-width="2" stroke-linejoin="round"/></svg>
+  <h1>Nthplace</h1>
+  <p>Your agents, on your own PC, from anywhere.</p>
+  <form id="connect-form">
+    <input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text" placeholder="ABCD-EFGH" maxlength="12" aria-label="Pairing code">
+    <button class="go" type="submit">Connect</button>
+  </form>
+  <div class="err" id="connect-err"></div>
+  <small>The code is on your PC: open Nebula there and look under "Open on your phone". It stays in this browser and is never sent anywhere; everything between here and your PC is encrypted with it.</small>
+</div></div>
+<div id="toast" hidden></div>
+
+<script>
+"use strict";
+// Filled in by the brain when it serves this page itself. Left as it is by the relay.
+const PAGE_KEY = "__ORRERY_PAGE_KEY__";
+const DIRECT = /^[0-9a-f]{32}$/.test(PAGE_KEY);
+const $ = (id) => document.getElementById(id);
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+function toast(text) {
+  const t = $("toast");
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => (t.hidden = true), 5000);
+}
+const store = {
+  get(key) { try { return localStorage.getItem(key); } catch { return null; } },
+  set(key, value) { try { value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value); } catch { /* private mode */ } },
+};
+
+// ---------------------------------------------------------------------------
+// The link to the PC. Through the relay it is sealed exactly as the headset
+// seals it (brain/src/relaycrypto.ts): a handshake that proves both ends hold
+// the code, then AES-256-CBC with an HMAC over direction, counter, IV and body.
+// ---------------------------------------------------------------------------
+const enc = new TextEncoder(), dec = new TextDecoder();
+const bytes = (part) => (typeof part === "string" ? enc.encode(part) : part);
+function join(...parts) {
+  const list = parts.map(bytes);
+  const out = new Uint8Array(list.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of list) { out.set(p, at); at += p.length; }
+  return out;
+}
+async function hmac(key, ...parts) {
+  const k = await crypto.subtle.importKey("raw", bytes(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return new Uint8Array(await crypto.subtle.sign("HMAC", k, join(...parts)));
+}
+const same = (a, b) => { if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a[i] ^ b[i]; return d === 0; };
+const hex = (b) => [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+const normalCode = (text) => text.toUpperCase().replace(/[^A-Z0-9]/g, "");
+function counter(n) { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, BigInt(n)); return b; }
+
+async function relaySession(secret, nonceV, nonceB) {
+  const encKey = await crypto.subtle.importKey("raw", await hmac(await hmac(secret, "orrery relay enc v1"), nonceV, nonceB), "AES-CBC", false, ["encrypt", "decrypt"]);
+  const macKey = await hmac(await hmac(secret, "orrery relay mac v1"), "s", nonceV, nonceB);
+  let sent = 0, received = 0;
+  return {
+    async seal(text) {
+      const count = counter(sent++); // taken before any waiting, so frames keep their order
+      const iv = crypto.getRandomValues(new Uint8Array(16));
+      const body = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-CBC", iv }, encKey, enc.encode(text)));
+      return join(new Uint8Array([0x10]), count, iv, body, await hmac(macKey, "V", count, iv, body));
+    },
+    async open(frame) {
+      if (frame.length < 73 || frame[0] !== 0x10) return null;
+      const count = frame.subarray(1, 9), iv = frame.subarray(9, 25), body = frame.subarray(25, frame.length - 32), tag = frame.subarray(frame.length - 32);
+      if (!same(count, counter(received))) return null; // not the next frame
+      if (!same(tag, await hmac(macKey, "B", count, iv, body))) return null;
+      received++;
+      try { return dec.decode(await crypto.subtle.decrypt({ name: "AES-CBC", iv }, encKey, body)); } catch { return null; }
+    },
+  };
+}
+
+const link = {
+  ws: null, session: null, ready: false, tries: 0, timer: 0, secret: "", stopped: false,
+  onmessage: () => {}, onstate: () => {},
+  relayBase() {
+    const given = new URLSearchParams(location.search).get("relay");
+    return (given || (location.protocol === "https:" ? "wss://" : "ws://") + location.host).replace(/\/+$/, "");
+  },
+  start(secret) {
+    this.secret = secret; this.stopped = false; this.tries = 0;
+    this.connect();
+  },
+  stop() { this.stopped = true; clearTimeout(this.timer); try { this.ws && this.ws.close(); } catch { /* closed */ } },
+  retry() { clearTimeout(this.timer); if (!this.ready) this.connect(); },
+  async connect() {
+    if (this.stopped) return;
+    try { this.ws && this.ws.close(); } catch { /* closed */ }
+    this.ready = false; this.session = null;
+    this.onstate("connecting");
+    let ws;
+    try {
+      if (DIRECT) ws = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/ws?key=" + PAGE_KEY);
+      else ws = new WebSocket(this.relayBase() + "/viewer/" + hex((await hmac(this.secret, "orrery relay room v1")).subarray(0, 16)));
+    } catch { return this.lost(); }
+    this.ws = ws;
+    ws.binaryType = "arraybuffer";
+    // Frames are opened one after another, in the order they came.
+    let chain = Promise.resolve();
+    let nonceV = null, macBase = null;
+    ws.onopen = async () => {
+      if (DIRECT) { this.up(ws); return; }
+      nonceV = crypto.getRandomValues(new Uint8Array(16));
+      macBase = await hmac(this.secret, "orrery relay mac v1");
+      ws.send(join(new Uint8Array([0x01]), nonceV));
+    };
+    ws.onmessage = (event) => {
+      if (DIRECT) { this.deliver(ws, event.data); return; }
+      const frame = new Uint8Array(event.data);
+      chain = chain.then(async () => {
+        if (ws !== this.ws) return;
+        if (!this.session) {
+          // The PC proves it holds the code before it is told anything.
+          if (frame.length !== 49 || frame[0] !== 0x02) return ws.close();
+          const nonceB = frame.slice(1, 17);
+          if (!same(frame.subarray(17), await hmac(macBase, "b", nonceV, nonceB))) return ws.close();
+          ws.send(join(new Uint8Array([0x03]), await hmac(macBase, "v", nonceV, nonceB)));
+          this.session = await relaySession(this.secret, nonceV, nonceB);
+          this.up(ws);
+          return;
+        }
+        const text = await this.session.open(frame);
+        if (text === null) return ws.close(); // changed, repeated or out of order
+        this.deliver(ws, text);
+      }).catch(() => ws.close());
+    };
+    ws.onclose = () => { if (ws === this.ws) this.lost(); };
+    ws.onerror = () => {};
+  },
+  up(ws) {
+    if (ws !== this.ws) return;
+    this.ready = true; this.tries = 0; this.out = Promise.resolve();
+    this.onstate("up");
+  },
+  deliver(ws, text) {
+    if (ws !== this.ws) return;
+    let message;
+    try { message = JSON.parse(text); } catch { return; }
+    this.onmessage(message);
+  },
+  lost() {
+    const was = this.ready;
+    this.ready = false; this.session = null;
+    this.tries++;
+    this.onstate(was ? "dropped" : "down");
+    if (this.stopped) return;
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.connect(), Math.min(15000, 800 * 2 ** Math.min(this.tries, 5)));
+  },
+  send(message) {
+    if (!this.ready || !this.ws || this.ws.readyState !== 1) return false;
+    const text = JSON.stringify(message), ws = this.ws;
+    if (DIRECT) { ws.send(text); return true; }
+    const sealed = this.session.seal(text); // the counter is taken now, in order
+    this.out = this.out.then(async () => { const frame = await sealed; if (ws === this.ws && ws.readyState === 1) ws.send(frame); }).catch(() => {});
+    return true;
+  },
+};
+
+// ---------------------------------------------------------------------------
+// What the PC has told us.
+// ---------------------------------------------------------------------------
+const agents = new Map();      // name -> { name, cwd, state, detail, approvals, entries: Map, order: [] }
+let team = { lead: "", workers: [] };
+let pack = null;               // the lead's package, if any
+let current = null;            // the agent whose conversation is showing
+let projects = [];             // [{ name, path, note }]
+const pending = [];            // goals waiting for a new agent to be ready: { agent, text, lead, turns, busy, seen }
+const GUIDE = "guide";
+const STATE = { idle: "idle", working: "working", needs_approval: "needs you", error: "error", done: "done" };
+const leaf = (path) => { const t = String(path || "").replace(/\\/g, "/").replace(/\/+$/, ""); return t.slice(t.lastIndexOf("/") + 1) || t; };
+const first = (text, max) => { const flat = String(text || "").replace(/\s+/g, " ").trim(); return flat.length > max ? flat.slice(0, max - 1) + "…" : flat; };
+
+function takeSnapshot(list) {
+  const kept = new Set();
+  for (const a of list || []) {
+    kept.add(a.name);
+    const agent = { name: a.name, cwd: a.cwd, state: a.state, detail: a.detail, approvals: a.approvals || [], entries: new Map(), order: [], home: a.home };
+    for (const e of a.output || []) { agent.entries.set(e.id, { id: e.id, kind: e.kind, text: e.text || "", title: e.title || "", status: e.status || "" }); agent.order.push(e.id); }
+    agents.set(a.name, agent);
+  }
+  for (const name of [...agents.keys()]) if (!kept.has(name)) agents.delete(name);
+  if (current && !agents.has(current)) { current = null; show("home"); }
+  drawList();
+  drawChat(true);
+}
+
+function onMessage(m) {
+  switch (m.type) {
+    case "snapshot": takeSnapshot(m.agents); break;
+    case "state": {
+      const agent = agents.get(m.agent);
+      if (!agent) break;
+      const before = agent.state;
+      agent.state = m.state; agent.detail = m.detail; agent.approvals = m.approvals || [];
+      notePending(agent, before);
+      drawList();
+      if (m.agent === current) drawDock();
+      break;
+    }
+    case "output": {
+      const agent = agents.get(m.agent);
+      if (!agent) break;
+      let entry = agent.entries.get(m.entryId);
+      if (!entry) { entry = { id: m.entryId, kind: m.kind, text: "", title: "", status: "" }; agent.entries.set(entry.id, entry); agent.order.push(entry.id); }
+      if (m.text) entry.text += m.text;
+      if (m.title) entry.title = m.title;
+      if (m.status) entry.status = m.status;
+      if (m.agent === current) drawEntry(entry);
+      listSoon();
+      break;
+    }
+    case "team": team = { lead: m.lead || "", workers: m.workers || [] }; drawList(); break;
+    case "package": pack = m.package; drawPackage(); drawList(); break;
+    case "report": onReport(m); break;
+    case "error":
+      // A brain from before the catch-up report existed refuses it; that is not news.
+      if (/unknown report/.test(m.message || "")) { away.old = true; break; }
+      toast((m.agent ? m.agent + ": " : "") + m.message);
+      break;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Home: what needs you first, then everyone else.
+// ---------------------------------------------------------------------------
+function show(view) {
+  $("app").dataset.view = view;
+  if (view === "home") drawList();
+}
+
+function preview(agent) {
+  if (agent.approvals.length) return "Asks to: " + first(agent.approvals[0].title, 90) + (agent.approvals.length > 1 ? "  (+" + (agent.approvals.length - 1) + ")" : "");
+  if (agent.state === "error") return first(agent.detail || "It stopped with an error", 100);
+  let said = "", step = "", asked = "";
+  for (const id of agent.order) {
+    const e = agent.entries.get(id);
+    if (e.kind === "user") { asked = e.text; said = ""; step = ""; }
+    else if (e.kind === "agent" && e.text.trim()) said = e.text;
+    else if (e.kind === "tool" && e.title) step = e.title;
+  }
+  if (agent.state === "working") return first(step || agent.detail || asked || "Working", 100);
+  const plain = said.split("\n").filter((l) => !l.trim().startsWith("@")).join(" ").replace(/[*_`#]/g, "");
+  return first(plain || asked || "Ready", 100);
+}
+
+let listTimer = 0;
+function listSoon() { if (!listTimer) listTimer = setTimeout(() => { listTimer = 0; drawList(); }, 400); }
+
+function drawList() {
+  const groups = [["needs", "NEEDS YOU", []], ["bad", "WENT WRONG", []], ["", "WORKING", []], ["", "FINISHED", []], ["", "IDLE", []]];
+  let needs = 0;
+  for (const agent of agents.values()) {
+    const packHere = pack && pack.state === "waiting" && pack.lead === agent.name;
+    const at = agent.approvals.length || packHere ? 0 : agent.state === "error" ? 1 : agent.state === "working" ? 2 : agent.state === "done" ? 3 : 4;
+    if (at === 0) needs++;
+    groups[at][2].push(agent);
+  }
+  const list = $("list");
+  list.replaceChildren();
+  for (const [cls, title, members] of groups) {
+    if (!members.length) continue;
+    // The guide starts things and changes nothing: last in its group.
+    members.sort((a, b) => (a.name === GUIDE) - (b.name === GUIDE) || team.workers.includes(a.name) - team.workers.includes(b.name));
+    list.append(el("h2", "group " + cls, title));
+    for (const agent of members) {
+      const row = el("button", "row " + cls + (agent.name === current ? " current" : ""));
+      row.type = "button";
+      const state = agent.approvals.length ? "needs_approval" : agent.state;
+      const name = el("b", "", agent.name);
+      const role = agent.name === team.lead ? "lead" : team.workers.includes(agent.name) ? "worker" : agent.name === GUIDE ? "helper" : "";
+      if (role) name.append(el("span", "tag", role));
+      row.append(el("span", "dot s-" + state), name, el("span", "where", agent.name === GUIDE ? "" : leaf(agent.home || agent.cwd)));
+      const packHere = pack && pack.state === "waiting" && pack.lead === agent.name;
+      row.append(el("span", "what", packHere && !agent.approvals.length ? "Has a package for you to review" : preview(agent)));
+      row.addEventListener("click", () => open(agent.name));
+      list.append(row);
+    }
+  }
+  if (!agents.size && link.ready) {
+    const empty = el("div", "empty");
+    empty.append(el("b", "", "No agents yet"), "Press New, pick a project, and say what you want done.");
+    list.append(empty);
+  }
+  document.title = (needs ? "(" + needs + ") " : "") + "Nebula";
+  $("where").textContent = !link.ready ? "" : DIRECT ? "On this PC" : "Connected to your PC";
+}
+
+// The lead's package: everything that needs you, for one answer.
+function drawPackage() {
+  const box = $("package");
+  box.replaceChildren();
+  if (!pack || pack.state === "rejected") return;
+  const card = el("div", "card pack");
+  const title = pack.state === "waiting" ? "A package to review" : pack.state === "working" ? "Merging the package…" : pack.state === "done" ? "Package merged" : "The package did not go through";
+  card.append(el("h3", "", title), el("p", "sub", "From " + pack.lead + ". " + (pack.merges || []).length + " worker" + ((pack.merges || []).length === 1 ? "" : "s") + "' work to merge into your code."));
+  card.append(el("pre", "notes", pack.notes || ""));
+  for (const m of pack.merges || []) {
+    const details = el("details");
+    details.append(el("summary", "", m.worker + ": " + (m.files || []).length + " file" + ((m.files || []).length === 1 ? "" : "s") + " changed"));
+    details.append(el("div", "sub", (m.files || []).join("\n")));
+    details.lastChild.style.whiteSpace = "pre-wrap";
+    if (m.diff) {
+      const pre = el("pre", "diff");
+      for (const line of m.diff.split("\n")) pre.append(el("span", line.startsWith("+") && !line.startsWith("+++") ? "add" : line.startsWith("-") && !line.startsWith("---") ? "del" : line.startsWith("@@") || line.startsWith("diff ") ? "hunk" : "", line + "\n"));
+      details.append(pre);
+    }
+    card.append(details);
+  }
+  if ((pack.commands || []).length) { const run = el("p", "sub", "Then run in your code:\n" + pack.commands.map((c) => "   " + c).join("\n")); run.style.whiteSpace = "pre-wrap"; card.append(run); }
+  if (pack.result) { const result = el("p", "sub", pack.result); result.style.whiteSpace = "pre-wrap"; card.append(result); }
+  const actions = el("div", "actions");
+  if (pack.state === "waiting") {
+    const yes = el("button", "go", "Approve all of it"), no = el("button", "no", "Reject");
+    yes.addEventListener("click", () => send({ type: "package_answer", id: pack.id, approve: true }));
+    no.addEventListener("click", () => { if (confirm("Reject the package? Nothing is merged.")) send({ type: "package_answer", id: pack.id, approve: false }); });
+    actions.append(yes, no);
+  } else if (pack.state !== "working") {
+    const done = el("button", "quiet", "Dismiss");
+    done.addEventListener("click", () => { pack = null; drawPackage(); });
+    actions.append(done);
+  }
+  card.append(actions);
+  box.append(card);
+}
+
+// "While you were out": what finished or went wrong since this page was last
+// looked at. What needs you and what is running is already the list below.
+const away = { seconds: 0, askedAt: 0, wanted: false, old: false, shown: false };
+function askAway(seconds) {
+  if (away.old || seconds < 120) return;
+  Object.assign(away, { seconds, askedAt: Date.now(), wanted: true });
+  send({ type: "report", kind: "away", away_seconds: seconds });
+}
+function drawAway(text) {
+  if (!away.wanted) return;
+  away.wanted = false;
+  const lines = text.split("\n").map((l) => l.split("\t")).filter((p) => p.length >= 4);
+  const head = lines.find((p) => p[0] === "away") || ["", "", "", ""];
+  const rows = lines.filter((p) => p[0] === "finished" || p[0] === "failed");
+  const box = $("away");
+  box.replaceChildren();
+  if (!rows.length) return;
+  const card = el("div", "card");
+  const top = el("div", "head"), words = el("div");
+  words.append(el("h3", "", "While you were out"), el("p", "sub", "Away " + head[2] + ".  " + rows.length + " thing" + (rows.length === 1 ? "" : "s") + " to know."));
+  const close = el("button", "quiet icon", "×"); close.type = "button"; close.setAttribute("aria-label", "Dismiss");
+  close.addEventListener("click", () => box.replaceChildren());
+  top.append(words, close);
+  card.append(top);
+  for (const [kind, agent, title, detail, ago] of rows) {
+    const row = el("button", "away-row " + kind); row.type = "button";
+    const line = el("span"); line.append(el("b", "", agent + "  "), title);
+    row.append(line, el("small", "", (ago ? (ago === "just now" ? "Just now.  " : ago + " ago.  ") : "") + detail));
+    row.addEventListener("click", () => { if (agents.has(agent)) open(agent); else toast(agent + " is no longer here."); });
+    card.append(row);
+  }
+  box.append(card);
+}
+// "Last looked at" is remembered in this browser, so it works across closing the tab.
+function looked() { store.set("nebula.seen", String(Date.now())); }
+function sinceLooked() { const t = Number(store.get("nebula.seen")); return t > 0 ? (Date.now() - t) / 1000 : 0; }
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { looked(); return; }
+  const gone = sinceLooked();
+  if (!link.ready) link.retry(); else askAway(gone);
+  looked();
+});
+window.addEventListener("pagehide", looked);
+
+// ---------------------------------------------------------------------------
+// One agent's conversation: what you said, what it said, and its steps folded
+// away so the words can be read.
+// ---------------------------------------------------------------------------
+const nodes = new Map(); // entry id -> its element
+
+function open(name) {
+  current = name;
+  show("chat");
+  drawChat(true);
+  drawList();
+  if (sideOpen) askChanges();
+}
+
+function drawChat(fresh) {
+  const agent = current ? agents.get(current) : null;
+  $("dock").hidden = !agent;
+  $("feed-empty").hidden = !!agent;
+  $("more").hidden = !agent;
+  if (!agent) { $("feed").replaceChildren(); $("chat-title").firstChild.textContent = " "; $("chat-state").hidden = true; nodes.clear(); return; }
+  if (fresh) {
+    $("feed").replaceChildren();
+    nodes.clear();
+    for (const id of agent.order) drawEntry(agent.entries.get(id), true);
+    const scroll = $("feed-scroll");
+    scroll.scrollTop = scroll.scrollHeight;
+  }
+  drawDock();
+}
+
+// A little of the usual formatting, built as elements: fenced code, `code`, **bold**.
+function rich(node, text) {
+  node.replaceChildren();
+  const parts = text.split(/```/);
+  parts.forEach((part, i) => {
+    if (i % 2) {
+      const pre = el("pre"), code = el("code", "", part.replace(/^[\w+-]*\n/, "").replace(/\n$/, ""));
+      pre.append(code); node.append(pre);
+      return;
+    }
+    for (const block of part.split(/\n{2,}/)) {
+      if (!block.trim()) continue;
+      const p = el("p");
+      block.trim().split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).forEach((piece) => {
+        if (/^`[^`\n]+`$/.test(piece)) p.append(el("code", "", piece.slice(1, -1)));
+        else if (/^\*\*[^*\n]+\*\*$/.test(piece)) p.append(el("b", "", piece.slice(2, -2)));
+        else if (piece) {
+          // A lead's orders to the brain ("@task worker: ...") are shown, but quietly.
+          piece.split(/(^@\w+ .*$)/m).forEach((bit) => { if (/^@\w+ /.test(bit)) p.append(el("span", "order", bit)); else if (bit) p.append(bit); });
+        }
+      });
+      node.append(p);
+    }
+  });
+}
+
+function stepLine(entry) {
+  return (entry.title || "Working").replace(/\s+/g, " ");
+}
+
+function drawEntry(entry, quiet) {
+  const feed = $("feed"), scroll = $("feed-scroll");
+  const atBottom = quiet || scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight < 80;
+  let node = nodes.get(entry.id);
+  if (entry.kind === "tool") {
+    // Steps in a row fold into one line that shows the latest.
+    if (!node) {
+      let group = feed.lastElementChild;
+      if (!group || !group.classList.contains("steps")) {
+        group = el("details", "steps");
+        const summary = el("summary");
+        summary.append(el("span", "count"), el("span", "last"));
+        group.append(summary, el("ol"));
+        feed.append(group);
+      }
+      node = el("li");
+      group.querySelector("ol").append(node);
+      nodes.set(entry.id, node);
+    }
+    node.textContent = stepLine(entry);
+    node.className = entry.status === "failed" ? "failed" : entry.status === "completed" ? "" : "running";
+    const group = node.closest("details"), count = group.querySelectorAll("li").length;
+    group.querySelector(".count").textContent = count + (count === 1 ? " step" : " steps");
+    group.querySelector(".last").textContent = group.querySelector("li:last-child").textContent;
+  } else if (entry.kind === "thought") {
+    if (!node) {
+      node = el("details", "thought");
+      node.append(el("summary", "", "Thinking"), el("div"));
+      feed.append(node); nodes.set(entry.id, node);
+    }
+    node.querySelector("div").textContent = entry.text;
+  } else {
+    if (!node) { node = el("div", "msg " + entry.kind); feed.append(node); nodes.set(entry.id, node); }
+    if (entry.kind === "agent") rich(node, entry.text); else node.textContent = entry.text;
+  }
+  if (atBottom && !quiet) scroll.scrollTop = scroll.scrollHeight;
+}
+
+const QUICK = ["Keep going", "Run the tests", "Explain what you did", "Commit it"];
+function drawDock() {
+  const agent = current ? agents.get(current) : null;
+  if (!agent) return;
+  const state = agent.approvals.length ? "needs_approval" : agent.state;
+  const title = $("chat-title");
+  title.firstChild.textContent = agent.name;
+  title.querySelector("small").textContent = agent.name === GUIDE ? "Helps you pick a project and start agents" : leaf(agent.home || agent.cwd) + (agent.state === "working" && agent.detail ? "  ·  " + agent.detail : "");
+  const pill = $("chat-state");
+  pill.hidden = false; pill.className = "pill s-" + state; pill.textContent = STATE[state] || state;
+
+  const box = $("approvals");
+  box.replaceChildren(...agent.approvals.map((a) => {
+    const card = el("div", "approval");
+    card.append(el("div", "title", a.title));
+    const detail = describe(a);
+    if (detail) card.append(el("pre", "", detail));
+    const actions = el("div", "actions");
+    const order = ["allow_once", "reject_once", "allow_always", "reject_always"];
+    for (const o of [...(a.options || [])].sort((x, y) => order.indexOf(x.kind) - order.indexOf(y.kind))) {
+      const b = el("button", o.kind === "allow_once" ? "go" : o.kind.startsWith("reject") ? "no" : "", o.kind === "allow_once" ? "Allow" : o.kind === "reject_once" ? "Deny" : o.name);
+      b.type = "button";
+      b.addEventListener("click", () => { if (send({ type: "approval", agent: agent.name, approvalId: a.id, optionId: o.optionId })) for (const other of actions.children) other.disabled = true; });
+      actions.append(b);
+    }
+    card.append(actions);
+    return card;
+  }));
+
+  const busy = agent.state === "working" || agent.state === "needs_approval";
+  $("send").hidden = busy; $("stop").hidden = !busy;
+  $("prompt").placeholder = busy ? "Working…" : "Tell " + agent.name + " what to do";
+  const quick = $("quick");
+  quick.replaceChildren();
+  if (agent.state === "done" && agent.name !== GUIDE) for (const text of QUICK) {
+    const b = el("button", "", text); b.type = "button";
+    b.addEventListener("click", () => send({ type: "prompt", agent: agent.name, text }));
+    quick.append(b);
+  }
+  quick.hidden = !quick.children.length;
+  const scroll = $("feed-scroll");
+  if (agent.approvals.length) scroll.scrollTop = scroll.scrollHeight;
+}
+
+// What a request would do, in words rather than raw JSON where that is easy.
+function describe(approval) {
+  if (!approval.input) return "";
+  let input;
+  try { input = JSON.parse(approval.input); } catch { return approval.input; }
+  if (input && typeof input.command === "string") return input.command + (input.description ? "\n\n" + input.description : "");
+  if (input && typeof input.file_path === "string") {
+    const body = typeof input.content === "string" ? input.content : typeof input.new_string === "string" ? "- " + String(input.old_string || "").split("\n").join("\n- ") + "\n+ " + input.new_string.split("\n").join("\n+ ") : "";
+    return input.file_path + (body ? "\n\n" + body : "");
+  }
+  if (input && typeof input.url === "string") return input.url;
+  return approval.input;
+}
+
+function send(message) {
+  if (link.send(message)) return true;
+  toast("Not connected to your PC right now.");
+  return false;
+}
+
+$("compose").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const box = $("prompt"), text = box.value.trim();
+  if (!text || !current) return;
+  if (send({ type: "prompt", agent: current, text })) { box.value = ""; grow(); }
+});
+function grow() { const box = $("prompt"); box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight + 2, window.innerHeight * 0.4) + "px"; }
+$("prompt").addEventListener("input", grow);
+$("prompt").addEventListener("keydown", (event) => {
+  // Enter sends from a keyboard; on a phone Enter is a new line and Send sends.
+  if (event.key === "Enter" && !event.shiftKey && !event.isComposing && matchMedia("(pointer: fine)").matches) { event.preventDefault(); $("compose").requestSubmit(); }
+});
+$("stop").addEventListener("click", () => current && send({ type: "cancel", agent: current }));
+$("back").addEventListener("click", () => { show("home"); });
+
+// ---------------------------------------------------------------------------
+// Sheets: more for one agent, changes, a new agent.
+// ---------------------------------------------------------------------------
+function sheet(build) {
+  const body = $("sheet-body");
+  body.replaceChildren();
+  build(body);
+  $("sheet").hidden = false;
+}
+function closeSheet() { $("sheet").hidden = true; $("sheet-body").replaceChildren(); }
+$("sheet").addEventListener("click", (event) => { if (event.target === $("sheet")) closeSheet(); });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !$("sheet").hidden) closeSheet(); });
+
+$("more").addEventListener("click", () => {
+  const agent = agents.get(current);
+  if (!agent) return;
+  sheet((body) => {
+    body.append(el("h2", "", agent.name), el("p", "", agent.name === GUIDE ? "The guide changes nothing itself." : agent.cwd));
+    const add = (text, cls, run) => { const b = el("button", cls, text); b.type = "button"; b.style.marginBottom = "8px"; b.addEventListener("click", run); body.append(b); };
+    if (agent.name !== GUIDE) add("See what it changed", "", () => { closeSheet(); openChanges(); });
+    if (agent.name !== GUIDE && agent.name !== team.lead && !team.workers.includes(agent.name)) add("Make it the lead of a team", "", () => { send({ type: "set_lead", agent: agent.name }); closeSheet(); });
+    add("Remove this agent", "no", () => { if (confirm("Remove " + agent.name + "? Its conversation ends.")) { send({ type: "remove_agent", agent: agent.name }); closeSheet(); show("home"); } });
+    add("Close", "quiet", closeSheet);
+  });
+});
+
+// Changes: what is uncommitted in the agent's folder. A side pane on a wide
+// screen (it stays closed until asked for), a sheet on a phone.
+let sideOpen = false;
+const wide = () => matchMedia("(min-width: 900px)").matches;
+function askChanges() { if (current) { $("side-text").textContent = "Asking your PC…"; send({ type: "report", kind: "changes", agent: current }); } }
+function openChanges() {
+  if (wide()) { sideOpen = true; $("app").classList.add("side-open"); $("side-title").textContent = "Changes"; askChanges(); return; }
+  sheet((body) => {
+    body.append(el("h2", "", "Changes"), el("p", "", "What " + current + " has changed in its folder."));
+    const pre = el("pre", "report", "Asking your PC…"); pre.id = "sheet-report";
+    const close = el("button", "", "Close"); close.type = "button"; close.addEventListener("click", closeSheet);
+    body.append(pre, close);
+  });
+  send({ type: "report", kind: "changes", agent: current });
+}
+$("side-close").addEventListener("click", () => { sideOpen = false; $("app").classList.remove("side-open"); });
+$("side-refresh").addEventListener("click", askChanges);
+
+function onReport(m) {
+  if (m.kind === "away") return drawAway(m.text || "");
+  if (m.kind === "folders") {
+    projects = (m.text || "").split("\n").map((l) => l.split("\t")).filter((p) => p.length >= 2 && p[1]).map((p) => ({ name: p[0], path: p[1], note: p[2] || "" }));
+    if (drawProjects) drawProjects();
+    return;
+  }
+  if (m.kind === "changes") {
+    $("side-text").textContent = m.text || "";
+    const inSheet = $("sheet-report");
+    if (inSheet) inSheet.textContent = m.text || "";
+  }
+}
+
+// A new agent: pick the project, say what should be done, one agent or a team.
+let drawProjects = null;
+$("new").addEventListener("click", () => {
+  if (!link.ready) return toast("Not connected to your PC right now.");
+  send({ type: "report", kind: "folders" });
+  sheet((body) => {
+    body.append(el("h2", "", "Start coding"), el("p", "", "Which project? These are the ones on your PC, newest first."));
+    const filter = el("input"); filter.placeholder = "Filter"; filter.setAttribute("aria-label", "Filter projects");
+    const list = el("div", "list");
+    const cancel = el("button", "quiet", "Cancel"); cancel.type = "button"; cancel.addEventListener("click", closeSheet);
+    body.append(filter, list, cancel);
+    drawProjects = () => {
+      const want = filter.value.trim().toLowerCase();
+      list.replaceChildren();
+      const found = projects.filter((p) => !want || p.name.toLowerCase().includes(want) || p.path.toLowerCase().includes(want));
+      for (const project of found) {
+        const row = el("button", "row"); row.type = "button";
+        row.append(el("span", "dot s-idle"), el("b", "", project.name), el("span", "where", project.note));
+        row.append(el("span", "what", project.path));
+        row.addEventListener("click", () => goal(project));
+        list.append(row);
+      }
+      if (!found.length) list.append(el("div", "empty", projects.length ? "Nothing matches." : "Looking for the projects on your PC…"));
+    };
+    filter.addEventListener("input", drawProjects);
+    drawProjects();
+  });
+});
+
+function goal(project) {
+  drawProjects = null;
+  sheet((body) => {
+    let asTeam = false;
+    body.append(el("h2", "", project.name), el("p", "", "What should be done? Leave it empty to just start and talk afterwards."));
+    const box = el("textarea"); box.rows = 4; box.placeholder = "For example: add a dark mode switch to the settings page";
+    const choice = el("div", "choice");
+    const solo = el("button", "on"), many = el("button");
+    solo.type = many.type = "button";
+    solo.append("One agent", el("small", "", "Works in your code. Asks before every change."));
+    many.append("A team", el("small", "", "Works in copies, asks nothing. You approve the result."));
+    const pick = (value) => { asTeam = value; solo.classList.toggle("on", !value); many.classList.toggle("on", value); };
+    solo.addEventListener("click", () => pick(false)); many.addEventListener("click", () => pick(true));
+    choice.append(solo, many);
+    const actions = el("div", "actions");
+    const back = el("button", "quiet", "Back"), start = el("button", "go", "Start");
+    back.type = start.type = "button";
+    back.addEventListener("click", () => $("new").click());
+    start.addEventListener("click", () => {
+      const name = nameFor(project.name, asTeam);
+      if (!send({ type: "add_agent", name, cwd: project.path, own_copy: false, role: asTeam ? "lead" : undefined })) return;
+      const text = box.value.trim();
+      if (text) pending.push({ agent: name, text: asTeam ? "Goal: " + text : text, lead: asTeam, turns: 0, busy: false, seen: 0, since: Date.now() });
+      wantOpen = name;
+      closeSheet();
+    });
+    actions.append(back, start);
+    body.append(box, choice, actions);
+    if (wide()) box.focus();
+  });
+}
+
+function nameFor(project, lead) {
+  let stem = project.toLowerCase().replace(/[ .]/g, "-").replace(/[^a-z0-9_-]/g, "").slice(0, 20).replace(/^-+|-+$/g, "") || "agent";
+  if (lead) stem += "-lead";
+  const taken = (n) => agents.has(n) || pending.some((p) => p.agent === n);
+  if (!taken(stem)) return stem;
+  for (let i = 2; i < 100; i++) if (!taken(stem + "-" + i)) return stem + "-" + i;
+  return stem + "-" + Math.floor(Math.random() * 900 + 100);
+}
+
+// A new agent is busy once while it starts; a lead is then busy again reading
+// its brief. The goal is sent after that, so it is not lost or refused.
+let wantOpen = null;
+function notePending(agent, before) {
+  const wait = pending.find((p) => p.agent === agent.name);
+  if (!wait) return;
+  const busyNow = agent.state === "working" || agent.state === "needs_approval";
+  if (busyNow) { wait.busy = true; return; }
+  if (wait.busy && (before === "working" || before === "needs_approval")) { wait.busy = false; wait.turns++; }
+}
+setInterval(() => {
+  if (wantOpen && agents.has(wantOpen)) { const name = wantOpen; wantOpen = null; open(name); }
+  for (let i = pending.length - 1; i >= 0; i--) {
+    const wait = pending[i], agent = agents.get(wait.agent);
+    if (Date.now() - wait.since > 240000) { pending.splice(i, 1); toast(wait.agent + " did not start. Try again."); continue; }
+    if (!agent) continue;
+    if (!wait.seen) wait.seen = Date.now();
+    if (agent.state !== "idle" && agent.state !== "done") { wait.ready = 0; continue; }
+    const seen = Date.now() - wait.seen;
+    if (wait.turns < (wait.lead ? 2 : 1) && seen < (wait.lead ? 45000 : 6000)) continue;
+    if (!wait.ready) { wait.ready = Date.now() + 1500; continue; }
+    if (Date.now() < wait.ready) continue;
+    if (send({ type: "prompt", agent: wait.agent, text: wait.text })) pending.splice(i, 1);
+  }
+}, 500);
+
+// ---------------------------------------------------------------------------
+// Connecting.
+// ---------------------------------------------------------------------------
+link.onmessage = onMessage;
+link.onstate = (state) => {
+  const net = $("net");
+  if (state === "up") {
+    net.hidden = true;
+    $("connect").hidden = true;
+    // Told once per visit what happened since this browser last looked.
+    if (!away.shown) { away.shown = true; askAway(sinceLooked()); looked(); }
+    drawList();
+    return;
+  }
+  // The first tries fail quietly on the connect screen; after that, say so.
+  if (!$("connect").hidden) {
+    if (state === "down") { $("connect-err").textContent = "Could not reach your PC. Check the code, and that Nebula is running there."; link.stop(); store.set("nebula.code", null); }
+    return;
+  }
+  net.hidden = false;
+  $("net-text").textContent = state === "connecting" ? "Connecting to your PC…" : DIRECT ? "Lost the connection to Nebula on this PC. Trying again…" : "Cannot reach your PC. Is Nebula running there? Trying again…";
+  $("where").textContent = "";
+};
+$("net-retry").addEventListener("click", () => link.retry());
+
+function begin(code) {
+  $("connect-err").textContent = "";
+  link.start(code);
+}
+$("connect-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const code = normalCode($("code").value);
+  if (code.length < 8) { $("connect-err").textContent = "The code is 8 letters and digits."; return; }
+  store.set("nebula.code", code);
+  $("connect-err").textContent = "Connecting…";
+  begin(code);
+});
+
+// The foot of the home screen: where this is connected, and how to leave.
+function drawFoot() {
+  const foot = $("foot");
+  foot.replaceChildren();
+  if (DIRECT) {
+    // On the PC itself: how to open this on a phone.
+    fetch("/pairing").then((r) => r.json()).then((p) => {
+      if (!p.relay || !p.code) { foot.textContent = "To use this from your phone, give Nebula a relay (docs/relay.md)."; return; }
+      const site = p.relay.replace(/^ws/, "http");
+      foot.append("Open on your phone:  ", el("b", "", site.replace(/^https?:\/\//, "")), "   code  ", el("b", "", p.code));
+    }).catch(() => {});
+    return;
+  }
+  foot.append("Encrypted end to end with your pairing code.  ");
+  const forget = el("button", "quiet", "Forget this device"); forget.type = "button";
+  forget.addEventListener("click", () => { if (confirm("Forget the pairing code in this browser?")) { store.set("nebula.code", null); link.stop(); location.reload(); } });
+  foot.append(forget);
+}
+
+(function start() {
+  drawFoot();
+  if (DIRECT) return begin("");
+  if (!window.crypto || !crypto.subtle) { $("connect").hidden = false; $("connect-err").textContent = "This page needs a secure (https) address to encrypt the link."; return; }
+  // A link from the PC can carry the code after the #, which is never sent to any server.
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const given = hash.get("k");
+  if (given) { store.set("nebula.code", normalCode(given)); hash.delete("k"); history.replaceState(null, "", location.pathname + location.search + (hash.toString() ? "#" + hash : "")); }
+  const code = store.get("nebula.code");
+  if (code) { begin(code); $("net").hidden = false; $("net-text").textContent = "Connecting to your PC…"; }
+  else { $("connect").hidden = false; $("code").focus(); }
+})();
+</script>
+</body>
+</html>

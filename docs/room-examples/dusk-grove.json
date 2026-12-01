@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "id": "dusk-grove",
+  "name": "Dusk Grove",
+  "description": "A clearing among dark trees as the last light goes.",
+  "background": [0.02, 0.03, 0.055],
+  "keepClear": 4,
+  "sky": {
+    "gradient": [
+      { "at": -5, "color": [0.10, 0.07, 0.08] },
+      { "at": 3, "color": [0.34, 0.17, 0.12] },
+      { "at": 16, "color": [0.14, 0.11, 0.18] },
+      { "at": 50, "color": [0.03, 0.045, 0.09] },
+      { "at": 90, "color": [0.012, 0.02, 0.045] }
+    ],
+    "stars": { "count": 900, "levelMin": 0.1, "levelMax": 0.4 },
+    "bright": { "count": 3, "apartDeg": 50, "scaleMin": 0.4, "scaleMax": 0.7 }
+  },
+  "ground": {
+    "type": "disc", "radius": 40, "color": [0.025, 0.045, 0.03],
+    "edgeColor": [0.04, 0.045, 0.065], "patchiness": 0.6
+  },
+  "haze": { "color": [0.09, 0.07, 0.11], "start": 9, "end": 36, "amount": 0.85 },
+  "geometry": [
+    {
+      "name": "near-trees", "shape": "tree", "size": [2, 5, 2],
+      "color": [0.015, 0.035, 0.028], "color2": [0.03, 0.055, 0.035],
+      "layout": { "type": "scatter", "number": 50, "innerRadius": 8, "radius": 16 },
+      "jitter": { "yawDeg": 180, "tiltDeg": 3, "scaleMin": 0.7, "scaleMax": 1.3 }
+    },
+    {
+      "name": "far-trees", "shape": "tree", "size": [2.5, 6, 2.5],
+      "color": [0.012, 0.025, 0.03], "shading": "flat",
+      "layout": { "type": "scatter", "number": 150, "innerRadius": 16, "radius": 34 },
+      "jitter": { "yawDeg": 180, "scaleMin": 0.7, "scaleMax": 1.4 }
+    },
+    {
+      "name": "grass", "shape": "blade", "size": [0.05, 0.25, 0.01],
+      "color": [0.04, 0.09, 0.045], "color2": [0.07, 0.11, 0.05],
+      "layout": { "type": "scatter", "number": 1800, "innerRadius": 4, "radius": 12 },
+      "jitter": { "yawDeg": 180, "tiltDeg": 20, "scaleMin": 0.5, "scaleMax": 1.5 }
+    }
+  ],
+  "particles": [
+    {
+      "kind": "firefly", "count": 120, "size": 0.035,
+      "region": { "shape": "ring", "center": [0, 1, 0], "radius": 8, "thickness": 4 },
+      "lifeMin": 5, "lifeMax": 12
+    },
+    {
+      "kind": "dust", "count": 220, "size": 0.012, "color": [0.35, 0.3, 0.4],
+      "region": { "shape": "box", "center": [0, 2, 0], "size": [18, 4, 18] }
+    }
+  ],
+  "lights": {
+    "ambient": [0.12, 0.13, 0.2],
+    "sun": { "color": [1, 0.55, 0.4], "intensity": 0.6, "bearingDeg": -50, "elevationDeg": 8 }
+  },
+  "sound": [ { "bed": "crickets", "volume": 0.22 }, { "bed": "wind", "volume": 0.1 } ]
+}
