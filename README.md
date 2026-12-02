@@ -59,7 +59,9 @@ and [coding in VR in 2026](https://nthplace.com/guides/coding-in-vr/).
   and Nthplace collects nothing. The agent talks to its model provider exactly
   as Claude Code does in a terminal. The headset app is built with Unity, which
   may send Unity anonymous hardware statistics when the app starts.
-- Claude Code only for now. Codex and Gemini CLI are planned, not built.
+- Claude Code is the main agent. Gemini (through Google's Antigravity CLI) and
+  Kiro agents run beside it, started from the dashboard; only a Claude Code
+  agent can lead a team for now. Codex is planned, not built.
 - Quest 3 and Windows only. Other headsets and systems have not been tried.
 - To remove it: delete the folder, uninstall the app from the headset, and
   delete the settings folder (`~/.nthplace`).

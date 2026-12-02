@@ -106,7 +106,7 @@ Last updated: ${UPDATED}
 ## Facts
 
 - What it is: an app for Meta Quest 3, with a companion program for Windows, for running AI coding agents in VR.
-- Agents supported: Claude Code. Codex and Gemini CLI are planned and not built yet.
+- Agents supported: Claude Code, Gemini (through Google's Antigravity CLI) and Kiro. Only a Claude Code agent can lead a team for now. Codex is planned and not built yet.
 - What you need: a Meta Quest 3, a Windows PC on the same Wi-Fi, your own Claude subscription, and a Bluetooth keyboard.
 - Where agents run: on your own PC, under your own account. Nthplace has no servers that receive your code and sells no tokens.
 - Approvals: agents work in their own copies of your code. Merging, installing, deleting and pushing always wait for the user.
