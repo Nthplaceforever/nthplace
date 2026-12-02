@@ -6,7 +6,7 @@ it and say where it broke: open an issue with what you saw.
 Changes are welcome too. Before a large one, open an issue first so the work
 is not wasted.
 
-- The PC program is in `brain/` (Node 22.6 or newer, TypeScript run directly).
+- The PC program is in `brain/` (Node 22.18 or newer, TypeScript run directly).
   `npm test` and `npm run check` in that folder should pass.
 - The headset app is in `body/` (Unity 6000.6). It can only be built on a PC
   with Unity and Android build support.

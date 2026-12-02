@@ -27,16 +27,16 @@
       <li><strong>A Meta Quest 3.</strong> Nthplace has only been tested on the Quest 3.</li>
       <li><strong>A Windows PC</strong> on the same Wi-Fi network as the headset.</li>
       <li><strong>Claude Code, signed in</strong> on that PC, which needs a Claude subscription.</li>
-      <li><strong>Node.js 22.6 or newer</strong> on the PC.</li>
+      <li><strong>Node.js 22.18 or newer</strong> on the PC.</li>
       <li><strong>A Bluetooth keyboard</strong> paired to the headset. Typing on the floating keyboard in VR is slow enough that you will want a real one.</li>
     </ul>
 
     <h2>Step 1: set up the PC</h2>
     <ol>
-      <li>Install Node.js from nodejs.org if you do not have it. In a terminal, <code>node --version</code> should print 22.6 or higher.</li>
-      <li>Make sure Claude Code works: run <code>claude</code> in a terminal and sign in if it asks.</li>
+      <li>Install Node.js from nodejs.org if you do not have it. In a terminal, <code>node --version</code> should print 22.18 or higher.</li>
+      <li>Make sure Claude Code is signed in. If you have never used it, run <code>npm install -g @anthropic-ai/claude-code</code> in a terminal, then <code>claude</code>, and sign in with your Claude account.</li>
       <li>Download Nthplace from <a href="https://github.com/Nthplaceforever/nthplace">its GitHub page</a> (Code, then Download ZIP) and unzip it anywhere.</li>
-      <li>Double-click <code>Nthplace.cmd</code>. The first time, it installs what it needs, which takes a minute. Then a page opens in your browser showing your agents. Leave the window open: closing it stops Nthplace.</li>
+      <li>Double-click <code>Nthplace.cmd</code>. The first time, it checks that Node and the Claude sign-in are in place and says plainly what to fix if not, then installs what it needs, which takes a minute. Then a page opens in your browser showing your agents. Leave the window open: closing it stops Nthplace.</li>
     </ol>
     <p>That browser page is a full version of Nthplace on its own. You can start agents, read what they say and approve their work there, with no headset at all. It is worth trying once before you put the headset on, so you know the PC side works.</p>
 

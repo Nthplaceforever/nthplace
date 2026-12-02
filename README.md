@@ -32,7 +32,7 @@ and the rooms are recorded in the headset as they are.
 
 ## What you need
 
-- A Windows PC with [Node](https://nodejs.org) 22.6 or newer
+- A Windows PC with [Node](https://nodejs.org) 22.18 or newer
 - Claude Code, signed in with your own subscription
 - For VR: a Meta Quest 3 with developer mode on, on the same Wi-Fi as the PC,
   and a Bluetooth keyboard

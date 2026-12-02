@@ -22,7 +22,17 @@ const WORKED_AFTER_MS = Number(process.env.NTHPLACE_WORKED_AFTER_MS) || 60_000;
 const FAILED_WITHIN_MS = 20_000;
 
 const brain = dirname(fileURLToPath(import.meta.url));
-const home = process.env.NTHPLACE_HOME || join(homedir(), ".nthplace");
+// The settings folder, found the same way as in src/store.ts (keep the two the
+// same): a PC set up before the rename keeps ~/.orrery. Making ~/.nthplace here
+// on such a PC would make the brain switch to it, empty, at its next start.
+function settingsFolder() {
+  const set = process.env.NTHPLACE_HOME || process.env.ORRERY_HOME;
+  if (set) return set;
+  const now = join(homedir(), ".nthplace");
+  const before = join(homedir(), ".orrery");
+  return !existsSync(now) && existsSync(before) ? before : now;
+}
+const home = settingsFolder();
 const good = join(home, "brain-good");
 const args = process.argv.slice(2);
 

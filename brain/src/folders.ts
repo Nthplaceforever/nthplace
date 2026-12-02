@@ -91,7 +91,7 @@ export function findFolders(inUse: string[] = [], also: string[] = []): Folder[]
   for (const path of inUse) if (existsSync(path)) add(path);
 
   return [...found.values()]
-    .filter((f) => !f.path.toLowerCase().includes(`${join(".nthplace", "work")}`.toLowerCase())) // workers' copies are not projects
+    .filter((f) => ![".nthplace", ".orrery"].some((name) => f.path.toLowerCase().includes(join(name, "work").toLowerCase()))) // workers' copies are not projects (the settings folder has either name)
     .sort((a, b) => Number(b.inUse) - Number(a.inUse) || b.modified - a.modified)
     .slice(0, MAX_RESULTS);
 }

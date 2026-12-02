@@ -93,5 +93,5 @@ echo
 systemctl is-active nthplace-relay && echo "relay: running"
 echo "Check from anywhere:  curl https://$NAME/health   (should print: nthplace relay)"
 echo "The web app is at:    https://$NAME/"
-echo "Then on the PC, put this in ~/.nthplace/relay.json and restart Nthplace:"
+echo "Then on the PC, put this in relay.json in the settings folder (~/.nthplace, or ~/.orrery on a PC set up before the rename) and restart Nthplace:"
 echo "  {\"url\": \"wss://$NAME\"}"
