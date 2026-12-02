@@ -1,7 +1,6 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
-import { createRequire } from "node:module";
-import { dirname, join, resolve } from "node:path";
+import { resolve } from "node:path";
 import { Readable, Writable } from "node:stream";
 import {
   client,
@@ -29,24 +28,14 @@ import type {
 import { loadSession, saveSession } from "./sessions.ts";
 import { allowedByRule } from "./rules.ts";
 import { workspaceOf, type Workspace } from "./workspace.ts";
+import { adapterCommand, isAgentKind, KIND_NAMES, looksSignedOut, MANUAL_MODE, RESUMES, SHOWN_OPTIONS, SIGN_IN, UNTRIED, USES_TIERS } from "./kinds.ts";
 
-const require = createRequire(import.meta.url);
 const MAX_ENTRIES = 500;
 const MAX_INPUT_PREVIEW = 2000;
 
-// How to start the ACP process for each kind of agent. One entry per kind.
-function adapterCommand(kind: AgentKind): { command: string; args: string[] } {
-  switch (kind) {
-    case "claude": {
-      const pkg = require.resolve("@agentclientprotocol/claude-agent-acp/package.json");
-      return { command: process.execPath, args: [join(dirname(pkg), "dist", "index.js")] };
-    }
-  }
-}
-
-// The mode in which each kind of agent asks before every change. Nthplace never
-// lets an agent run in any other mode: every approval must reach the UI.
-const MANUAL_MODE: Record<AgentKind, string> = { claude: "default" };
+// How each agent program starts, the mode in which it asks before every change
+// (Nthplace never lets an agent run in any other), and what else differs
+// between programs, are in kinds.ts.
 
 // Settings can hold "allow" rules that let matching actions run with no request
 // at all. "Ask" rules outrank "allow" rules, so there is one for every tool that
@@ -74,11 +63,11 @@ const AGENT_TOOLS = ["Bash", "Read", "Edit", "Write", "Glob", "Grep", "TodoWrite
 // all of it. This is the backstop; a fresh start (fresh.ts) is the better tool.
 const COMPACT_ABOVE = 150_000;
 
-// The session options a viewer may see and change, in the order they are put
-// back after a restart (the model first: it decides which efforts exist).
-// Anything not listed stays out of reach. In particular the agent's "mode"
-// option must never be listed: it would let a viewer switch off always-ask.
-const SHOWN_OPTIONS: Record<AgentKind, string[]> = { claude: ["model", "effort", "fast"] };
+// The session options a viewer may see and change are SHOWN_OPTIONS in
+// kinds.ts, in the order they are put back after a restart (the model first:
+// it decides which efforts exist). Anything not listed stays out of reach. In
+// particular the agent's "mode" option must never be listed: it would let a
+// viewer switch off always-ask.
 
 function shownOptions(kind: AgentKind, list: SessionConfigOption[]): AgentOption[] {
   const shown: AgentOption[] = [];
@@ -103,6 +92,13 @@ function shownOptions(kind: AgentKind, list: SessionConfigOption[]): AgentOption
 
 function sessionMeta(kind: AgentKind): Record<string, unknown> {
   switch (kind) {
+    // Gemini CLI starts with the user's own setup; its mode is kept at "default".
+    case "gemini":
+      return {};
+    // Nothing for Kiro, on purpose: its `_meta.kiro.policyPreset` would let
+    // actions run unasked. Never send one.
+    case "kiro":
+      return {};
     case "claude":
       if (Agent.fullSetup) {
         // The user's whole setup (CLAUDE.md, plugins, skills, MCP servers), with the ask
@@ -145,12 +141,16 @@ export type AgentSpec = { name: string; kind: AgentKind; cwd: string; options?: 
 
 // Checks a requested agent and returns its spec, or throws with a message fit
 // to show the user. Used for the command line and for agents added later.
-export function checkAgentSpec(name: string, folder: string, taken: Iterable<string>): AgentSpec {
+export function checkAgentSpec(name: string, folder: string, taken: Iterable<string>, kind: AgentKind = "claude"): AgentSpec {
   if (!/^[A-Za-z0-9_-]{1,32}$/.test(name)) throw new Error(`agent name "${name}" must be 1-32 letters, digits, - or _`);
   for (const other of taken) if (other === name) throw new Error(`there is already an agent named "${name}"`);
+  if (!isAgentKind(kind)) throw new Error(`unknown agent program "${kind}"`);
+  if (UNTRIED.has(kind) && !Agent.tryNewKinds) {
+    throw new Error(`${KIND_NAMES[kind]} agents are not switched on yet: they have not passed Nthplace's safety check. Start the brain with --try-agents to use them anyway.`);
+  }
   const cwd = resolve(folder);
   if (!existsSync(cwd) || !statSync(cwd).isDirectory()) throw new Error(`folder not found: ${cwd}`);
-  return { name, kind: "claude", cwd };
+  return { name, kind, cwd };
 }
 
 export class Agent {
@@ -165,6 +165,8 @@ export class Agent {
   static rulesEnabled = true;
   // True when the brain was started with --full-agents: agents get the user's whole Claude Code setup.
   static fullSetup = false;
+  // True when the brain was started with --try-agents: programs in UNTRIED (kinds.ts) may start.
+  static tryNewKinds = false;
   // For an agent that only talks (the guide): every request to use a tool is
   // refused at once, so it never sits waiting on the user. Refusing is always safe.
   refuseTools = false;
@@ -221,8 +223,8 @@ export class Agent {
       for (const entry of this.#output) {
         if (entry.kind === "tool" && (entry.status === "pending" || entry.status === "in_progress")) entry.status = "failed";
       }
-      // A session belongs to its folder.
-      if (saved.sessionId && saved.cwd === this.cwd) this.#resumeId = saved.sessionId;
+      // A session belongs to its folder, and only some programs can pick one up (kinds.ts).
+      if (saved.sessionId && saved.cwd === this.cwd && RESUMES[this.kind]) this.#resumeId = saved.sessionId;
     }
   }
 
@@ -314,13 +316,17 @@ export class Agent {
       this.#resumeId = this.#session.sessionId;
       // The Claude adapter starts in "auto" mode (it decides approvals itself)
       // unless told otherwise. Refuse to run unless the agent is asking us.
+      // A program with no such mode (Kiro) asks because no auto-allow preset
+      // was sent (kinds.ts).
       const modes = this.#session.modes;
       const manual = MANUAL_MODE[this.kind];
-      if (!modes?.availableModes.some((m) => m.id === manual)) {
-        throw new Error(`agent does not offer the "${manual}" (always ask) mode`);
+      if (manual !== null) {
+        if (!modes?.availableModes.some((m) => m.id === manual)) {
+          throw new Error(`agent does not offer the "${manual}" (always ask) mode`);
+        }
+        // A picked-up session is always told again, whatever it reports.
+        if (resumed || modes.currentModeId !== manual) await this.#setManualMode();
       }
-      // A picked-up session is always told again, whatever it reports.
-      if (resumed || modes.currentModeId !== manual) await this.#setManualMode();
       if (note) this.#addEntry("system", { text: note });
       this.#save();
       // This SDK version keeps the session's options in a private field.
@@ -334,7 +340,8 @@ export class Agent {
       this.#alive = true;
       this.#setState("idle");
     } catch (e) {
-      this.#fail(`could not start agent: ${errText(e)}`);
+      const why = errText(e);
+      this.#fail(`could not start agent: ${why}${looksSignedOut(why) ? ` ${KIND_NAMES[this.kind]} needs signing in on this PC. ${SIGN_IN[this.kind]}` : ""}`);
     }
   }
 
@@ -453,9 +460,11 @@ export class Agent {
   // --- internals ---
 
   async #setManualMode(): Promise<void> {
+    const modeId = MANUAL_MODE[this.kind];
+    if (modeId === null) return;
     await this.#conn!.agent.request(methods.agent.session.setMode, {
       sessionId: this.#session!.sessionId,
-      modeId: MANUAL_MODE[this.kind],
+      modeId,
     });
   }
 
@@ -525,6 +534,9 @@ export class Agent {
     // Tier 1: an agent in its own copy of the repository may change files in
     // that copy and run a few read-only commands with nobody asked. Everything
     // else still goes to the user. See rules.ts for exactly what is allowed.
+    // Tiers 1 and 2 read the request's input in Claude Code's shape, so other
+    // programs' requests all go to the user (kinds.ts).
+    if (!USES_TIERS[this.kind]) return this.#askUser(params, signal);
     if (this.workspace && Agent.rulesEnabled) {
       const reason = allowedByRule(this.workspace.folder, params.toolCall.kind ?? null, params.toolCall.rawInput);
       const allow = reason ? params.options.find((o) => o.kind === "allow_once") : undefined;
@@ -662,7 +674,7 @@ export class Agent {
         // If anything moves the agent out of always-ask mode, put it back. If
         // that fails, stop the agent rather than let it approve its own work.
         const manual = MANUAL_MODE[this.kind];
-        if (update.currentModeId === manual) break;
+        if (manual === null || update.currentModeId === manual) break;
         this.#addEntry("system", {
           text: `Agent switched to "${update.currentModeId}" mode. Nthplace switched it back to always-ask.`,
         });

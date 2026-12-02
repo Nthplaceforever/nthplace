@@ -5,7 +5,10 @@ export const PROTOCOL = 1;
 
 export type AgentState = "idle" | "working" | "needs_approval" | "error" | "done";
 
-export type AgentKind = "claude";
+// Which agent program runs the agent: Claude Code, Gemini CLI, or Kiro CLI
+// (Amazon's, which can run Amazon's Ergo model). See agent.ts for how each starts.
+export type AgentKind = "claude" | "gemini" | "kiro";
+export const AGENT_KINDS: readonly AgentKind[] = ["claude", "gemini", "kiro"];
 
 export type ApprovalOption = {
   optionId: string;
@@ -173,7 +176,8 @@ export type ViewerMessage =
   // out, the brain asks only an agent that replied within the time its conversation is kept.
   | { type: "fresh_start"; agent: string; how?: "ask" | "record" }
   // own_copy: give the agent its own copy of the repository, on its own branch.
-  | { type: "add_agent"; name: string; cwd: string; own_copy?: boolean; role?: "lead" }
+  // kind: which agent program; "claude" when left out.
+  | { type: "add_agent"; name: string; cwd: string; own_copy?: boolean; role?: "lead"; kind?: AgentKind }
   | { type: "remove_agent"; agent: string }
   // Make this agent a lead, beside any others (again to end its team).
   | { type: "set_lead"; agent: string }

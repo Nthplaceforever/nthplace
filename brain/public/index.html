@@ -167,6 +167,11 @@
   <form id="add">
     <input id="add-name" placeholder="agent name" size="12" required pattern="[A-Za-z0-9_-]{1,32}" title="letters, digits, - or _">
     <input id="add-cwd" placeholder="folder, e.g. C:\code\project" size="36" required>
+    <select id="add-kind" title="Which agent program runs it. Gemini (through Google's Antigravity CLI) and Kiro (which can run Amazon's Ergo model) must be installed and signed in on this PC; for now they ask you about everything, and only Claude Code can be a lead.">
+      <option value="claude">Claude Code</option>
+      <option value="gemini">Gemini</option>
+      <option value="kiro">Kiro</option>
+    </select>
     <label title="A lead does not change files itself. It hands small tasks to its own workers, clears their harmless requests, and brings you one package to review. You can have several leads."><input id="add-lead" type="checkbox"> lead</label>
     <label title="The agent works in its own copy of the repository, on its own branch, so agents cannot overwrite each other."><input id="add-copy" type="checkbox"> own copy</label>
     <button type="submit">Add agent</button>
@@ -223,7 +228,11 @@ function makeCard(agent) {
   freshBtn.addEventListener("click", () => {
     if (confirm("Give " + agent.name + " a fresh start?\n\nIt carries on in a new conversation that starts from a handoff note, and will not remember anything that is not in the note. Its files and commits are untouched.\n\nIf it replied within the last hour it writes the note itself. If it has been idle longer, the note is made from the record of what was last asked and said, because asking it would cost more than the fresh start saves.")) send({ type: "fresh_start", agent: agent.name });
   });
-  head.append(el("span", "name", agent.name), badge, el("span", "cwd", agent.cwd), freshBtn, removeBtn);
+  head.append(el("span", "name", agent.name), badge);
+  // Which program runs it, shown for any but Claude Code (the usual one).
+  const PROGRAMS = { gemini: "Gemini", kiro: "Kiro" };
+  if (PROGRAMS[agent.kind]) head.append(el("span", "role program", PROGRAMS[agent.kind]));
+  head.append(el("span", "cwd", agent.cwd), freshBtn, removeBtn);
   const detail = el("div", "detail");
   const cacheLine = el("div", "cache");
   const output = el("div", "output");
@@ -863,7 +872,7 @@ function showTeams() {
   for (const [name, card] of cards) {
     const here = place.get(name);
     card.root.style.order = here ? here.order : order++;
-    let label = card.root.querySelector(".role");
+    let label = card.root.querySelector(".role:not(.program)");
     if (!here) { if (label) label.remove(); continue; }
     if (!label) { label = el("span", "role"); card.root.querySelector(".head").insertBefore(label, card.root.querySelector(".cwd")); }
     label.textContent = here.role;
@@ -1016,7 +1025,7 @@ document.getElementById("restart").addEventListener("click", () => {
 document.getElementById("add").addEventListener("submit", (e) => {
   e.preventDefault();
   const name = document.getElementById("add-name"), cwd = document.getElementById("add-cwd");
-  send({ type: "add_agent", name: name.value.trim(), cwd: cwd.value.trim(), own_copy: document.getElementById("add-copy").checked && !document.getElementById("add-lead").checked, role: document.getElementById("add-lead").checked ? "lead" : undefined });
+  send({ type: "add_agent", name: name.value.trim(), cwd: cwd.value.trim(), kind: document.getElementById("add-kind").value, own_copy: document.getElementById("add-copy").checked && !document.getElementById("add-lead").checked, role: document.getElementById("add-lead").checked ? "lead" : undefined });
   name.value = "";
 });
 document.getElementById("settings-toggle").addEventListener("click", (e) => {

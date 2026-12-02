@@ -344,6 +344,17 @@ gets a new `snapshot`; on failure the sender gets an `error`.
 { "type": "add_agent", "name": "frontend", "cwd": "C:\\code\\web" }
 ```
 
+`kind` (optional) picks the agent program: `claude` (Claude Code, the default),
+`gemini` (Gemini CLI) or `kiro` (Kiro, which can run Amazon's Ergo model). The
+same value comes back as `kind` in the agent's `snapshot` entry. The program
+must be installed and signed in on the PC. Until a program has passed the live
+safety check (`brain/src/kinds.ts`), the brain refuses it unless started with
+`--try-agents`. A lead must be `claude` for now.
+
+```json
+{ "type": "add_agent", "name": "ergo1", "cwd": "C:\\code\\web", "kind": "kiro" }
+```
+
 ### `remove_agent`
 
 Ends an agent's session and removes it. Every viewer gets a new `snapshot`.

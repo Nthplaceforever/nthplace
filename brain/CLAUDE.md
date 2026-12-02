@@ -18,6 +18,49 @@ SDK 2.x API (older guides show `ClientSideConnection`, which is gone): build a
 client with `client().onRequest(...)`, `connect(ndJsonStream(...))`, then
 `conn.agent.request("initialize", ...)` and `conn.agent.buildSession(cwd).start()`.
 
+## Other agent programs (`brain/src/kinds.ts`, 2026-12-01)
+
+- An agent's `kind` is the program that runs it: `claude` (Claude Code),
+  `gemini` (Google's agent: Antigravity CLI `agy acp` when installed, else
+  Gemini CLI `gemini --acp`; since 2026-06-18 Gemini CLI refuses "Log in with
+  Google" for Google AI Pro and free accounts, so agy is the one a Pro plan
+  uses) or `kiro` (Kiro CLI, `kiro-cli acp
+  --agent-engine=v3`, which can run Amazon's open Ergo model). Everything that
+  differs between them is in `kinds.ts`; the user's reason was a side-by-side
+  comparison of the three, to post.
+- Gemini CLI and agy both have an always-ask mode (`default`; agy's other ACP
+  modes are accept-edits and plan) and are kept in it like Claude Code. Kiro has none: it asks for everything but reads inside the project
+  and a few read-only commands, as long as no `_meta.kiro.policyPreset` is
+  sent. Never send one, and never pass Kiro's `--trust-*` flags.
+- Programs listed in `UNTRIED` only start under `--try-agents`. Take one out
+  only after `node test/kindlive.mjs <kind>` passes on it (it runs a second
+  brain on port 4491 and refuses every request). 2026-12-01: Claude Code and
+  Kiro 3.8.1 passed; Antigravity 1.5.21 failed in "default" mode alone (it
+  wrote a file without asking, though its docs say that mode asks; an
+  `ask: ["write_file(*)"]` rule did not help) and passed with
+  `"toolPermission": "strict"` in its settings. `adapterCommand` refuses to
+  start agy without that setting (`agyIsStrict`). Strict also asks before
+  reads, so Gemini agents ask more often than the others.
+- Kiro 3.8's ACP modes are its bundled agents (`vibe` = Default, `spec`,
+  `plan`, `autonomous`, ...); the brain holds it in `vibe`. Its session also
+  reports an `autopilot` option (on by default); it passed the check with it
+  on, and it is never shown to viewers. Kiro reports no `model` option over
+  ACP yet, so Ergo has to be chosen in Kiro's own settings for now.
+- Antigravity's ACP modes are default, accept-edits, auto, plan; options
+  model and thought_level. Its permissions live in
+  `~/.gemini/antigravity-cli/settings.json` (`toolPermission`, and
+  `permissions.allow/ask/deny` with rules like `write_file(*)`); none are set
+  per project. On the developer's PC the file was set to strict on 2026-12-01
+  with the user's go-ahead; on a new PC the user must add it (the start error says how).
+- For now only Claude Code agents use tiers 1 and 2 (the rules, gatekeeper and
+  lead read requests in Claude Code's shape), only Claude Code can be a lead,
+  and only Claude Code picks its conversation up after a restart (the others
+  offer `session/load`, which replays everything as new output).
+- The token meter and usage counts read Claude Code's files only; the other
+  programs' use is not counted yet.
+- `node test/acpprobe.mjs <program> [args]` prints what a program says about
+  itself over ACP (sign-in methods, modes, options) without sending a prompt.
+
 ## Running the brain
 
 ```

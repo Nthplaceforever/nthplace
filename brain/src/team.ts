@@ -367,6 +367,12 @@ export function isLead(name: string): boolean {
 
 // Makes an agent a lead, beside any others, and gives it its brief.
 export function setLead(name: string, brief = false): void {
+  // A lead's brief and its judging of requests were only tried with Claude Code (kinds.ts).
+  const kind = hooks.agents.get(name)?.kind;
+  if (kind && kind !== "claude") {
+    hooks.send({ type: "error", message: `${name} cannot be a lead: for now a lead must be a Claude Code agent.` });
+    return;
+  }
   const was = addLead(teams, name);
   if (was) {
     release(name);

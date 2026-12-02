@@ -113,6 +113,8 @@ that folder, not here. Add to this file only what every agent must know.
 
 ## Current scope
 
-Claude only for now. Codex and Gemini come later. The body shows one 4D shape and
+Claude Code, plus Gemini (through Google's Antigravity CLI) and Kiro (Amazon's,
+for its Ergo model) as agents of their own; all three passed the live safety
+check on 2026-12-01 (`brain/src/kinds.ts`). Codex comes later. The body shows one 4D shape and
 terminal per agent from the brain, with gaze + pinch selection, keyboard prompts,
 approvals and sound cues. Desk (passthrough) mode is built but not yet confirmed in the headset.

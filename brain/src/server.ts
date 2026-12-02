@@ -6,7 +6,8 @@ import { hostname, networkInterfaces } from "node:os";
 import { fileURLToPath } from "node:url";
 import { WebSocketServer, type WebSocket } from "ws";
 import { Agent, checkAgentSpec } from "./agent.ts";
-import { PROTOCOL, type BrainMessage } from "./protocol.ts";
+import { PROTOCOL, type AgentKind, type BrainMessage } from "./protocol.ts";
+import { isAgentKind } from "./kinds.ts";
 import { boardReport, changesReport } from "./report.ts";
 import { reviewCards } from "./review.ts";
 import { awayReport } from "./away.ts";
@@ -175,8 +176,8 @@ export function setRelayForViewers(url: string | null): void {
   relayForViewers = url;
 }
 
-export function createAgent(agents: Map<string, Agent>, options: Pick<ServerOptions, "onAgentsChanged">, name: string, folder: string, ownCopy: boolean, chosen?: Record<string, string>): Agent {
-  const spec = checkAgentSpec(name, folder, agents.keys());
+export function createAgent(agents: Map<string, Agent>, options: Pick<ServerOptions, "onAgentsChanged">, name: string, folder: string, ownCopy: boolean, chosen?: Record<string, string>, kind: AgentKind = "claude"): Agent {
+  const spec = checkAgentSpec(name, folder, agents.keys(), kind);
   // The model and effort to start with, when the caller has a preference.
   if (chosen) spec.options = chosen;
   // A worker gets its own copy of the repository, on its own branch, so it
@@ -569,7 +570,12 @@ function handle(ws: WebSocket, raw: string, agents: Map<string, Agent>, options:
       if (typeof msg.name !== "string" || typeof msg.cwd !== "string" || !msg.cwd.trim()) {
         return fail("add_agent needs a name and a folder");
       }
-      const agent = createAgent(agents, options, msg.name, msg.cwd.trim(), msg.own_copy === true);
+      const kind = msg.kind === undefined ? "claude" : msg.kind;
+      if (!isAgentKind(kind)) return fail(`unknown agent program "${String(kind)}"`);
+      // A lead's brief and its judging of workers' requests were only tried
+      // with Claude Code, so for now a lead is Claude Code.
+      if (msg.role === "lead" && kind !== "claude") return fail("for now a lead must be a Claude Code agent");
+      const agent = createAgent(agents, options, msg.name, msg.cwd.trim(), msg.own_copy === true, undefined, kind);
       // A lead works in the main code (it changes nothing itself) and is told how to run a team.
       if (msg.role === "lead") setLead(agent.name, true);
       return;

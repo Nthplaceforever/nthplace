@@ -15,6 +15,7 @@ import { startCache } from "./cache.ts";
 import { stopGate } from "./gate.ts";
 import { initReview, stopReview } from "./review.ts";
 import type { BrainMessage } from "./protocol.ts";
+import { isAgentKind } from "./kinds.ts";
 import { TRYING, loadConfig, saveConfig } from "./store.ts";
 
 const USAGE = `Usage: npm start -- [--port 4477] [--lan] [name=folder ...]
@@ -32,6 +33,9 @@ With no agents given, the agents from last time are started again.
         give agents your whole Claude Code setup (your skills, plugins and
         connectors). Without it an agent is a blank tool for code: the
         project's own files and nine tools, and a much smaller start.
+--try-agents
+        allow Gemini CLI and Kiro agents before they have passed Nthplace's
+        safety check (see src/kinds.ts).
 --lan   also accept a paired headset over your local network (Wi-Fi).
         Without it, only programs on this PC can connect.`;
 
@@ -51,6 +55,10 @@ function parseArgs(argv: string[]): { port: number; lan: boolean; specs: AgentSp
     if (arg === "--no-meter") continue; // take no readings of the plan's meter
     if (arg === "--full-agents") {
       Agent.fullSetup = true; // agents get the user's own skills, plugins and connectors, as before
+      continue;
+    }
+    if (arg === "--try-agents") {
+      Agent.tryNewKinds = true; // agent programs that have not passed the safety check may start (kinds.ts)
       continue;
     }
     if (arg === "--ask-everything") {
@@ -95,7 +103,7 @@ const config = loadConfig();
 if (specs.length === 0) {
   for (const saved of config.agents) {
     try {
-      const spec = checkAgentSpec(saved.name, saved.cwd, specs.map((s) => s.name));
+      const spec = checkAgentSpec(saved.name, saved.cwd, specs.map((s) => s.name), isAgentKind(saved.kind) ? saved.kind : "claude");
       // The model and other options chosen for this agent last time.
       const chosen = saved.options && typeof saved.options === "object" ? Object.entries(saved.options) : [];
       spec.options = Object.fromEntries(chosen.filter(([, v]) => typeof v === "string"));
@@ -109,7 +117,7 @@ if (specs.length === 0) {
 const agents = new Map(specs.map((spec) => [spec.name, new Agent(spec, broadcast)]));
 
 function saveAgents(): void {
-  config.agents = [...agents.values()].map((a) => ({ name: a.name, cwd: a.cwd, options: a.chosenOptions }));
+  config.agents = [...agents.values()].map((a) => ({ name: a.name, cwd: a.cwd, kind: a.kind, options: a.chosenOptions }));
   saveConfig(config);
 }
 saveAgents();

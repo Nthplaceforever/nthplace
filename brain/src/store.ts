@@ -27,8 +27,9 @@ const FILE = join(DIR, "config.json");
 
 export type Config = {
   token: string;
-  // `options`: the model and other choices made for that agent.
-  agents: { name: string; cwd: string; options?: Record<string, string> }[];
+  // `options`: the model and other choices made for that agent. `kind`: its
+  // agent program ("claude" when missing, as in files from before there was a choice).
+  agents: { name: string; cwd: string; kind?: string; options?: Record<string, string> }[];
   settings: SettingValues;
 };
 

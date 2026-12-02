@@ -21,6 +21,6 @@
   "scripts": {
     "start": "node src/index.ts",
     "check": "tsc --noEmit",
-    "test": "node test/rules.test.mjs && node test/away.test.mjs && node test/rooms.test.mjs && node test/roomstudio.test.mjs && node test/team.test.mjs && node test/newproject.test.mjs && node test/usage.test.mjs && node test/fresh.test.mjs && node test/meter.test.mjs && node test/gate.test.mjs && node test/models.test.mjs && node test/review.test.mjs"
+    "test": "node test/rules.test.mjs && node test/away.test.mjs && node test/rooms.test.mjs && node test/roomstudio.test.mjs && node test/team.test.mjs && node test/newproject.test.mjs && node test/usage.test.mjs && node test/fresh.test.mjs && node test/meter.test.mjs && node test/gate.test.mjs && node test/models.test.mjs && node test/review.test.mjs && node test/kinds.test.mjs"
   }
 }
