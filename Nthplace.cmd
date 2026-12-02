@@ -7,6 +7,13 @@ rem for example:  Nthplace.cmd backend=C:\code\api frontend=C:\code\web
 title Nthplace
 cd /d "%~dp0brain"
 
+rem The download from nthplace.com carries its own Node in the node folder.
+set "NPM_EXTRA="
+if exist "%~dp0node\node.exe" (
+  set "PATH=%~dp0node;%PATH%"
+  set "NPM_EXTRA=--omit=dev"
+)
+
 where node >nul 2>nul
 if errorlevel 1 (
   echo ------------------------------------------------------------
@@ -20,8 +27,8 @@ if errorlevel 1 (
 node preflight.mjs || goto :needs
 
 if not exist node_modules (
-  echo Installing the brain's dependencies ^(first run only, about a minute^)...
-  call npm install --no-audit --no-fund || goto :install_failed
+  echo Downloading what Nthplace needs ^(first run only, about a minute, 400 MB^)...
+  call npm install --no-audit --no-fund %NPM_EXTRA% || goto :install_failed
 )
 echo Starting Nthplace. The dashboard opens in your browser.
 echo Keep this window open: closing it stops Nthplace.

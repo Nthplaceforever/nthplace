@@ -7,7 +7,7 @@ work in. Free and open source.
 
 [![A room an agent built from one sentence, recorded in the headset](https://nthplace.com/library/video/readme.gif)](https://nthplace.com/#clip)
 
-[Try it in your browser](https://nthplace.com/try/) · [Watch the 40-second clip](https://nthplace.com/#clip) · [Website](https://nthplace.com) · [Download the headset app](https://github.com/Nthplaceforever/nthplace/releases/latest/download/Nthplace-quest3.apk)
+[Try it in your browser](https://nthplace.com/try/) · [Watch the 40-second clip](https://nthplace.com/#clip) · [Website](https://nthplace.com) · [Download for Windows](https://github.com/Nthplaceforever/nthplace/releases/latest/download/Nthplace-windows.zip) · [Download the headset app](https://github.com/Nthplaceforever/nthplace/releases/latest/download/Nthplace-quest3.apk)
 
 No headset? The PC program has a web dashboard with the same agents,
 approvals, teams and review queue, so you can use Nthplace with a browser
@@ -33,16 +33,20 @@ and the rooms are recorded in the headset as they are.
 
 ## What you need
 
-- A Windows PC with [Node](https://nodejs.org) 22.18 or newer
+- A Windows PC (nothing to install first: the download carries its own Node)
 - Claude Code, signed in with your own subscription
 - For VR: a Meta Quest 3 with developer mode on, on the same Wi-Fi as the PC,
   and a Bluetooth keyboard
 
 ## Install
 
-1. Download this repository (Code, then Download ZIP) and unpack it.
-2. Double-click `Nthplace.cmd`. It starts the PC program and opens the
-   dashboard in your browser. You can stop here and use it without a headset.
+1. Download [`Nthplace-windows.zip`](https://github.com/Nthplaceforever/nthplace/releases/latest/download/Nthplace-windows.zip)
+   and unpack it.
+2. Double-click `Nthplace.cmd` in the unpacked folder. The first start
+   downloads what it needs (about a minute), then starts the PC program and
+   opens the dashboard in your browser. If Windows shows "Windows protected
+   your PC", choose More info, then Run anyway: the file is not signed yet.
+   You can stop here and use it without a headset.
 3. Download [`Nthplace-quest3.apk`](https://github.com/Nthplaceforever/nthplace/releases/latest/download/Nthplace-quest3.apk)
    and install it on the Quest 3 with SideQuest or `adb install -r Nthplace-quest3.apk`.
 4. Pair the keyboard to the headset and open Nthplace in it. It finds the PC
@@ -79,7 +83,7 @@ Early, and built by one person. Problems and ideas are welcome in
 - `body/`: the headset app (Unity 6, OpenXR)
 - `docs/`: the messages between the two
 
-Run the PC program by hand:
+Run the PC program by hand (from the source, with [Node](https://nodejs.org) 22.18 or newer):
 
 ```
 cd brain
