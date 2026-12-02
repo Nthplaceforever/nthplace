@@ -1,0 +1,602 @@
+{
+  "format": 1,
+  "id": "nthplace",
+  "name": "Nthplace: one prompt, start to merge",
+  "summary": "Nthplace itself. Words typed in the headset, on the dashboard or on a phone reach the brain on the PC, which passes them to agent programs over ACP. What an agent wants to do is checked in three tiers, its work is kept in its own copy on disk, and one answer from you merges it. Points marked + open a closer map.",
+  "sources": [],
+  "nodes": [
+    {
+      "id": "kbd",
+      "label": "Headset keyboard",
+      "kind": "source",
+      "owner": "You",
+      "at": [
+        -0.8,
+        0.95,
+        0.5
+      ],
+      "note": "You select an agent and type; Enter sends {type: prompt, agent, text}. AgentSelector builds the message and BrainClient.Send writes it to the open WebSocket (sealed first when the link runs through the relay).",
+      "files": [
+        "body/Assets/Scripts/AgentSelector.cs",
+        "body/Assets/Scripts/BrainClient.cs"
+      ]
+    },
+    {
+      "id": "dash",
+      "label": "Dashboard on the PC",
+      "kind": "source",
+      "owner": "You",
+      "at": [
+        -0.3,
+        0.95,
+        0.5
+      ],
+      "note": "The web page the brain serves at 127.0.0.1:4477, to this PC only. It sends the same messages as the headset: prompt, approval, package_answer, add_agent, set_lead and the rest.",
+      "files": [
+        "brain/public/index.html"
+      ]
+    },
+    {
+      "id": "phone",
+      "label": "Typed on the phone",
+      "kind": "source",
+      "owner": "You",
+      "at": [
+        0.55,
+        0.95,
+        0.5
+      ],
+      "note": "The web app in a phone's browser. The pairing code is typed into it once and stays in that browser. Every message it sends is sealed with keys made from the code before it leaves the phone.",
+      "files": [
+        "relay/public/index.html"
+      ]
+    },
+    {
+      "id": "settings",
+      "label": "config.json, team.json",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        -0.85,
+        0.77,
+        0.15
+      ],
+      "note": "In the settings folder. config.json (loadConfig, saveConfig) holds the 8-character secret, the list of agents with their chosen options, and the shared settings. team.json (save in team.ts) holds which lead has which workers, and the workers' default model.",
+      "files": [
+        "brain/src/store.ts",
+        "brain/src/team.ts",
+        "brain/src/index.ts"
+      ]
+    },
+    {
+      "id": "socket",
+      "label": "Brain socket: who is let in",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        -0.3,
+        0.77,
+        0.8
+      ],
+      "note": "startServer. A connection from this PC must pass the Host and Origin checks and carry the dashboard's page key or the secret. One from the network needs --lan and the secret, and gets 403 without. handle() then reads each JSON message and routes it by type.",
+      "files": [
+        "brain/src/server.ts",
+        "docs/protocol.md"
+      ]
+    },
+    {
+      "id": "relay",
+      "label": "Relay path",
+      "kind": "step",
+      "owner": "Relay",
+      "at": [
+        0.55,
+        0.77,
+        0.6
+      ],
+      "note": "The brain dials out to the relay and waits; a phone or an away headset joins the same room. Once both ends prove they hold the secret, relay.ts opens a local connection to the brain with that secret, so the viewer is treated like any other.",
+      "files": [
+        "relay/server.mjs",
+        "brain/src/relay.ts",
+        "brain/src/relaycrypto.ts",
+        "docs/relay.md"
+      ],
+      "inside": "nthplace-relay"
+    },
+    {
+      "id": "sessions",
+      "label": "sessions/<name>.json",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        -0.85,
+        0.59,
+        0.15
+      ],
+      "note": "saveSession writes each agent's session id, folder and the last 500 terminal entries, a second after output settles. On start loadSession brings the terminal back and the agent is asked to resume that session. Removing an agent deletes its file.",
+      "files": [
+        "brain/src/sessions.ts",
+        "brain/src/agent.ts"
+      ]
+    },
+    {
+      "id": "agent",
+      "label": "Agent session",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        -0.45,
+        0.59,
+        0.9
+      ],
+      "note": "The Agent class. prompt() refuses a busy agent, adds a user entry, sets the state to working and calls session.prompt. It starts the program as a child process, speaks ACP over its stdin and stdout, and holds it in always-ask mode.",
+      "files": [
+        "brain/src/agent.ts",
+        "brain/src/kinds.ts"
+      ]
+    },
+    {
+      "id": "team",
+      "label": "Team: lead and workers",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        0.2,
+        0.59,
+        0.7
+      ],
+      "note": "When a lead's turn ends the brain reads the lines it wrote: @task starts or feeds a worker, @package bundles the workers' branches for you. Workers' turns end in a commit and a report to the lead. answerPackage carries out your one answer.",
+      "files": [
+        "brain/src/team.ts",
+        "brain/src/teams.ts"
+      ],
+      "inside": "nthplace-team"
+    },
+    {
+      "id": "rooms",
+      "label": "Rooms: draft and kept",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        0.85,
+        0.59,
+        0.2
+      ],
+      "note": "make_room starts the room-maker agent, which writes room.json in its own copy. The brain checks every save and sends good ones to a watching headset. keep_room copies the last good draft to rooms/<id>.json in the settings folder.",
+      "files": [
+        "brain/src/rooms.ts",
+        "brain/src/roomstudio.ts",
+        "brain/rooms"
+      ],
+      "inside": "nthplace-rooms"
+    },
+    {
+      "id": "program",
+      "label": "Agent program over ACP",
+      "kind": "step",
+      "owner": "Agent program",
+      "at": [
+        -0.5,
+        0.41,
+        0.9
+      ],
+      "note": "Claude Code, Gemini or Kiro, run through its ACP adapter (adapterCommand). It streams session updates back: agent_message_chunk, agent_thought_chunk, tool_call, tool_call_update. The only request it can make of the brain is a permission request.",
+      "files": [
+        "brain/src/agent.ts",
+        "brain/src/kinds.ts"
+      ]
+    },
+    {
+      "id": "approvals",
+      "label": "Approvals: three tiers",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        0.2,
+        0.41,
+        0.8
+      ],
+      "note": "#onPermission. Tier 1: fixed rules allow changes and read-only commands inside the agent's own copy. Tier 2: the gatekeeper, then the worker's lead. Tier 3: everything else waits for you as a pending approval, answered with an approval message.",
+      "files": [
+        "brain/src/agent.ts",
+        "brain/src/rules.ts",
+        "brain/src/gate.ts",
+        "brain/src/team.ts"
+      ],
+      "inside": "nthplace-approvals"
+    },
+    {
+      "id": "out",
+      "label": "Messages to viewers",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        -0.3,
+        0.23,
+        0.7
+      ],
+      "note": "Each ACP update becomes an output message, each change of state a state message with the pending approvals. broadcast() sends them to every connected viewer and to the taps, which is how team.ts reads a lead's reply. A new viewer first gets a snapshot.",
+      "files": [
+        "brain/src/server.ts",
+        "brain/src/agent.ts",
+        "brain/src/protocol.ts"
+      ]
+    },
+    {
+      "id": "work",
+      "label": "work/<name> copies",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        0.6,
+        0.23,
+        0.2
+      ],
+      "note": "makeWorkspace gives an agent a git worktree in work/<name> in the settings folder, on branch agent/<name>. Its edits stay there. onWorkerTurnEnd commits them. The work reaches the main code only when the branch is merged.",
+      "files": [
+        "brain/src/workspace.ts",
+        "brain/src/team.ts"
+      ]
+    },
+    {
+      "id": "vdash",
+      "label": "Dashboard cards",
+      "kind": "outcome",
+      "owner": "Brain",
+      "at": [
+        -0.75,
+        0.05,
+        0.6
+      ],
+      "note": "One card per agent with its state, terminal and options, agents grouped under their lead, the review queue above them, and each waiting package with its own answer.",
+      "files": [
+        "brain/public/index.html",
+        "brain/src/review.ts"
+      ]
+    },
+    {
+      "id": "vphone",
+      "label": "Phone view",
+      "kind": "outcome",
+      "owner": "Relay",
+      "at": [
+        -0.35,
+        0.05,
+        0.6
+      ],
+      "note": "The same messages, sealed by relay.ts, passed on by the relay and opened in the phone's browser: what needs you first, one agent's conversation, requests to allow or deny, the lead's package.",
+      "files": [
+        "relay/public/index.html",
+        "relay/server.mjs"
+      ]
+    },
+    {
+      "id": "vhs",
+      "label": "Headset: shapes, terminals",
+      "kind": "outcome",
+      "owner": "Headset",
+      "at": [
+        0.1,
+        0.05,
+        0.9
+      ],
+      "note": "BrainClient.Update takes up to 300 messages a frame off its inbox and hands them on by type: team, package, review and room messages as raw JSON, the rest as BrainMessage. Each agent is drawn as a shape with its terminal.",
+      "files": [
+        "body/Assets/Scripts/BrainClient.cs",
+        "body/Assets/Scripts/AgentView.cs",
+        "body/Assets/Scripts/AgentField.cs",
+        "body/Assets/Scripts/Rooms/RoomLink.cs"
+      ]
+    },
+    {
+      "id": "merged",
+      "label": "Main code, merged",
+      "kind": "outcome",
+      "owner": "Disk",
+      "at": [
+        0.7,
+        0.05,
+        0.9
+      ],
+      "note": "answerPackage, on your approval: each branch in the package is merged into the main code with git merge --no-ff, then the package's @run commands are run there. Nothing else in the protocol can merge or run in the main code.",
+      "files": [
+        "brain/src/team.ts"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "kbd",
+      "to": "socket",
+      "label": "prompt",
+      "kind": "data"
+    },
+    {
+      "from": "dash",
+      "to": "socket",
+      "label": "prompt, answers",
+      "kind": "data"
+    },
+    {
+      "from": "phone",
+      "to": "relay",
+      "label": "sealed frames",
+      "kind": "data"
+    },
+    {
+      "from": "relay",
+      "to": "socket",
+      "label": "as a local viewer",
+      "kind": "data"
+    },
+    {
+      "from": "settings",
+      "to": "socket",
+      "label": "the secret",
+      "kind": "data"
+    },
+    {
+      "from": "socket",
+      "to": "agent",
+      "label": "prompt",
+      "kind": "data"
+    },
+    {
+      "from": "agent",
+      "to": "sessions",
+      "label": "session id, terminal",
+      "kind": "data"
+    },
+    {
+      "from": "agent",
+      "to": "program",
+      "label": "session/prompt",
+      "kind": "data"
+    },
+    {
+      "from": "program",
+      "to": "out",
+      "label": "session updates",
+      "kind": "data"
+    },
+    {
+      "from": "program",
+      "to": "approvals",
+      "label": "permission request",
+      "kind": "data"
+    },
+    {
+      "from": "program",
+      "to": "work",
+      "label": "edits in its copy",
+      "kind": "data"
+    },
+    {
+      "from": "out",
+      "to": "team",
+      "label": "a lead's @ lines",
+      "kind": "data"
+    },
+    {
+      "from": "team",
+      "to": "agent",
+      "label": "task for a worker",
+      "kind": "data"
+    },
+    {
+      "from": "approvals",
+      "to": "team",
+      "label": "tier 2: the lead",
+      "kind": "data"
+    },
+    {
+      "from": "approvals",
+      "to": "out",
+      "label": "needs_approval",
+      "kind": "data"
+    },
+    {
+      "from": "socket",
+      "to": "approvals",
+      "label": "approval answer",
+      "kind": "data"
+    },
+    {
+      "from": "team",
+      "to": "work",
+      "label": "commit at turn end",
+      "kind": "data"
+    },
+    {
+      "from": "socket",
+      "to": "team",
+      "label": "package_answer",
+      "kind": "data"
+    },
+    {
+      "from": "work",
+      "to": "merged",
+      "label": "git merge --no-ff",
+      "kind": "data"
+    },
+    {
+      "from": "socket",
+      "to": "rooms",
+      "label": "make_room, keep_room",
+      "kind": "data"
+    },
+    {
+      "from": "rooms",
+      "to": "vhs",
+      "label": "room recipe",
+      "kind": "data"
+    },
+    {
+      "from": "out",
+      "to": "vdash",
+      "label": "",
+      "kind": "data"
+    },
+    {
+      "from": "out",
+      "to": "vphone",
+      "label": "sealed, by the relay",
+      "kind": "data"
+    },
+    {
+      "from": "out",
+      "to": "vhs",
+      "label": "state, output",
+      "kind": "data"
+    }
+  ],
+  "steps": [
+    {
+      "title": "You type a goal",
+      "time": "",
+      "text": "The words are typed in the headset, on the dashboard, or on a phone. All three send the same message: prompt, with the agent's name and the text. From a phone it travels sealed through the relay.",
+      "nodes": [
+        "kbd",
+        "socket",
+        "dash",
+        "phone",
+        "relay"
+      ],
+      "links": [
+        "kbd>socket",
+        "dash>socket",
+        "phone>relay",
+        "relay>socket"
+      ]
+    },
+    {
+      "title": "The brain checks who is talking",
+      "time": "",
+      "text": "A command an agent runs is on this PC too, so being local is not enough. The dashboard proves itself with a key built into its page; anything else must present the secret kept in config.json.",
+      "nodes": [
+        "settings",
+        "socket"
+      ],
+      "links": [
+        "settings>socket"
+      ]
+    },
+    {
+      "title": "The prompt reaches an agent program",
+      "time": "",
+      "text": "handle() finds the agent and calls prompt(). The Agent sends the text to its program over ACP, and writes the session id and the terminal to sessions/<name>.json so a restart loses nothing.",
+      "nodes": [
+        "socket",
+        "agent",
+        "program",
+        "sessions"
+      ],
+      "links": [
+        "socket>agent",
+        "agent>program",
+        "agent>sessions"
+      ]
+    },
+    {
+      "title": "A lead hands out tasks",
+      "time": "",
+      "text": "The agent here is a lead. Its reply streams out to every viewer, and team.ts reads the same stream. When the turn ends, each @task line starts a worker in its own copy and prompts it with the task.",
+      "nodes": [
+        "program",
+        "out",
+        "team",
+        "agent",
+        "vhs",
+        "vdash",
+        "vphone"
+      ],
+      "links": [
+        "program>out",
+        "out>team",
+        "team>agent",
+        "out>vhs",
+        "out>vdash",
+        "out>vphone"
+      ]
+    },
+    {
+      "title": "A worker asks before it acts",
+      "time": "",
+      "text": "Every change is a permission request. Edits inside the worker's copy pass by rule and land in work/<name>. A test run goes to the gatekeeper, and what it is unsure of to the lead.",
+      "nodes": [
+        "program",
+        "approvals",
+        "work",
+        "team"
+      ],
+      "links": [
+        "program>approvals",
+        "program>work",
+        "approvals>team"
+      ]
+    },
+    {
+      "title": "What only you may answer",
+      "time": "",
+      "text": "Anything that reaches outside the copy waits for you. The agent's state becomes needs_approval on every viewer, and your approval message comes back through the socket.",
+      "nodes": [
+        "approvals",
+        "out",
+        "vhs",
+        "vdash",
+        "vphone",
+        "socket"
+      ],
+      "links": [
+        "approvals>out",
+        "out>vhs",
+        "out>vdash",
+        "out>vphone",
+        "socket>approvals"
+      ]
+    },
+    {
+      "title": "The work is committed",
+      "time": "",
+      "text": "When a worker's turn ends the brain commits what it changed, in its copy, and reports to the lead. When the goal is met the lead writes @package, and the package is sent to every viewer.",
+      "nodes": [
+        "team",
+        "work",
+        "out"
+      ],
+      "links": [
+        "team>work"
+      ]
+    },
+    {
+      "title": "One answer merges it",
+      "time": "",
+      "text": "You approve the package once: package_answer. The brain merges each worker's branch into the main code and runs the package's commands. A conflict or uncommitted changes in the main code stop it.",
+      "nodes": [
+        "socket",
+        "team",
+        "work",
+        "merged"
+      ],
+      "links": [
+        "socket>team",
+        "team>work",
+        "work>merged"
+      ]
+    },
+    {
+      "title": "A room, by the same road",
+      "time": "",
+      "text": "make_room is one more message through the same socket. An agent writes room.json, the brain checks each save, and the headset builds the room around you.",
+      "nodes": [
+        "socket",
+        "rooms",
+        "vhs"
+      ],
+      "links": [
+        "socket>rooms",
+        "rooms>vhs"
+      ]
+    }
+  ]
+}

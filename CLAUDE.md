@@ -107,6 +107,7 @@ before you change it.
 | Counting tokens, saving them, and which model does what | `docs/tokens-and-models.md` |
 | The messages between brain and viewers | `docs/protocol.md` |
 | Where the rooms work stands and what is next | `docs/rooms-handoff.md`, `docs/rooms-plan.md` |
+| Delta-flow: maps of how data moves through a system, the map format, what is next | `docs/delta-flow.md` |
 
 When you learn something the next agent will need, write it in the file for
 that folder, not here. Add to this file only what every agent must know.

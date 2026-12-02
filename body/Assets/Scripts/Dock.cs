@@ -17,6 +17,7 @@ namespace Nthplace
     //   Recenter  bring everything back in front
     //   Sound     voices on or off
     //   Commands  the full list
+    //   Delta-flow  maps of how data moves through a system (Flow/FlowMap.cs)
     //
     // Above the buttons is a row of small tabs, one per agent, showing its name
     // and what it is doing. A tab turns orange when its agent needs an answer.
@@ -61,8 +62,8 @@ namespace Nthplace
             bar.localPosition = new Vector3(0f, Height, Forward);
             bar.localRotation = Quaternion.Euler(Tilt, 0f, 0f);
 
-            string[] names = { "Home", "Inbox", "Board", "Rooms", "Recenter", "Sound", "Commands" };
-            string[] keys = { "F1", "F2", "F3", "F4", "F5", "F6", "F7" };
+            string[] names = { "Home", "Inbox", "Board", "Rooms", "Recenter", "Sound", "Commands", "Delta-flow" };
+            string[] keys = { "F1", "F2", "F3", "F4", "F5", "F6", "F7", "maps" };
             total = names.Length * ButtonWidth + (names.Length - 1) * Gap;
             for (int i = 0; i < names.Length; i++)
             {
@@ -107,6 +108,7 @@ namespace Nthplace
                 case 4: BringHere(); break;
                 case 5: if (menus != null) menus.Press(Key.Q, true); break;
                 case 6: if (menus != null) menus.Toggle("palette"); break;
+                case 7: if (FlowMap.Instance != null) FlowMap.Instance.Toggle(); break;
             }
         }
 

@@ -1,0 +1,460 @@
+{
+  "format": 1,
+  "id": "nthplace-relay",
+  "name": "The relay path to the phone",
+  "summary": "How a phone, or a headset away from home, reaches the brain on a PC behind a home router. The brain dials out to a relay and waits; the viewer joins the same room. Both prove they hold the pairing secret, and every message after that is sealed end to end. The relay passes bytes it cannot read.",
+  "sources": [],
+  "nodes": [
+    {
+      "id": "typed",
+      "label": "Code typed once on the phone",
+      "kind": "source",
+      "owner": "You",
+      "at": [
+        -0.85,
+        0.95,
+        0.6
+      ],
+      "note": "The PC's pairing code is typed into the web app once. The page holds no secret of its own: the code stays in that browser's storage, and the room name, the handshake and every frame are made from it in the browser.",
+      "files": [
+        "relay/public/index.html",
+        "docs/relay.md"
+      ]
+    },
+    {
+      "id": "hs",
+      "label": "Headset away from home",
+      "kind": "source",
+      "owner": "Headset",
+      "at": [
+        -0.35,
+        0.95,
+        0.5
+      ],
+      "note": "At home the brain sends {type: relay, url} and BrainClient saves it. When the paired PC does not answer directly, RelaySession connects to <relay>/viewer/<room> with the secret it got by pairing, sends its hello and checks the brain's proof.",
+      "files": [
+        "body/Assets/Scripts/BrainClient.cs",
+        "body/Assets/Scripts/RelayCrypto.cs"
+      ]
+    },
+    {
+      "id": "relayjson",
+      "label": "relay.json: the address",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        0.3,
+        0.95,
+        0.2
+      ],
+      "note": "relayAddress: the --relay flag, or {url: wss://...} in relay.json in the settings folder. Without one nothing here runs and the brain is reachable only on this PC and, with --lan, the local network.",
+      "files": [
+        "brain/src/relay.ts",
+        "brain/src/index.ts"
+      ]
+    },
+    {
+      "id": "secret",
+      "label": "The secret in config.json",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        0.9,
+        0.95,
+        0.2
+      ],
+      "note": "The 8-character pairing code made by loadConfig (newToken) and kept in config.json. The room name and all keys are derived from it with HMAC-SHA256; the secret itself is never sent.",
+      "files": [
+        "brain/src/store.ts",
+        "brain/src/relaycrypto.ts"
+      ]
+    },
+    {
+      "id": "room",
+      "label": "Room name from the code",
+      "kind": "step",
+      "owner": "Phone page",
+      "at": [
+        -0.85,
+        0.77,
+        0.7
+      ],
+      "note": "The page computes HMAC-SHA256 of the code with the label 'orrery relay room v1', takes the first 16 bytes as 32 hex characters, and opens a WebSocket to <relay>/viewer/<room>. It matches roomOf in relaycrypto.ts byte for byte.",
+      "files": [
+        "relay/public/index.html",
+        "brain/src/relaycrypto.ts"
+      ]
+    },
+    {
+      "id": "out",
+      "label": "The brain dials out",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        0.5,
+        0.77,
+        0.7
+      ],
+      "note": "startRelay connects to <relay>/brain/<room> and waits. It pings every 25 seconds, and reconnects when the link drops, waiting 1 second at first and doubling up to 60. An outgoing connection passes through a home router.",
+      "files": [
+        "brain/src/relay.ts"
+      ]
+    },
+    {
+      "id": "limits",
+      "label": "The relay's door",
+      "kind": "check",
+      "owner": "Relay",
+      "at": [
+        0,
+        0.59,
+        0.8
+      ],
+      "note": "On upgrade the path must be /brain/ or /viewer/ plus 32 hex characters. At most 30 new connections a minute per address, 4 viewers per room, 5000 rooms and 2 MB per message. A newer brain for a room replaces the old one and its viewers are closed.",
+      "files": [
+        "relay/server.mjs"
+      ]
+    },
+    {
+      "id": "norelay",
+      "label": "Refused at the relay",
+      "kind": "fault",
+      "owner": "Relay",
+      "at": [
+        -0.5,
+        0.41,
+        0.5
+      ],
+      "note": "404 for a viewer whose room has no brain connected (that PC is not connected) or a path that is not a room; 429 for too many connections from one address or a fifth viewer; 503 for a brain when 5000 rooms exist.",
+      "files": [
+        "relay/server.mjs"
+      ]
+    },
+    {
+      "id": "pipe",
+      "label": "A blind pipe, by channel",
+      "kind": "step",
+      "owner": "Relay",
+      "at": [
+        0,
+        0.41,
+        0.9
+      ],
+      "note": "Each viewer gets a number. The brain is told {open: n} and {close: n} as text; a viewer's binary frames go to the brain with the 4-byte number in front, and the brain's frames go to that viewer with it taken off. Nothing is stored or read.",
+      "files": [
+        "relay/server.mjs"
+      ]
+    },
+    {
+      "id": "hand",
+      "label": "Handshake: prove the secret",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        0.6,
+        0.41,
+        0.9
+      ],
+      "note": "brainHandshake. The viewer sends HELLO with 16 random bytes; the brain answers WELCOME with its own 16 and a proof; the viewer sends CONFIRM with its proof, compared with timingSafeEqual. It must finish in 10 seconds. At most 4 channels at once.",
+      "files": [
+        "brain/src/relaycrypto.ts",
+        "brain/src/relay.ts",
+        "brain/test/relay.test.mjs"
+      ]
+    },
+    {
+      "id": "pageopen",
+      "label": "The page opens each frame",
+      "kind": "step",
+      "owner": "Phone page",
+      "at": [
+        -0.35,
+        0.23,
+        0.7
+      ],
+      "note": "The page first checks the PC's proof in the WELCOME frame and closes if it is wrong. After that each frame is opened in the order it came; one that was changed, repeated or out of order closes the link. Text from agents is put on the page as text only.",
+      "files": [
+        "relay/public/index.html"
+      ]
+    },
+    {
+      "id": "seal",
+      "label": "Sealed frames",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        0.25,
+        0.23,
+        0.8
+      ],
+      "note": "session.seal: AES-256-CBC with a fresh IV, then HMAC-SHA256 over the direction, an 8-byte counter, the IV and the ciphertext. session.open accepts only the next counter, so a frame cannot be changed, repeated, dropped or reordered unnoticed.",
+      "files": [
+        "brain/src/relaycrypto.ts",
+        "brain/src/relay.ts"
+      ]
+    },
+    {
+      "id": "local",
+      "label": "Local socket with the secret",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        0.6,
+        0.23,
+        0.9
+      ],
+      "note": "After the proof, relay.ts opens ws://127.0.0.1:<port>/ws with the X-Nthplace-Token header. Opened frames are written to it as text and its messages are sealed back, so the rest of the brain does not know the relay exists.",
+      "files": [
+        "brain/src/relay.ts",
+        "brain/src/server.ts"
+      ]
+    },
+    {
+      "id": "bad",
+      "label": "Dropped: wrong proof",
+      "kind": "fault",
+      "owner": "Brain",
+      "at": [
+        0.95,
+        0.23,
+        0.5
+      ],
+      "note": "A CONFIRM that does not prove the secret drops the channel and counts as a failure; at 5 failures in a row new channels are refused, and each failure is forgotten after 10 minutes. A later frame that does not check out also drops the channel.",
+      "files": [
+        "brain/src/relay.ts"
+      ]
+    },
+    {
+      "id": "phoneview",
+      "label": "The phone shows your agents",
+      "kind": "outcome",
+      "owner": "Phone page",
+      "at": [
+        -0.6,
+        0.05,
+        0.9
+      ],
+      "note": "A viewer exactly like the headset, in a browser: what needs you at the top, one agent's conversation with its steps folded away, requests to allow or deny, the lead's package. It sends prompt, approval and package_answer back the same way, sealed.",
+      "files": [
+        "relay/public/index.html",
+        "relay/CLAUDE.md"
+      ]
+    },
+    {
+      "id": "same",
+      "label": "Same rules as any viewer",
+      "kind": "outcome",
+      "owner": "Brain",
+      "at": [
+        0.6,
+        0.05,
+        0.8
+      ],
+      "note": "The relayed viewer is 'an app on this PC' that knows the secret. It gets the snapshot, settings, teams and rooms like the others, and its messages go through handle(). The approval rules apply unchanged. It cannot answer a pairing request.",
+      "files": [
+        "brain/src/server.ts",
+        "docs/relay.md"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "typed",
+      "to": "room",
+      "label": "stays in the browser",
+      "kind": "data"
+    },
+    {
+      "from": "room",
+      "to": "limits",
+      "label": "wss /viewer/<room>",
+      "kind": "data"
+    },
+    {
+      "from": "hs",
+      "to": "limits",
+      "label": "wss /viewer/<room>",
+      "kind": "data"
+    },
+    {
+      "from": "relayjson",
+      "to": "out",
+      "label": "where to dial",
+      "kind": "data"
+    },
+    {
+      "from": "secret",
+      "to": "out",
+      "label": "room = HMAC of secret",
+      "kind": "data"
+    },
+    {
+      "from": "out",
+      "to": "limits",
+      "label": "wss /brain/<room>",
+      "kind": "data"
+    },
+    {
+      "from": "limits",
+      "to": "norelay",
+      "label": "404, 429 or 503",
+      "kind": "fault"
+    },
+    {
+      "from": "limits",
+      "to": "pipe",
+      "label": "let in",
+      "kind": "data"
+    },
+    {
+      "from": "pipe",
+      "to": "hand",
+      "label": "open n, then frames",
+      "kind": "data"
+    },
+    {
+      "from": "secret",
+      "to": "hand",
+      "label": "the proof's key",
+      "kind": "data"
+    },
+    {
+      "from": "hand",
+      "to": "bad",
+      "label": "no proof: dropped",
+      "kind": "fault"
+    },
+    {
+      "from": "hand",
+      "to": "local",
+      "label": "session keys made",
+      "kind": "data"
+    },
+    {
+      "from": "local",
+      "to": "seal",
+      "label": "every brain message",
+      "kind": "data"
+    },
+    {
+      "from": "seal",
+      "to": "pipe",
+      "label": "channel number + frame",
+      "kind": "data"
+    },
+    {
+      "from": "pipe",
+      "to": "pageopen",
+      "label": "frame, number removed",
+      "kind": "data"
+    },
+    {
+      "from": "pageopen",
+      "to": "phoneview",
+      "label": "plain JSON again",
+      "kind": "data"
+    },
+    {
+      "from": "local",
+      "to": "same",
+      "label": "prompt, approval ...",
+      "kind": "data"
+    }
+  ],
+  "steps": [
+    {
+      "title": "The brain dials out",
+      "time": "",
+      "text": "Given a relay address, the brain connects out to it and names a room: 32 hex characters derived from the pairing secret. Without the secret nobody can find the room. Then it waits.",
+      "nodes": [
+        "relayjson",
+        "out",
+        "secret",
+        "limits"
+      ],
+      "links": [
+        "relayjson>out",
+        "secret>out",
+        "out>limits"
+      ]
+    },
+    {
+      "title": "The phone names the same room",
+      "time": "",
+      "text": "You type the PC's code into the web app once. The page derives the same room name from it and connects to the relay as a viewer. A headset away from home does the same with the secret it got by pairing.",
+      "nodes": [
+        "typed",
+        "room",
+        "limits",
+        "hs"
+      ],
+      "links": [
+        "typed>room",
+        "room>limits",
+        "hs>limits"
+      ]
+    },
+    {
+      "title": "The relay's door",
+      "time": "",
+      "text": "The relay knows nobody's name. It lets a viewer in only if a brain is waiting in that room, and limits connections per address, viewers per room and message size. Everything else is refused.",
+      "nodes": [
+        "limits",
+        "norelay",
+        "pipe"
+      ],
+      "links": [
+        "limits>norelay",
+        "limits>pipe"
+      ]
+    },
+    {
+      "title": "Each side proves the secret",
+      "time": "",
+      "text": "The brain is told a viewer opened channel n. Each end sends 16 fresh random bytes and a proof made with the secret. A viewer that cannot prove it gets nothing, and five failures in a row close the door for a while.",
+      "nodes": [
+        "pipe",
+        "hand",
+        "secret",
+        "bad"
+      ],
+      "links": [
+        "pipe>hand",
+        "secret>hand",
+        "hand>bad"
+      ]
+    },
+    {
+      "title": "A viewer like any other",
+      "time": "",
+      "text": "With the proof checked, relay.ts opens an ordinary local connection to the brain with the secret. From here the phone's prompts and approvals are handled exactly as the dashboard's are.",
+      "nodes": [
+        "hand",
+        "local",
+        "same"
+      ],
+      "links": [
+        "hand>local",
+        "local>same"
+      ]
+    },
+    {
+      "title": "Sealed all the way back",
+      "time": "",
+      "text": "Every message the brain sends that viewer is encrypted and signed with a counter, sent to the relay with the channel number in front, and passed on as bytes. The page opens each frame in order and shows it.",
+      "nodes": [
+        "local",
+        "seal",
+        "pipe",
+        "pageopen",
+        "phoneview"
+      ],
+      "links": [
+        "local>seal",
+        "seal>pipe",
+        "pipe>pageopen",
+        "pageopen>phoneview"
+      ]
+    }
+  ]
+}

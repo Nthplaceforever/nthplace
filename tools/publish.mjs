@@ -19,7 +19,10 @@
 //
 // Not published: two working notes (docs/rooms-handoff.md, docs/demo-plan.md)
 // and docs/screens (pictures taken from a real PC and headset,
-// which nobody has checked one by one).
+// which nobody has checked one by one). Also not published since 2026-12-02,
+// at the user's request: the website's source (site/) and the two tools that
+// put it online. The public repository is for the app; the built website is
+// public anyway at nthplace.com.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -32,7 +35,7 @@ const out = join(home, "public");
 const blockFile = join(home, "publish-block.txt");
 // The two old launchers stay in the working folder for existing shortcuts and are not published.
 // Written as "Orr" + "ery" so that a find-and-replace of the old name can never turn this into the new launcher's name again.
-const SKIP = [/^docs\/screens\//, /^docs\/rooms-handoff\.md$/, /^docs\/demo-plan\.md$/, /^Nebula\.cmd$/, new RegExp("^Orr" + "ery\\.cmd$")];
+const SKIP = [/^site\//, /^tools\/publish-site\.mjs$/, /^tools\/indexnow\.mjs$/, /^docs\/screens\//, /^docs\/rooms-handoff\.md$/, /^docs\/demo-plan\.md$/, /^Nebula\.cmd$/, new RegExp("^Orr" + "ery\\.cmd$")];
 // What must be in every publish: without it the install steps on the site fail.
 const REQUIRED = ["Nthplace.cmd", "README.md", "LICENSE.md", "brain/package.json", "brain/src/index.ts"];
 const WHO = ["-c", "user.name=Nthplace", "-c", "user.email=noreply@nthplace.com", "-c", "commit.gpgsign=false"];

@@ -46,7 +46,7 @@ Point a finger at something to aim at it; with no finger pointing, looking aims.
   PC; unset, it is where most projects already are. Only a viewer may send
   `new_project`, never anything an agent writes; it never overwrites or deletes.
 - **`Dock.cs`** is a row of buttons low in front: Home, Inbox (with a count),
-  Board, Rooms, Recenter, Sound, Commands. Rooms (F4) opens `Rooms/RoomsPanel.cs`,
+  Board, Rooms, Recenter, Sound, Commands, Delta-flow. Rooms (F4) opens `Rooms/RoomsPanel.cs`,
   the room menu: a list of rooms on the left (five to a page), the picked
   room's name and description on the right with one "Go to this room" button,
   then "Make a new room" (type a few words, Enter; an agent on the PC writes
@@ -96,6 +96,26 @@ Point a finger at something to aim at it; with no finger pointing, looking aims.
   To look at it: `node brain/test/fakebrain.mjs --agents 3`, then
   `cmd=approval&agent=web`, `cmd=add&name=lead`, `cmd=package&agent=lead`,
   and F2 (keyevent 132).
+- **Delta-flow** (`Flow/FlowMap.cs`, the dock's eighth button, and "Delta-flow"
+  in the command list) shows a map of how data moves through a system, room-sized:
+  it wraps round the user on a curved wall 2.2 m away, with the story and the
+  buttons on a flat desk low in front. Points are coloured by who is
+  responsible, dots travel along the pipes, and the story is walked with
+  Next / Back; pinching a point's label says what it is and which files or
+  source it comes from. A point marked + opens a closer map (pinch it again
+  to step inside; Step out, the down arrow or Esc goes back up). A map is data (`Resources/Flows/*.json`); the
+  format, what is built and what is next are in `docs/delta-flow.md`.
+  `FlowScene.cs` draws a map and is shared with `Editor/FlowPhoto.cs`, which
+  takes pictures of every map on the PC (`FlowPhoto.Run`, like
+  `RoomPhoto.Run`; pictures in `body/Logs/photos/flow-*.png`). After changing
+  a map or the drawing, run it and look: labels landing on each other is the
+  usual fault, fixed by moving a point or its `side`. It takes the keyboard
+  while open (arrows step, Esc closes). Over adb: F7, type `delta`, Enter
+  opens it; keyevent 22 / 21 step, 19 changes map, 20 steps out, 111 steps
+  out or closes. The first version (a flat board) was installed on
+  2026-12-02; **the room-sized one has never been seen in a headset**: size,
+  legibility, how far the head must turn and pinching the labels are
+  unchecked.
 - **`Away.cs`** is "While you were out". The headset is worn in short spells: it
   comes off for a break. Put back on after two minutes or more (or the app
   started again), this screen opens first: what needs the user, what went

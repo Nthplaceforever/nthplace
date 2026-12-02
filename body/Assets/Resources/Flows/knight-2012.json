@@ -1,0 +1,479 @@
+{
+  "format": 1,
+  "id": "knight-2012",
+  "name": "Knight Capital, 1 August 2012",
+  "summary": "A trading firm put new code on seven of its eight order-routing servers. On the eighth, the same orders woke up code that had not been used since 2003 and that no longer knew when to stop. In about 45 minutes it bought and sold its way into billions of dollars of shares nobody wanted, and lost over $460 million. Follow the orders from the brokers down to the bill.",
+  "sources": [
+    {
+      "id": "sec",
+      "title": "SEC order against Knight Capital Americas LLC, Release No. 34-70694 (16 Oct 2013)",
+      "url": "https://www.sec.gov/litigation/admin/2013/34-70694.pdf"
+    },
+    {
+      "id": "pr1",
+      "title": "Knight Capital Group press release (2 Aug 2012)",
+      "url": "https://www.sec.gov/Archives/edgar/data/0001060749/000119312512332176/d391111dex991.htm"
+    },
+    {
+      "id": "pr2",
+      "title": "Knight Capital Group press release (6 Aug 2012)",
+      "url": "https://www.sec.gov/Archives/edgar/data/0001060749/000119312512338098/d392396dex991.htm"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "rlp",
+      "label": "New RLP code",
+      "kind": "source",
+      "owner": "Knight staff",
+      "at": [
+        -0.3,
+        0.97,
+        0.2
+      ],
+      "cite": "sec",
+      "note": "Code written so Knight's customers could take part in the New York Stock Exchange's Retail Liquidity Program, which was to start on 1 August 2012. It replaced the unused Power Peg code and reused the flag that used to switch Power Peg on. Copied to the servers in stages from 27 July. There were no written procedures for this, and no second person checked it."
+    },
+    {
+      "id": "upstream",
+      "label": "Knight order systems",
+      "kind": "step",
+      "owner": "Knight platform",
+      "at": [
+        0.25,
+        0.97,
+        0.3
+      ],
+      "cite": "sec",
+      "note": "The systems that take customers' orders in and pass them to the router as 'parent' orders. Knight's checks on orders sat here, before the router. Nothing compared the orders leaving the router with those that entered it."
+    },
+    {
+      "id": "brokers",
+      "label": "Retail orders",
+      "kind": "source",
+      "owner": "Brokers",
+      "at": [
+        0.85,
+        0.97,
+        0.2
+      ],
+      "cite": "sec",
+      "note": "Orders from broker-dealers whose customers could take part in the new program. On the morning of 1 August, 212 small ones arrived before the market opened, meant for the opening auction."
+    },
+    {
+      "id": "emails",
+      "label": "97 warning emails",
+      "kind": "source",
+      "owner": "Knight staff",
+      "at": [
+        -0.97,
+        0.76,
+        0.3
+      ],
+      "cite": "sec",
+      "note": "From about 8:01 a.m. an internal system sent 97 automatic emails that named the router and said 'Power Peg disabled'. They were not designed as alerts, staff did not usually read them, and nobody acted on them before the market opened at 9:30."
+    },
+    {
+      "id": "smars7",
+      "label": "7 servers: new code",
+      "kind": "step",
+      "owner": "SMARS router",
+      "at": [
+        -0.3,
+        0.74,
+        0.6
+      ],
+      "cite": "sec",
+      "note": "SMARS is Knight's automatic router: it splits each parent order into smaller 'child' orders and sends them to the markets. Seven of its eight servers got the new code and handled the morning's orders correctly, until the new code was taken off them again."
+    },
+    {
+      "id": "server8",
+      "label": "8th server: old code",
+      "kind": "step",
+      "owner": "SMARS router",
+      "at": [
+        0.6,
+        0.74,
+        0.8
+      ],
+      "cite": "sec",
+      "note": "A technician did not copy the new code to this one. It still held Power Peg, and nobody had noticed. The SEC wrote that a simple double-check of the deployment could have found it."
+    },
+    {
+      "id": "staff",
+      "label": "Technology team",
+      "kind": "step",
+      "owner": "Knight staff",
+      "at": [
+        -0.97,
+        0.54,
+        0.3
+      ],
+      "cite": "sec",
+      "note": "Knight had no procedure for an incident like this. It relied on its technology team to find and fix the fault while trading went on, and it stayed connected to the markets throughout."
+    },
+    {
+      "id": "rollback",
+      "label": "New code removed",
+      "kind": "fault",
+      "owner": "Knight staff",
+      "at": [
+        -0.6,
+        0.56,
+        0.5
+      ],
+      "cite": "sec",
+      "note": "During the event the new code was uninstalled from the seven servers where it had been put correctly. That made it worse: orders arriving at those servers now switched on the Power Peg code that was still on them too."
+    },
+    {
+      "id": "powerpeg",
+      "label": "Power Peg code",
+      "kind": "fault",
+      "owner": "SMARS router",
+      "at": [
+        0.3,
+        0.54,
+        0.9
+      ],
+      "cite": "sec",
+      "note": "A function Knight stopped using in 2003 and left on its live servers, still able to run. With the flag set, it sent child orders one after another for each parent order, taking no account of how many shares had already been bought or sold. The SEC order does not say what Power Peg was for."
+    },
+    {
+      "id": "counter",
+      "label": "Stop when filled",
+      "kind": "check",
+      "owner": "SMARS router",
+      "at": [
+        0.9,
+        0.54,
+        0.4
+      ],
+      "cite": "sec",
+      "note": "Power Peg once counted the shares filled and stopped when the parent order was complete. In 2005 Knight moved that count to an earlier point in the code and did not test Power Peg again. After that, it never heard that an order was filled."
+    },
+    {
+      "id": "pmon",
+      "label": "PMON monitor",
+      "kind": "check",
+      "owner": "Knight staff",
+      "at": [
+        -0.55,
+        0.34,
+        0.4
+      ],
+      "cite": "sec",
+      "note": "Knight's main risk tool. It showed positions after trades had happened, relied on people watching it, raised no alarms by itself, did not show the limits, and ran late when volume was high, as it was that morning."
+    },
+    {
+      "id": "account33",
+      "label": "The 33 Account",
+      "kind": "store",
+      "owner": "Knight platform",
+      "at": [
+        0.05,
+        0.34,
+        0.7
+      ],
+      "cite": "sec",
+      "note": "An account where trades that could not be matched to an order were held for a while. It had a limit of $2 million, but the limit was not connected to anything that could stop orders. Staff saw it filling at the open and could not quickly tell where the trades came from."
+    },
+    {
+      "id": "market",
+      "label": "The markets",
+      "kind": "step",
+      "owner": "The market",
+      "at": [
+        0.7,
+        0.3,
+        0.6
+      ],
+      "cite": "sec",
+      "note": "The exchanges and other places where the child orders were filled. In 75 stocks Knight's orders were over a fifth of all trading and moved the price by more than 5 percent; in 37 of those, by more than 10 percent."
+    },
+    {
+      "id": "positions",
+      "label": "Unwanted positions",
+      "kind": "outcome",
+      "owner": "Knight platform",
+      "at": [
+        -0.35,
+        0.08,
+        0.6
+      ],
+      "cite": "sec",
+      "note": "After about 45 minutes: over 4 million trades in 154 stocks, more than 397 million shares. Knight owned about $3.5 billion of 80 stocks it had not meant to buy and owed about $3.15 billion of 74 it had not meant to sell."
+    },
+    {
+      "id": "loss",
+      "label": "$460 million loss",
+      "kind": "outcome",
+      "owner": "Knight platform",
+      "at": [
+        0.25,
+        0.1,
+        0.9
+      ],
+      "cite": "sec",
+      "note": "The SEC's figure: over $460 million. Knight's own announcement the next day said about $440 million before tax; the order does not explain the difference."
+    },
+    {
+      "id": "rescue",
+      "label": "Rescue, then merger",
+      "kind": "outcome",
+      "owner": "The market",
+      "at": [
+        0.85,
+        0.08,
+        0.4
+      ],
+      "cite": "pr2",
+      "note": "On 6 August a group of investors put in $400 million to keep the firm going. On 1 July 2013 it combined with GETCO to form KCG Holdings. The SEC fined the firm $12 million, its first case under the market access rule. Knight did not go bankrupt."
+    }
+  ],
+  "links": [
+    {
+      "from": "brokers",
+      "to": "upstream",
+      "label": "212 orders",
+      "kind": "data"
+    },
+    {
+      "from": "upstream",
+      "to": "smars7",
+      "label": "orders with the flag",
+      "kind": "data"
+    },
+    {
+      "from": "upstream",
+      "to": "server8",
+      "label": "orders with the flag",
+      "kind": "data"
+    },
+    {
+      "from": "rlp",
+      "to": "smars7",
+      "label": "copied to 7 of 8",
+      "kind": "data"
+    },
+    {
+      "from": "emails",
+      "to": "staff",
+      "label": "not read",
+      "kind": "data"
+    },
+    {
+      "from": "server8",
+      "to": "powerpeg",
+      "label": "flag wakes old code",
+      "kind": "fault"
+    },
+    {
+      "from": "counter",
+      "to": "powerpeg",
+      "label": "never says stop",
+      "kind": "fault"
+    },
+    {
+      "from": "staff",
+      "to": "rollback",
+      "label": "",
+      "kind": "data"
+    },
+    {
+      "from": "rollback",
+      "to": "smars7",
+      "label": "",
+      "kind": "fault"
+    },
+    {
+      "from": "smars7",
+      "to": "powerpeg",
+      "label": "then these too",
+      "kind": "fault"
+    },
+    {
+      "from": "powerpeg",
+      "to": "market",
+      "label": "child orders, without end",
+      "kind": "fault"
+    },
+    {
+      "from": "market",
+      "to": "account33",
+      "label": "4 million trades",
+      "kind": "fault"
+    },
+    {
+      "from": "account33",
+      "to": "pmon",
+      "label": "",
+      "kind": "data"
+    },
+    {
+      "from": "pmon",
+      "to": "staff",
+      "label": "",
+      "kind": "data"
+    },
+    {
+      "from": "account33",
+      "to": "positions",
+      "label": "",
+      "kind": "fault"
+    },
+    {
+      "from": "positions",
+      "to": "loss",
+      "label": "",
+      "kind": "fault"
+    },
+    {
+      "from": "loss",
+      "to": "rescue",
+      "label": "",
+      "kind": "data"
+    }
+  ],
+  "steps": [
+    {
+      "title": "A router that splits orders",
+      "time": "",
+      "cite": "sec",
+      "text": "Customers' orders come into Knight and are passed to SMARS, its automatic router, as 'parent' orders. SMARS splits each one into smaller 'child' orders and sends them to the markets. It runs on eight servers, and Knight handles about a tenth of all US share trading.",
+      "nodes": [
+        "brokers",
+        "upstream",
+        "smars7",
+        "server8"
+      ],
+      "links": [
+        "brokers>upstream",
+        "upstream>smars7",
+        "upstream>server8"
+      ]
+    },
+    {
+      "title": "Old code, left in place",
+      "time": "2003 and 2005",
+      "cite": "sec",
+      "text": "Knight stops using a function called Power Peg in 2003 but leaves it on the live servers, still able to run. In 2005 it moves the piece that counts filled shares, the piece that told Power Peg when to stop, and does not test Power Peg afterwards.",
+      "nodes": [
+        "powerpeg",
+        "counter"
+      ],
+      "links": [
+        "counter>powerpeg"
+      ]
+    },
+    {
+      "title": "New code, on seven servers out of eight",
+      "time": "from 27 Jul 2012",
+      "cite": "sec",
+      "text": "New code for a stock exchange program replaces Power Peg and reuses the flag that used to switch it on. A technician copies it to the servers over several days and misses one. No second person checks, and no written procedure asks for it.",
+      "nodes": [
+        "rlp",
+        "smars7",
+        "server8"
+      ],
+      "links": [
+        "rlp>smars7"
+      ]
+    },
+    {
+      "title": "97 warnings nobody reads",
+      "time": "1 Aug 2012, 8:01 a.m. New York time",
+      "cite": "sec",
+      "text": "An hour and a half before the market opens, an internal system starts sending emails that name the router and say 'Power Peg disabled'. 97 arrive before 9:30. They were never meant as alarms, and nobody acts on them.",
+      "nodes": [
+        "emails",
+        "staff"
+      ],
+      "links": [
+        "emails>staff"
+      ]
+    },
+    {
+      "title": "The market opens",
+      "time": "9:30 a.m.",
+      "cite": "sec",
+      "text": "212 small orders carry the flag. Seven servers treat it the new way. On the eighth it wakes Power Peg, which sends child orders to the markets one after another and is never told that an order has been filled.",
+      "nodes": [
+        "upstream",
+        "server8",
+        "powerpeg",
+        "counter",
+        "market"
+      ],
+      "links": [
+        "upstream>server8",
+        "server8>powerpeg",
+        "counter>powerpeg",
+        "powerpeg>market"
+      ]
+    },
+    {
+      "title": "Nothing in the way",
+      "time": "",
+      "cite": "sec",
+      "text": "No check compares the orders leaving the router with those that went in. The price limit does not apply to orders for the opening auction. The trades pile up in an account whose $2 million limit is connected to nothing, shown on a monitor that people have to watch and that is running late.",
+      "nodes": [
+        "market",
+        "account33",
+        "pmon",
+        "staff"
+      ],
+      "links": [
+        "market>account33",
+        "account33>pmon",
+        "pmon>staff"
+      ]
+    },
+    {
+      "title": "The fix that makes it worse",
+      "time": "",
+      "cite": "sec",
+      "text": "With trading still running, the team removes the new code from the seven servers that had it right. Those servers still hold Power Peg too. Now orders reaching any of the eight switch it on.",
+      "nodes": [
+        "staff",
+        "rollback",
+        "smars7",
+        "powerpeg"
+      ],
+      "links": [
+        "staff>rollback",
+        "rollback>smars7",
+        "smars7>powerpeg"
+      ]
+    },
+    {
+      "title": "Forty-five minutes",
+      "time": "",
+      "cite": "sec",
+      "text": "By the time it stops: over 4 million trades in 154 stocks, more than 397 million shares. Knight holds about $3.5 billion of shares it never meant to buy and owes about $3.15 billion of shares it never meant to sell. The SEC order gives no time for when, or how, it was stopped.",
+      "nodes": [
+        "market",
+        "account33",
+        "positions"
+      ],
+      "links": [
+        "market>account33",
+        "account33>positions"
+      ]
+    },
+    {
+      "title": "The bill",
+      "time": "",
+      "cite": "sec",
+      "text": "Getting out of those positions costs over $460 million by the SEC's count. Five days later investors put in $400 million to keep the firm alive, and within a year it merges with GETCO. The SEC fines it $12 million for having no controls that could have stopped this.",
+      "nodes": [
+        "positions",
+        "loss",
+        "rescue"
+      ],
+      "links": [
+        "positions>loss",
+        "loss>rescue"
+      ]
+    }
+  ]
+}

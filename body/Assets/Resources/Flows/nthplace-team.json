@@ -1,0 +1,574 @@
+{
+  "format": 1,
+  "id": "nthplace-team",
+  "name": "A team: goal to merged code",
+  "summary": "How a lead and its workers turn one goal into merged code. The lead writes plain lines in its reply; the brain acts on them when its turn ends. Workers change files only in their own copies, the brain commits for them, and you answer one package for the whole thing.",
+  "sources": [],
+  "nodes": [
+    {
+      "id": "goal",
+      "label": "Your goal for the lead",
+      "kind": "source",
+      "owner": "You",
+      "at": [
+        -0.9,
+        0.95,
+        0.6
+      ],
+      "note": "A prompt message to the lead, like any other prompt. From the headset's Start coding screen the goal is typed once and sent when the lead is ready, after its brief.",
+      "files": [
+        "brain/src/server.ts",
+        "body/Assets/Scripts/Home.cs"
+      ]
+    },
+    {
+      "id": "brief",
+      "label": "The lead's brief",
+      "kind": "source",
+      "owner": "Brain",
+      "at": [
+        -0.3,
+        0.95,
+        0.5
+      ],
+      "note": "set_lead, or add_agent with role lead, calls setLead. It records the lead (addLead) and, once the agent is idle, prompts it with LEAD_BRIEF: the @task, @allow, @deny, @ask and @package lines and how they work. For now a lead must be a Claude Code agent.",
+      "files": [
+        "brain/src/team.ts",
+        "brain/src/server.ts"
+      ]
+    },
+    {
+      "id": "teamjson",
+      "label": "team.json",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        0.4,
+        0.95,
+        0.1
+      ],
+      "note": "save() writes every team (lead and its workers) to team.json in the settings folder each time a lead or a worker is added or removed. startTeam reads it back with readTeams and drops names that no longer have an agent.",
+      "files": [
+        "brain/src/team.ts",
+        "brain/src/teams.ts"
+      ]
+    },
+    {
+      "id": "lead",
+      "label": "The lead's reply",
+      "kind": "step",
+      "owner": "Agent program",
+      "at": [
+        -0.6,
+        0.77,
+        0.9
+      ],
+      "note": "The lead changes no files itself. It writes lines of their own in its reply: @task name: task, optionally with (easy) or (hard) after the name, and @package, patch notes, @run command, @end. No extra tools are involved.",
+      "files": [
+        "brain/src/team.ts",
+        "brain/src/agent.ts"
+      ]
+    },
+    {
+      "id": "turn",
+      "label": "Reply read at turn end",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        -0.05,
+        0.77,
+        0.8
+      ],
+      "note": "A tap on broadcast collects each agent's reply text for the turn. When a lead's state goes from working to done, idle or error, onLeadTurnEnd splits the text into lines and matches @task, @allow, @deny, @ask and @package with regular expressions.",
+      "files": [
+        "brain/src/team.ts",
+        "brain/src/server.ts"
+      ]
+    },
+    {
+      "id": "refname",
+      "label": "Refused: name not allowed",
+      "kind": "fault",
+      "owner": "Brain",
+      "at": [
+        -0.45,
+        0.59,
+        0.5
+      ],
+      "note": "checkTask refuses a worker name that is the lead's own, another lead, another lead's worker, or an existing agent that is not this lead's worker, and a seventh worker. giveTask also refuses a name whose kept copy is of another project. The reason is sent back as a [system] line.",
+      "files": [
+        "brain/src/teams.ts",
+        "brain/src/team.ts"
+      ]
+    },
+    {
+      "id": "check",
+      "label": "May it use that name?",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        0.4,
+        0.59,
+        0.8
+      ],
+      "note": "giveTask calls checkTask. A new name starts a worker in its own copy (spawnWorker), on the model and effort its level calls for (levelChoice: sonnet at medium by default, opus at high for hard), and adds it to the team. A known name gets a follow-up.",
+      "files": [
+        "brain/src/teams.ts",
+        "brain/src/team.ts"
+      ]
+    },
+    {
+      "id": "report",
+      "label": "Reports for the lead",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        -0.9,
+        0.41,
+        0.7
+      ],
+      "note": "report() queues lines per lead; tellLead sends everything waiting in one prompt when the lead is idle, together with any [decide id] requests. A [report] holds finished or FAILED, the last 700 characters the worker said, and up to 8 files its branch changes.",
+      "files": [
+        "brain/src/team.ts"
+      ]
+    },
+    {
+      "id": "commit",
+      "label": "Committed for the worker",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        -0.5,
+        0.41,
+        0.8
+      ],
+      "note": "onWorkerTurnEnd. If git status shows changes in the copy, the brain runs git add -A and git commit there, as 'Nthplace worker <name>', with the subject '<name>: <first 60 characters of the task>'. Then workspaceState lists what the branch changes.",
+      "files": [
+        "brain/src/team.ts",
+        "brain/src/workspace.ts"
+      ]
+    },
+    {
+      "id": "worker",
+      "label": "Worker does one task",
+      "kind": "step",
+      "owner": "Agent program",
+      "at": [
+        -0.05,
+        0.41,
+        0.9
+      ],
+      "note": "feed() prompts the worker with WORKER_PREFIX and the task: do only this, do not push, merge or work outside this folder, end with a short report. Its requests go through the three approval tiers. It gets only its task, never the lead's conversation.",
+      "files": [
+        "brain/src/team.ts",
+        "brain/src/agent.ts"
+      ]
+    },
+    {
+      "id": "queue",
+      "label": "Tasks waiting per worker",
+      "kind": "store",
+      "owner": "Brain",
+      "at": [
+        0.4,
+        0.41,
+        0.5
+      ],
+      "note": "Kept in memory. feed() gives a worker its next task once it is idle. Between tasks it may change the worker's model or effort, and gives it a fresh start if its conversation has passed 120,000 tokens (freshAbove), with a reminder of its last three tasks.",
+      "files": [
+        "brain/src/team.ts",
+        "brain/src/usage.ts"
+      ]
+    },
+    {
+      "id": "copy",
+      "label": "work/<name>, agent/<name>",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        -0.05,
+        0.23,
+        0.3
+      ],
+      "note": "makeWorkspace: git worktree add -B agent/<name> in work/<name> in the settings folder, started from the main code's HEAD. Ignored node_modules folders are linked in so tools can run. removeWorkspace keeps a copy that has uncommitted or unmerged work.",
+      "files": [
+        "brain/src/workspace.ts"
+      ]
+    },
+    {
+      "id": "pack",
+      "label": "Package, waiting",
+      "kind": "store",
+      "owner": "Brain",
+      "at": [
+        0.3,
+        0.23,
+        0.7
+      ],
+      "note": "makePackage. For each worker whose branch is ahead of the main code: up to 12 commits, 40 files and 400 lines of git diff HEAD...branch, plus the notes and up to 5 @run commands. It gets an id (p1...), state waiting, and is sent to every viewer. A newer one replaces it.",
+      "files": [
+        "brain/src/team.ts",
+        "brain/src/review.ts",
+        "brain/src/protocol.ts"
+      ]
+    },
+    {
+      "id": "answer",
+      "label": "Your one answer",
+      "kind": "check",
+      "owner": "You",
+      "at": [
+        0.65,
+        0.23,
+        0.9
+      ],
+      "note": "package_answer with the package's id, approve true or false, and an optional note. handle() passes it to answerPackage. It is refused if the package is no longer waiting, or while another package is being carried out in the same project.",
+      "files": [
+        "brain/src/server.ts",
+        "brain/src/team.ts",
+        "body/Assets/Scripts/ReviewQueue.cs",
+        "brain/public/index.html"
+      ]
+    },
+    {
+      "id": "mergecheck",
+      "label": "Clean, and does it merge?",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        0.95,
+        0.23,
+        0.8
+      ],
+      "note": "answerPackage. git status --porcelain --untracked-files=no must show no changes to tracked files in the main code. Then each branch is merged with git merge --no-ff; a branch that conflicts is undone with git merge --abort and the rest are not tried.",
+      "files": [
+        "brain/src/team.ts"
+      ]
+    },
+    {
+      "id": "told",
+      "label": "Lead told the result",
+      "kind": "outcome",
+      "owner": "Agent program",
+      "at": [
+        0.2,
+        0.05,
+        0.6
+      ],
+      "note": "A [package] line is queued for the lead and sent with tellLead: your note if you sent the package back (up to 600 characters), 'ask what they want changed' if you rejected it with none, or the result log after an approval.",
+      "files": [
+        "brain/src/team.ts"
+      ]
+    },
+    {
+      "id": "failed",
+      "label": "Stopped: dirty or conflict",
+      "kind": "fault",
+      "owner": "Brain",
+      "at": [
+        0.55,
+        0.05,
+        0.7
+      ],
+      "note": "The package's state becomes failed and its result says why: the main code has uncommitted changes, or a named branch does not merge cleanly. Commands are not run. The package message goes to every viewer.",
+      "files": [
+        "brain/src/team.ts"
+      ]
+    },
+    {
+      "id": "merged",
+      "label": "Merged into the main code",
+      "kind": "outcome",
+      "owner": "Disk",
+      "at": [
+        0.9,
+        0.05,
+        0.9
+      ],
+      "note": "Each merge commit is 'Merge agent/<name>: <first line of the notes>'. If every merge went through, the @run commands run one after another in the main code, 15 minutes at most each. The state becomes done, or failed if a command failed.",
+      "files": [
+        "brain/src/team.ts"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "goal",
+      "to": "lead",
+      "label": "prompt",
+      "kind": "data"
+    },
+    {
+      "from": "brief",
+      "to": "lead",
+      "label": "LEAD_BRIEF",
+      "kind": "data"
+    },
+    {
+      "from": "brief",
+      "to": "teamjson",
+      "label": "the lead is saved",
+      "kind": "data"
+    },
+    {
+      "from": "lead",
+      "to": "turn",
+      "label": "@task, @package lines",
+      "kind": "data"
+    },
+    {
+      "from": "turn",
+      "to": "check",
+      "label": "@task name: task",
+      "kind": "data"
+    },
+    {
+      "from": "check",
+      "to": "refname",
+      "label": "taken, or a seventh",
+      "kind": "fault"
+    },
+    {
+      "from": "refname",
+      "to": "report",
+      "label": "[system] why",
+      "kind": "data"
+    },
+    {
+      "from": "check",
+      "to": "queue",
+      "label": "the task waits",
+      "kind": "data"
+    },
+    {
+      "from": "check",
+      "to": "copy",
+      "label": "new name: own copy",
+      "kind": "data"
+    },
+    {
+      "from": "queue",
+      "to": "worker",
+      "label": "prefix + task",
+      "kind": "data"
+    },
+    {
+      "from": "worker",
+      "to": "copy",
+      "label": "edits its files",
+      "kind": "data"
+    },
+    {
+      "from": "worker",
+      "to": "commit",
+      "label": "its turn ends",
+      "kind": "data"
+    },
+    {
+      "from": "commit",
+      "to": "copy",
+      "label": "git add, git commit",
+      "kind": "data"
+    },
+    {
+      "from": "commit",
+      "to": "report",
+      "label": "[report], files",
+      "kind": "data"
+    },
+    {
+      "from": "report",
+      "to": "lead",
+      "label": "one prompt when idle",
+      "kind": "data"
+    },
+    {
+      "from": "turn",
+      "to": "pack",
+      "label": "@package, notes, @run",
+      "kind": "data"
+    },
+    {
+      "from": "copy",
+      "to": "pack",
+      "label": "commits ahead, diff",
+      "kind": "data"
+    },
+    {
+      "from": "pack",
+      "to": "answer",
+      "label": "package message",
+      "kind": "data"
+    },
+    {
+      "from": "answer",
+      "to": "told",
+      "label": "rejected: your note",
+      "kind": "data"
+    },
+    {
+      "from": "answer",
+      "to": "mergecheck",
+      "label": "approve: true",
+      "kind": "data"
+    },
+    {
+      "from": "mergecheck",
+      "to": "failed",
+      "label": "nothing more merged",
+      "kind": "fault"
+    },
+    {
+      "from": "mergecheck",
+      "to": "merged",
+      "label": "git merge --no-ff",
+      "kind": "data"
+    },
+    {
+      "from": "failed",
+      "to": "told",
+      "label": "what stopped it",
+      "kind": "data"
+    }
+  ],
+  "steps": [
+    {
+      "title": "An agent becomes a lead",
+      "time": "",
+      "text": "You tick 'lead', or choose Lead in the headset. The brain records it in team.json and prompts the agent with its brief: it changes no files itself, and drives its team by writing lines that start with @.",
+      "nodes": [
+        "brief",
+        "lead",
+        "teamjson"
+      ],
+      "links": [
+        "brief>lead",
+        "brief>teamjson"
+      ]
+    },
+    {
+      "title": "You give it a goal",
+      "time": "",
+      "text": "The goal is an ordinary prompt. The lead splits it into small tasks and writes one @task line for each. Nothing happens until its turn ends; then the brain reads the reply line by line.",
+      "nodes": [
+        "goal",
+        "lead",
+        "turn"
+      ],
+      "links": [
+        "goal>lead",
+        "lead>turn"
+      ]
+    },
+    {
+      "title": "@task: a worker is made",
+      "time": "",
+      "text": "A name the lead has not used starts a new worker in its own copy of the repository, on its own branch, so workers cannot overwrite each other. The task waits in that worker's queue until it is ready.",
+      "nodes": [
+        "turn",
+        "check",
+        "queue",
+        "copy"
+      ],
+      "links": [
+        "turn>check",
+        "check>queue",
+        "check>copy"
+      ]
+    },
+    {
+      "title": "A name that is taken",
+      "time": "",
+      "text": "All leads share one set of names. A name that belongs to another lead, another team or an ordinary agent is refused, as is a seventh worker, and the lead is told why in its next message.",
+      "nodes": [
+        "check",
+        "refname",
+        "report",
+        "lead"
+      ],
+      "links": [
+        "check>refname",
+        "refname>report",
+        "report>lead"
+      ]
+    },
+    {
+      "title": "The worker does the task",
+      "time": "",
+      "text": "The worker is prompted with the task and nothing else. It edits files in its own copy; the fixed rules allow that with nobody asked. Anything more goes through the approval tiers.",
+      "nodes": [
+        "queue",
+        "worker",
+        "copy"
+      ],
+      "links": [
+        "queue>worker",
+        "worker>copy"
+      ]
+    },
+    {
+      "title": "Committed for it, reported",
+      "time": "",
+      "text": "When the worker's turn ends the brain commits its changes in the copy and queues a short report. Reports that pile up reach the lead together, in one prompt, when it is free.",
+      "nodes": [
+        "worker",
+        "commit",
+        "copy",
+        "report",
+        "lead"
+      ],
+      "links": [
+        "worker>commit",
+        "commit>copy",
+        "commit>report",
+        "report>lead"
+      ]
+    },
+    {
+      "title": "@package",
+      "time": "",
+      "text": "When the goal is met the lead writes @package with patch notes. The brain adds, for every worker whose branch is ahead, its commits, files and line-by-line changes, so you can check the notes against what was done.",
+      "nodes": [
+        "turn",
+        "pack",
+        "copy"
+      ],
+      "links": [
+        "turn>pack",
+        "copy>pack"
+      ]
+    },
+    {
+      "title": "Your one answer",
+      "time": "",
+      "text": "The package waits on every viewer. Send it back with a note and nothing is merged; the lead is told what to change and sends a new one.",
+      "nodes": [
+        "pack",
+        "answer",
+        "told"
+      ],
+      "links": [
+        "pack>answer",
+        "answer>told"
+      ]
+    },
+    {
+      "title": "Merge, or stop",
+      "time": "",
+      "text": "Approve, and the brain first checks the main code has no uncommitted changes, then merges each branch. A conflict is undone and stops the package. If all merge, the @run commands run and the lead is told the result.",
+      "nodes": [
+        "answer",
+        "mergecheck",
+        "merged",
+        "failed",
+        "told"
+      ],
+      "links": [
+        "answer>mergecheck",
+        "mergecheck>merged",
+        "mergecheck>failed",
+        "failed>told"
+      ]
+    }
+  ]
+}

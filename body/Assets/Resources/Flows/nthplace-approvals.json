@@ -1,0 +1,466 @@
+{
+  "format": 1,
+  "id": "nthplace-approvals",
+  "name": "Approvals: the three tiers",
+  "summary": "What happens to one permission request from an agent. Fixed rules clear the harmless ones with nobody asked, a small gatekeeper conversation and then the worker's lead decide what stays inside a worker's copy, and everything else waits for you. Follow a request down to the tool running or being refused.",
+  "sources": [],
+  "nodes": [
+    {
+      "id": "mode",
+      "label": "Held in always-ask mode",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        -0.85,
+        0.95,
+        0.3
+      ],
+      "note": "start() refuses to run an agent that does not offer its always-ask mode (MANUAL_MODE) and sets it. sessionMeta adds ask rules for Bash, PowerShell, Edit, Write, NotebookEdit, WebFetch and WebSearch. On current_mode_update the mode is put back, or the program is killed.",
+      "files": [
+        "brain/src/agent.ts",
+        "brain/src/kinds.ts"
+      ]
+    },
+    {
+      "id": "req",
+      "label": "Permission request",
+      "kind": "source",
+      "owner": "Agent program",
+      "at": [
+        -0.3,
+        0.95,
+        0.9
+      ],
+      "note": "The program asks before a tool runs: an ACP session requestPermission with the tool call (title, kind, rawInput) and the options it offers. The brain advertises no other capability, so this is the only request a program can send it. #onPermission receives it.",
+      "files": [
+        "brain/src/agent.ts"
+      ]
+    },
+    {
+      "id": "tiers",
+      "label": "Does it use the tiers?",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        -0.3,
+        0.77,
+        0.8
+      ],
+      "note": "#onPermission. USES_TIERS is true only for Claude Code, so Gemini and Kiro requests all go to you. An agent with refuseTools (the guide) is refused at once. With --ask-everything, or for an agent with no copy of its own and no lead, the request also goes straight to you.",
+      "files": [
+        "brain/src/agent.ts",
+        "brain/src/kinds.ts",
+        "brain/src/guide.ts"
+      ]
+    },
+    {
+      "id": "copy",
+      "label": "The agent's own copy",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        -0.9,
+        0.59,
+        0.2
+      ],
+      "note": "workspaceOf: a folder under work/ in the settings folder that is a git worktree with a branch. Only an agent whose folder is one of these has a workspace, and tiers 1 and 2 judge every path against that folder.",
+      "files": [
+        "brain/src/workspace.ts"
+      ]
+    },
+    {
+      "id": "rule",
+      "label": "Tier 1: fixed rules",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        -0.5,
+        0.59,
+        0.8
+      ],
+      "note": "allowedByRule. An edit passes if the path, with links followed, stays inside the copy and is not .git, .claude, .mcp.json, node_modules or a file named HEAD. A command passes if every part is on the short read-only list (isReadOnlyCommand) under both bash and PowerShell.",
+      "files": [
+        "brain/src/rules.ts",
+        "brain/test/rules.test.mjs"
+      ]
+    },
+    {
+      "id": "needs",
+      "label": "needsUser: must you decide?",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        0,
+        0.59,
+        0.7
+      ],
+      "note": "askLead calls needsUser. True for anything that is not an edit or a command, an edit outside the copy, and commands that delete, install, push, use the network, name Nthplace itself, git's or Claude Code's files, or a path outside the copy. For commands it is a block list.",
+      "files": [
+        "brain/src/rules.ts",
+        "brain/src/team.ts"
+      ]
+    },
+    {
+      "id": "pending",
+      "label": "Pending approval",
+      "kind": "store",
+      "owner": "Brain",
+      "at": [
+        0.8,
+        0.59,
+        0.5
+      ],
+      "note": "#askUser. The request is kept in memory with an id (a1, a2...), its title, a preview of the input cut at 2000 characters, and the options, with allow_always taken out. The state becomes needs_approval and the list goes to every viewer in a state message.",
+      "files": [
+        "brain/src/agent.ts",
+        "brain/src/protocol.ts"
+      ]
+    },
+    {
+      "id": "log",
+      "label": "gatekeeper.log",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        -0.9,
+        0.41,
+        0.1
+      ],
+      "note": "decide() appends one JSON line per decision to gatekeeper.log in the settings folder: the time, how long it took, the worker, its task, the request and the verdict with its reason. The decision stands whether or not the line could be written.",
+      "files": [
+        "brain/src/gate.ts"
+      ]
+    },
+    {
+      "id": "gate",
+      "label": "Tier 2: the gatekeeper",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        0,
+        0.41,
+        0.7
+      ],
+      "note": "decide(). A separate conversation with no tools is shown the worker's name, folder, task and the request (gatePrompt) and must answer one line: ALLOW, DENY: why, or LEAD: why (gateAnswer). No answer in 45 s, any other answer or a failed start counts as LEAD.",
+      "files": [
+        "brain/src/gate.ts",
+        "brain/test/gatelive.mjs"
+      ]
+    },
+    {
+      "id": "lead",
+      "label": "The worker's lead",
+      "kind": "check",
+      "owner": "Agent program",
+      "at": [
+        0.4,
+        0.41,
+        0.6
+      ],
+      "note": "toLead gives the request an id (r1, r2...) and tellLead prompts the lead with [decide id], the worker and the command. The lead answers @allow id, @deny id why, or @ask id; routeDecision accepts only its own workers' requests. After 120 s with no answer the request goes to you.",
+      "files": [
+        "brain/src/team.ts",
+        "brain/src/teams.ts"
+      ]
+    },
+    {
+      "id": "cards",
+      "label": "Allow / Deny on a viewer",
+      "kind": "step",
+      "owner": "Headset",
+      "at": [
+        0.8,
+        0.41,
+        0.6
+      ],
+      "note": "The headset puts Allow and Deny under the asking agent and in the review queue; the dashboard and the phone page show the same options. Each press sends {type: approval, agent, approvalId, optionId}.",
+      "files": [
+        "body/Assets/Scripts/AgentBar.cs",
+        "body/Assets/Scripts/ReviewQueue.cs",
+        "brain/public/index.html",
+        "relay/public/index.html"
+      ]
+    },
+    {
+      "id": "you",
+      "label": "Tier 3: you answer",
+      "kind": "check",
+      "owner": "You",
+      "at": [
+        0.8,
+        0.23,
+        0.9
+      ],
+      "note": "handle() passes an approval message to resolveApproval, which checks that the approval is still pending and that the option was one of those listed, writes 'You chose ...' in the terminal, and settles the request with that option.",
+      "files": [
+        "brain/src/server.ts",
+        "brain/src/agent.ts"
+      ]
+    },
+    {
+      "id": "allowed",
+      "label": "Allowed: the tool runs",
+      "kind": "outcome",
+      "owner": "Agent program",
+      "at": [
+        -0.6,
+        0.05,
+        0.9
+      ],
+      "note": "The brain answers the program with the allow_once option. The terminal gets a system line saying who allowed it: 'Allowed by rule (reason)', 'Allowed by the gatekeeper' or 'Allowed by the lead'. A team message with event cleared goes to viewers for tier 2.",
+      "files": [
+        "brain/src/agent.ts"
+      ]
+    },
+    {
+      "id": "refused",
+      "label": "Refused: it does not run",
+      "kind": "fault",
+      "owner": "Agent program",
+      "at": [
+        0.5,
+        0.05,
+        0.8
+      ],
+      "note": "The brain answers with the reject_once option, and the terminal says 'Refused by the gatekeeper' or 'Refused by the lead' with the reason, so the worker can do otherwise. A team message with event refused goes to viewers.",
+      "files": [
+        "brain/src/agent.ts",
+        "brain/src/team.ts"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "mode",
+      "to": "req",
+      "label": "so every change asks",
+      "kind": "data"
+    },
+    {
+      "from": "req",
+      "to": "tiers",
+      "label": "tool, kind, input",
+      "kind": "data"
+    },
+    {
+      "from": "tiers",
+      "to": "pending",
+      "label": "Gemini, Kiro, no copy",
+      "kind": "data"
+    },
+    {
+      "from": "tiers",
+      "to": "rule",
+      "label": "Claude Code in a copy",
+      "kind": "data"
+    },
+    {
+      "from": "copy",
+      "to": "rule",
+      "label": "the folder to stay in",
+      "kind": "data"
+    },
+    {
+      "from": "rule",
+      "to": "allowed",
+      "label": "edit in copy, read-only",
+      "kind": "data"
+    },
+    {
+      "from": "rule",
+      "to": "needs",
+      "label": "not cleared by rule",
+      "kind": "data"
+    },
+    {
+      "from": "needs",
+      "to": "pending",
+      "label": "outside, install, push",
+      "kind": "data"
+    },
+    {
+      "from": "needs",
+      "to": "gate",
+      "label": "stays inside the copy",
+      "kind": "data"
+    },
+    {
+      "from": "gate",
+      "to": "log",
+      "label": "one line per decision",
+      "kind": "data"
+    },
+    {
+      "from": "gate",
+      "to": "allowed",
+      "label": "ALLOW",
+      "kind": "data"
+    },
+    {
+      "from": "gate",
+      "to": "refused",
+      "label": "DENY: why",
+      "kind": "fault"
+    },
+    {
+      "from": "gate",
+      "to": "lead",
+      "label": "LEAD, late or unclear",
+      "kind": "data"
+    },
+    {
+      "from": "lead",
+      "to": "allowed",
+      "label": "@allow id",
+      "kind": "data"
+    },
+    {
+      "from": "lead",
+      "to": "refused",
+      "label": "@deny id why",
+      "kind": "fault"
+    },
+    {
+      "from": "lead",
+      "to": "pending",
+      "label": "@ask, or 120 s",
+      "kind": "data"
+    },
+    {
+      "from": "pending",
+      "to": "cards",
+      "label": "state: needs_approval",
+      "kind": "data"
+    },
+    {
+      "from": "cards",
+      "to": "you",
+      "label": "approval message",
+      "kind": "data"
+    },
+    {
+      "from": "you",
+      "to": "allowed",
+      "label": "allow_once",
+      "kind": "data"
+    },
+    {
+      "from": "you",
+      "to": "refused",
+      "label": "reject_once",
+      "kind": "fault"
+    }
+  ],
+  "steps": [
+    {
+      "title": "Every change asks first",
+      "time": "",
+      "text": "An agent is never left to approve its own actions. The brain sets its always-ask mode, lays ask rules over the user's own allow rules, and puts the mode back if anything moves it. So each tool call arrives as a permission request.",
+      "nodes": [
+        "mode",
+        "req"
+      ],
+      "links": [
+        "mode>req"
+      ]
+    },
+    {
+      "title": "Which road",
+      "time": "",
+      "text": "Only Claude Code's requests are in a shape the tiers can read. Requests from Gemini and Kiro, and from any agent that is not in its own copy and has no lead, go straight to you.",
+      "nodes": [
+        "req",
+        "tiers",
+        "pending"
+      ],
+      "links": [
+        "req>tiers",
+        "tiers>pending"
+      ]
+    },
+    {
+      "title": "Tier 1: rules, nobody asked",
+      "time": "",
+      "text": "For an agent in its own copy, a file change inside that copy and a read-only command such as git status or grep are allowed by rule. It costs no tokens and no time.",
+      "nodes": [
+        "tiers",
+        "rule",
+        "copy",
+        "allowed"
+      ],
+      "links": [
+        "tiers>rule",
+        "copy>rule",
+        "rule>allowed"
+      ]
+    },
+    {
+      "title": "Not cleared by rule",
+      "time": "",
+      "text": "Running a test is not tier 1: it runs code. For a worker with a lead, needsUser now asks whether the request could reach outside the copy, delete, install, push or use the network. If so, no lead may clear it and it waits for you.",
+      "nodes": [
+        "rule",
+        "needs",
+        "pending"
+      ],
+      "links": [
+        "rule>needs",
+        "needs>pending"
+      ]
+    },
+    {
+      "title": "Tier 2: the gatekeeper",
+      "time": "",
+      "text": "What stays inside the copy goes to the gatekeeper, a small conversation that sees only the words of the request. It answers ALLOW or DENY in about a second, and every decision is written to gatekeeper.log.",
+      "nodes": [
+        "needs",
+        "gate",
+        "log",
+        "allowed",
+        "refused"
+      ],
+      "links": [
+        "needs>gate",
+        "gate>log",
+        "gate>allowed",
+        "gate>refused"
+      ]
+    },
+    {
+      "title": "Unsure goes to the lead",
+      "time": "",
+      "text": "LEAD, a late answer or anything unclear passes the request to the worker's own lead, which decides it in its next turn with @allow, @deny or @ask. A lead that stays silent for two minutes loses the request to you.",
+      "nodes": [
+        "gate",
+        "lead",
+        "allowed",
+        "refused",
+        "pending"
+      ],
+      "links": [
+        "gate>lead",
+        "lead>allowed",
+        "lead>refused",
+        "lead>pending"
+      ]
+    },
+    {
+      "title": "Tier 3: you",
+      "time": "",
+      "text": "The request is listed on every viewer with Allow and Deny. The brain never offers the program's 'allow always'. Your press comes back as an approval message and the program gets its answer.",
+      "nodes": [
+        "pending",
+        "cards",
+        "you",
+        "allowed",
+        "refused"
+      ],
+      "links": [
+        "pending>cards",
+        "cards>you",
+        "you>allowed",
+        "you>refused"
+      ]
+    }
+  ]
+}

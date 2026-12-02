@@ -1,0 +1,601 @@
+{
+  "format": 1,
+  "id": "crowdstrike-2024",
+  "name": "CrowdStrike outage, 19 July 2024",
+  "summary": "A security company sent a routine settings file to its customers' Windows PCs. The file asked the software already on those PCs to read a 21st value from a list that only held 20. That read happened deep inside Windows, so each PC crashed, and crashed again on every restart. Follow the data from the people who wrote the rule down to the airports.",
+  "sources": [
+    {
+      "id": "rca",
+      "title": "CrowdStrike, External Technical Root Cause Analysis: Channel File 291 (6 Aug 2024)",
+      "url": "https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf"
+    },
+    {
+      "id": "pir",
+      "title": "CrowdStrike, Preliminary Post Incident Review (24 Jul 2024)",
+      "url": "https://www.crowdstrike.com/blog/falcon-content-update-preliminary-post-incident-report/"
+    },
+    {
+      "id": "tech",
+      "title": "CrowdStrike, Technical Details: Falcon Content Update for Windows Hosts (20 Jul 2024)",
+      "url": "https://www.crowdstrike.com/blog/falcon-update-for-windows-hosts-technical-details/"
+    },
+    {
+      "id": "hub",
+      "title": "CrowdStrike, Remediation and Guidance Hub",
+      "url": "https://www.crowdstrike.com/falcon-content-update-remediation-and-guidance-hub/"
+    },
+    {
+      "id": "ms",
+      "title": "Microsoft, Helping our customers through the CrowdStrike outage (20 Jul 2024)",
+      "url": "https://blogs.microsoft.com/blog/2024/07/20/helping-our-customers-through-the-crowdstrike-outage/"
+    },
+    {
+      "id": "mskb",
+      "title": "Microsoft support article KB5042421",
+      "url": "https://support.microsoft.com/en-us/topic/kb5042421-crowdstrike-issue-impacting-windows-endpoints-causing-an-0x50-or-0x7e-error-message-on-a-blue-screen-b1c700e0-7317-4e95-aeee-5d67dd35b92f"
+    },
+    {
+      "id": "aj",
+      "title": "Al Jazeera, news report of 19 Jul 2024",
+      "url": "https://www.aljazeera.com/economy/2024/7/19/australia-struck-by-major-it-outage-hitting-banks-media-telecoms"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "defs",
+      "label": "Template Type Definitions",
+      "kind": "source",
+      "owner": "CrowdStrike build",
+      "at": [
+        -0.3,
+        0.97,
+        0.2
+      ],
+      "cite": "rca",
+      "note": "One file that says, for each kind of rule, which settings file carries it and how many inputs it uses. For the new IPC rules it said 21 inputs. Both the sensor build and the cloud's checker are made from it."
+    },
+    {
+      "id": "engineers",
+      "label": "Detection engineers",
+      "kind": "source",
+      "owner": "CrowdStrike cloud",
+      "at": [
+        0.92,
+        0.97,
+        0.1
+      ],
+      "cite": "rca",
+      "note": "People who write new rules for spotting attacks, called Template Instances: patterns to match against what the sensor sees. New ones go out many times a day."
+    },
+    {
+      "id": "ccs",
+      "label": "Content Configuration System",
+      "kind": "step",
+      "owner": "CrowdStrike cloud",
+      "at": [
+        0.5,
+        0.97,
+        0.15
+      ],
+      "cite": "rca",
+      "note": "The cloud system where rules are created, checked and sent to the sensors.",
+      "side": "above"
+    },
+    {
+      "id": "release",
+      "label": "Sensor release 7.11",
+      "kind": "step",
+      "owner": "CrowdStrike build",
+      "at": [
+        -0.85,
+        0.76,
+        0.35
+      ],
+      "cite": "pir",
+      "note": "The sensor program itself, released on 28 Feb 2024 with the new IPC Template Type built in. Sensor releases went out in stages: CrowdStrike's own machines first, then early adopters, then everyone. The settings files did not."
+    },
+    {
+      "id": "validator",
+      "label": "Content Validator",
+      "kind": "check",
+      "owner": "CrowdStrike cloud",
+      "at": [
+        0.2,
+        0.76,
+        0.6
+      ],
+      "cite": "rca",
+      "note": "Checks each settings file against the definitions file. It expected the IPC rules to be given 21 inputs, as the definitions said, so a rule that looked at input 21 passed."
+    },
+    {
+      "id": "channel",
+      "label": "Channel File 291",
+      "kind": "store",
+      "owner": "CrowdStrike cloud",
+      "at": [
+        0.55,
+        0.74,
+        0.5
+      ],
+      "cite": "tech",
+      "note": "The settings file for the IPC rules. It is data, not a program, although its name ends in .sys. On a PC it is kept in C:\\Windows\\System32\\drivers\\CrowdStrike as C-00000291 followed by more digits. It was not full of zeros: CrowdStrike says null bytes had nothing to do with it."
+    },
+    {
+      "id": "revert",
+      "label": "Revert, 05:27 UTC",
+      "kind": "check",
+      "owner": "CrowdStrike cloud",
+      "at": [
+        0.97,
+        0.74,
+        0.15
+      ],
+      "cite": "tech",
+      "note": "CrowdStrike put the earlier, good version of the file back 78 minutes after the bad one went out. PCs that came online after that were not affected."
+    },
+    {
+      "id": "pipe",
+      "label": "Named-pipe notice",
+      "kind": "source",
+      "owner": "Windows",
+      "at": [
+        -0.95,
+        0.56,
+        0.3
+      ],
+      "cite": "rca",
+      "note": "Windows tells the sensor's driver, csagent.sys, each time a program opens a named pipe, one of the ways programs talk to each other. This happens all the time on a working PC."
+    },
+    {
+      "id": "ipc",
+      "label": "IPC Template Type",
+      "kind": "step",
+      "owner": "Falcon sensor",
+      "at": [
+        -0.5,
+        0.56,
+        0.6
+      ],
+      "cite": "rca",
+      "note": "Sensor code, new in 7.11, that describes each named-pipe event as a list of inputs for the rules to match against. It built a list of 20. The definitions file said 21. Nothing compared the two when the sensor was built."
+    },
+    {
+      "id": "interp",
+      "label": "Content Interpreter",
+      "kind": "step",
+      "owner": "Falcon sensor",
+      "at": [
+        0.22,
+        0.56,
+        0.8
+      ],
+      "cite": "rca",
+      "note": "Sensor code that reads the settings files and tests each rule's patterns against the inputs. It did not check that an input it was asked for was inside the list.",
+      "side": "below"
+    },
+    {
+      "id": "detect",
+      "label": "Detections",
+      "kind": "outcome",
+      "owner": "Falcon sensor",
+      "at": [
+        0.78,
+        0.56,
+        0.4
+      ],
+      "cite": "rca",
+      "note": "What is meant to come out: records of what happened on the PC, and attacks spotted or stopped."
+    },
+    {
+      "id": "fix",
+      "label": "Fix by hand",
+      "kind": "step",
+      "owner": "Customers",
+      "at": [
+        -0.97,
+        0.36,
+        0.25
+      ],
+      "cite": "mskb",
+      "note": "Start the PC in Safe Mode or the Windows Recovery Environment, type the BitLocker recovery key if the disk is encrypted, delete the files named C-00000291*.sys, restart. One PC at a time, often by someone standing at it."
+    },
+    {
+      "id": "loop",
+      "label": "Restart loop",
+      "kind": "outcome",
+      "owner": "Windows",
+      "at": [
+        -0.65,
+        0.36,
+        0.5
+      ],
+      "cite": "rca",
+      "note": "The bad file stayed on the disk, and the report says CrowdStrike's driver is loaded from an early phase of system start. So the PC crashed again on each restart. The reports do not walk through the loop step by step; this is how the two facts fit together."
+    },
+    {
+      "id": "crash",
+      "label": "Windows crash",
+      "kind": "fault",
+      "owner": "Windows",
+      "at": [
+        -0.15,
+        0.36,
+        0.8
+      ],
+      "cite": "rca",
+      "note": "The bad read happened inside a driver that runs as part of Windows itself, where a fault cannot be caught and carried on from. Windows stopped with a blue screen: PAGE_FAULT_IN_NONPAGED_AREA, code 0x50.",
+      "side": "above"
+    },
+    {
+      "id": "read21",
+      "label": "Read of input 21",
+      "kind": "fault",
+      "owner": "Falcon sensor",
+      "at": [
+        0.42,
+        0.36,
+        0.85
+      ],
+      "cite": "rca",
+      "note": "The new rule made the Interpreter fetch the 21st input from a list of 20. It read whatever lay past the end of the list in memory and used it as an address. It was not a null pointer: the code checked for that, then read through an address that pointed nowhere valid."
+    },
+    {
+      "id": "airlines",
+      "label": "Airlines",
+      "kind": "outcome",
+      "owner": "Customers",
+      "at": [
+        -0.9,
+        0.17,
+        0.15
+      ],
+      "cite": "aj",
+      "note": "Delta, United and American Airlines were grounded on the Friday morning, and airports from Sydney to Amsterdam were disrupted. Delta later told US regulators it cancelled about 7,000 flights over five days."
+    },
+    {
+      "id": "banks",
+      "label": "Banks",
+      "kind": "outcome",
+      "owner": "Customers",
+      "at": [
+        -0.45,
+        0.04,
+        0.55
+      ],
+      "cite": "aj",
+      "note": "Customers of Commonwealth Bank in Australia could not move money; Capitec and Absa in South Africa were disrupted."
+    },
+    {
+      "id": "machines",
+      "label": "8.5 million devices",
+      "kind": "outcome",
+      "owner": "Customers",
+      "at": [
+        0.0,
+        0.1,
+        0.95
+      ],
+      "cite": "ms",
+      "note": "Microsoft's estimate of the Windows devices affected: under one percent of all Windows machines. It is Microsoft's figure, not CrowdStrike's. Macs and Linux machines were not affected."
+    },
+    {
+      "id": "broadcasters",
+      "label": "Broadcasters",
+      "kind": "outcome",
+      "owner": "Customers",
+      "at": [
+        0.45,
+        0.04,
+        0.55
+      ],
+      "cite": "aj",
+      "note": "Sky News in Britain went off air; ABC and Network Ten in Australia were affected."
+    },
+    {
+      "id": "health",
+      "label": "Doctors' bookings",
+      "kind": "outcome",
+      "owner": "Customers",
+      "at": [
+        0.9,
+        0.17,
+        0.15
+      ],
+      "cite": "aj",
+      "note": "Booking systems used by doctors in Britain were offline."
+    }
+  ],
+  "links": [
+    {
+      "from": "defs",
+      "to": "release",
+      "label": "built in",
+      "kind": "data"
+    },
+    {
+      "from": "defs",
+      "to": "validator",
+      "label": "says 21 inputs",
+      "kind": "data"
+    },
+    {
+      "from": "engineers",
+      "to": "ccs",
+      "label": "new rules",
+      "kind": "data"
+    },
+    {
+      "from": "ccs",
+      "to": "validator",
+      "label": "",
+      "kind": "data"
+    },
+    {
+      "from": "validator",
+      "to": "channel",
+      "label": "passed",
+      "kind": "data"
+    },
+    {
+      "from": "revert",
+      "to": "channel",
+      "label": "",
+      "kind": "data"
+    },
+    {
+      "from": "release",
+      "to": "ipc",
+      "label": "installed on the PC",
+      "kind": "data"
+    },
+    {
+      "from": "channel",
+      "to": "interp",
+      "label": "sent to every PC",
+      "kind": "data"
+    },
+    {
+      "from": "pipe",
+      "to": "ipc",
+      "label": "",
+      "kind": "data"
+    },
+    {
+      "from": "ipc",
+      "to": "interp",
+      "label": "20 inputs",
+      "kind": "data"
+    },
+    {
+      "from": "interp",
+      "to": "detect",
+      "label": "",
+      "kind": "data"
+    },
+    {
+      "from": "interp",
+      "to": "read21",
+      "label": "asks for input 21",
+      "kind": "fault"
+    },
+    {
+      "from": "read21",
+      "to": "crash",
+      "label": "",
+      "kind": "fault"
+    },
+    {
+      "from": "crash",
+      "to": "loop",
+      "label": "",
+      "kind": "fault"
+    },
+    {
+      "from": "fix",
+      "to": "loop",
+      "label": "",
+      "kind": "data"
+    },
+    {
+      "from": "crash",
+      "to": "machines",
+      "label": "",
+      "kind": "fault"
+    },
+    {
+      "from": "machines",
+      "to": "airlines",
+      "label": "",
+      "kind": "fault"
+    },
+    {
+      "from": "machines",
+      "to": "banks",
+      "label": "",
+      "kind": "fault"
+    },
+    {
+      "from": "machines",
+      "to": "broadcasters",
+      "label": "",
+      "kind": "fault"
+    },
+    {
+      "from": "machines",
+      "to": "health",
+      "label": "",
+      "kind": "fault"
+    }
+  ],
+  "steps": [
+    {
+      "title": "The sensor learns to watch named pipes",
+      "time": "28 Feb 2024",
+      "cite": "pir",
+      "text": "CrowdStrike's sensor, the program on each customer's PC, gets a new ability in version 7.11: the IPC Template Type, for spotting attacks that abuse the pipes programs use to talk to each other. It is ordinary program code, built into the sensor and rolled out in stages.",
+      "nodes": [
+        "defs",
+        "release",
+        "ipc"
+      ],
+      "links": [
+        "defs>release",
+        "release>ipc"
+      ]
+    },
+    {
+      "title": "Two numbers that do not agree",
+      "time": "",
+      "cite": "rca",
+      "text": "The definitions file says rules of this kind get 21 inputs. The sensor code that was built supplies 20. The cloud's checker is made from the definitions file, so it believes 21. Nothing compares the two. From here on, the cloud and the PC disagree about how long the list is.",
+      "nodes": [
+        "defs",
+        "validator",
+        "ipc",
+        "interp"
+      ],
+      "links": [
+        "defs>validator",
+        "ipc>interp"
+      ]
+    },
+    {
+      "title": "It works, for four months",
+      "time": "5 Mar to 24 Apr 2024",
+      "cite": "pir",
+      "text": "The first rules of the new kind go out and behave. Each one says 'anything' for the 21st input, so the Interpreter never has to look at it. The tests use the same 'anything'. The missing input is never touched, and the trust in the checker grows.",
+      "nodes": [
+        "engineers",
+        "ccs",
+        "validator",
+        "channel",
+        "interp",
+        "detect"
+      ],
+      "links": [
+        "engineers>ccs",
+        "ccs>validator",
+        "validator>channel",
+        "channel>interp",
+        "interp>detect"
+      ]
+    },
+    {
+      "title": "A new rule looks at input 21",
+      "time": "19 Jul 2024, 04:09 UTC",
+      "cite": "rca",
+      "text": "Two more rules are released. One of them, for the first time, matches on the 21st input. The Validator expects 21 inputs, so it passes the file. Rules were not tried on a few machines first, as sensor releases were: the file goes to everyone at once.",
+      "nodes": [
+        "engineers",
+        "ccs",
+        "validator",
+        "channel"
+      ],
+      "links": [
+        "engineers>ccs",
+        "ccs>validator",
+        "validator>channel"
+      ]
+    },
+    {
+      "title": "The file reaches the PCs",
+      "time": "04:09 to 05:27 UTC",
+      "cite": "pir",
+      "text": "Every Windows PC running sensor 7.11 or later that is online in these 78 minutes downloads the new Channel File 291 and its sensor loads it. The file is settings, not a program. Macs and Linux machines are not affected.",
+      "nodes": [
+        "channel",
+        "interp"
+      ],
+      "links": [
+        "channel>interp"
+      ]
+    },
+    {
+      "title": "The read past the end",
+      "time": "",
+      "cite": "rca",
+      "text": "The next time a program opens a named pipe, Windows tells the sensor. The IPC Template Type hands the Interpreter its list of 20 inputs. The new rule asks for the 21st. No check stops it: the Interpreter reads past the end of the list and treats what it finds there as an address.",
+      "nodes": [
+        "pipe",
+        "ipc",
+        "interp",
+        "read21"
+      ],
+      "links": [
+        "pipe>ipc",
+        "ipc>interp",
+        "interp>read21"
+      ]
+    },
+    {
+      "title": "Windows stops",
+      "time": "",
+      "cite": "rca",
+      "text": "The sensor's driver runs as part of Windows itself, where a bad read cannot be caught. The PC shows a blue screen. The file is still on the disk and the driver loads early when Windows starts, so the PC crashes again on each restart.",
+      "nodes": [
+        "read21",
+        "crash",
+        "loop"
+      ],
+      "links": [
+        "read21>crash",
+        "crash>loop"
+      ]
+    },
+    {
+      "title": "The delta",
+      "time": "19 Jul 2024",
+      "cite": "ms",
+      "text": "One file, sent once, fans out. Microsoft estimates 8.5 million Windows devices were hit, under one percent of all Windows machines, but they were the ones running airlines' check-in desks, banks, broadcasters and doctors' booking systems.",
+      "nodes": [
+        "crash",
+        "machines",
+        "airlines",
+        "banks",
+        "broadcasters",
+        "health"
+      ],
+      "links": [
+        "crash>machines",
+        "machines>airlines",
+        "machines>banks",
+        "machines>broadcasters",
+        "machines>health"
+      ]
+    },
+    {
+      "title": "The way back",
+      "time": "19 Jul 2024, 05:27 UTC",
+      "cite": "hub",
+      "text": "CrowdStrike puts the good file back after 78 minutes. A PC stuck restarting may fetch it if it stays up long enough; otherwise someone starts it in Safe Mode, types the disk's recovery key and deletes the file by hand. Ten days later about 99 percent of sensors are back online.",
+      "nodes": [
+        "revert",
+        "channel",
+        "fix",
+        "loop"
+      ],
+      "links": [
+        "revert>channel",
+        "fix>loop"
+      ]
+    },
+    {
+      "title": "What was changed afterwards",
+      "time": "25 Jul to 19 Aug 2024",
+      "cite": "rca",
+      "text": "The build now refuses a mismatch in the number of inputs. The Interpreter checks that an input is inside the list before reading it. The Validator checks that no rule matches on more inputs than the sensor supplies. Every field is tested with a real pattern. New rules go to a few machines first, and customers choose when to take them.",
+      "nodes": [
+        "defs",
+        "release",
+        "validator",
+        "interp",
+        "channel"
+      ],
+      "links": [
+        "defs>release",
+        "defs>validator",
+        "validator>channel"
+      ]
+    }
+  ]
+}

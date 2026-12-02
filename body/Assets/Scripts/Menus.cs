@@ -210,6 +210,7 @@ namespace Nthplace
             Key_("Void or Desk (passthrough)", "Ctrl+D", Key.D);
             Do("Rooms: choose the room around you", "F4", () => { Close(); if (RoomsPanel.Instance != null) RoomsPanel.Instance.Open(); });
             Do("Make a new room: an agent builds it around you", "", () => { Close(); if (RoomsPanel.Instance != null) RoomsPanel.Instance.OpenToMake(); });
+            Do("Delta-flow: maps of how data moves, and where it went wrong", "", () => { Close(); if (FlowMap.Instance != null) FlowMap.Instance.Open(); });
             Do("Change the room (sky)", "", () => { Close(); field.Flash(RoomHost.UseOldSky ? "Sky: " + VoidSky.Next() : RoomLink.Next(), 3f); });
             Do("Watch the room being made: on or off", "", () => { Close(); field.Flash(RoomLink.ToggleWatch(), 5f); });
             Do("Back to Nebula (the room)", "", () => { Close(); field.Flash(RoomLink.BackToNebula(), 3f); });

@@ -78,7 +78,6 @@ Early, and built by one person. Problems and ideas are welcome in
   Agent Client Protocol and serves the dashboard
 - `body/`: the headset app (Unity 6, OpenXR)
 - `docs/`: the messages between the two
-- `site/`: the website's source
 
 Run the PC program by hand:
 

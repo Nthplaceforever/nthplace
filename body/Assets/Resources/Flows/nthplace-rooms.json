@@ -1,0 +1,486 @@
+{
+  "format": 1,
+  "id": "nthplace-rooms",
+  "name": "A room being made",
+  "summary": "You say what room you want; an agent writes it as one JSON file while you stand in it. Every save is checked by the brain, built by the headset and measured, and what goes wrong is sent back to the agent. A room is data, never code.",
+  "sources": [],
+  "nodes": [
+    {
+      "id": "words",
+      "label": "Your words for a room",
+      "kind": "source",
+      "owner": "You",
+      "at": [
+        -0.6,
+        0.95,
+        0.7
+      ],
+      "note": "'Make a new room' in the headset's room menu: a few typed words, sent as {type: make_room, text}. makeRoom keeps at most 2000 characters. Only a viewer can send it; nothing an agent writes becomes this message.",
+      "files": [
+        "body/Assets/Scripts/Rooms/RoomsPanel.cs",
+        "body/Assets/Scripts/Rooms/RoomLink.cs",
+        "brain/src/roomstudio.ts"
+      ]
+    },
+    {
+      "id": "press",
+      "label": "Keep it, or throw it away",
+      "kind": "source",
+      "owner": "You",
+      "at": [
+        0.85,
+        0.95,
+        0.5
+      ],
+      "note": "keep_room (optional name, replace) and discard_room, sent by the headset's buttons. handleStudioMessage acts on them. discardRoom resets the maker's copy, removes the agent and its copy, and points the draft back at the studio folder.",
+      "files": [
+        "body/Assets/Scripts/Rooms/RoomLink.cs",
+        "brain/src/roomstudio.ts"
+      ]
+    },
+    {
+      "id": "studio",
+      "label": "The studio made ready",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        -0.6,
+        0.77,
+        0.6
+      ],
+      "note": "prepareStudio: a small git repository, rooms-studio in the settings folder, given FORMAT.md, the built-in rooms as examples, and an empty valid room.json (id new-room), then committed. It is refreshed each time, since the format's description changes.",
+      "files": [
+        "brain/src/roomstudio.ts",
+        "brain/rooms-studio/FORMAT.md",
+        "brain/rooms"
+      ]
+    },
+    {
+      "id": "maker",
+      "label": "The room-maker agent",
+      "kind": "step",
+      "owner": "Agent program",
+      "at": [
+        -0.1,
+        0.77,
+        0.9
+      ],
+      "note": "createAgent starts 'room-maker' in its own copy of the studio, on Opus at medium effort, and prompts it with BRIEF and your words: edit only room.json, read FORMAT.md first, save a small whole room and add to it. Later words go to the same agent as prompts.",
+      "files": [
+        "brain/src/roomstudio.ts",
+        "brain/src/server.ts",
+        "brain/src/agent.ts"
+      ]
+    },
+    {
+      "id": "nudge",
+      "label": "Told what is wrong",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        -0.6,
+        0.59,
+        0.6
+      ],
+      "note": "afterTurn runs 2.5 s after the maker's turn ends. If the last save was refused, room.json is still the empty one, or the headset could not show the room or had to switch parts off, it prompts the agent with the reason, once per revision.",
+      "files": [
+        "brain/src/roomstudio.ts"
+      ]
+    },
+    {
+      "id": "draft",
+      "label": "room.json, the draft",
+      "kind": "store",
+      "owner": "Disk",
+      "at": [
+        -0.1,
+        0.59,
+        0.4
+      ],
+      "note": "The file room.json in the maker's own copy (work/room-maker). setDraft points the brain at it. The agent writes it with ordinary file edits, which the tier 1 rules allow inside its copy, so making a room asks you for nothing.",
+      "files": [
+        "brain/src/rooms.ts",
+        "brain/src/roomstudio.ts",
+        "brain/src/rules.ts"
+      ]
+    },
+    {
+      "id": "watch",
+      "label": "Wait for the save to settle",
+      "kind": "step",
+      "owner": "Brain",
+      "at": [
+        0.35,
+        0.59,
+        0.6
+      ],
+      "note": "setDraft watches the draft's folder (watchFolder). readDraft runs 500 ms after the last change to the file. A file that does not parse as JSON gets 2 more seconds first, because it may be half written.",
+      "files": [
+        "brain/src/rooms.ts"
+      ]
+    },
+    {
+      "id": "bad",
+      "label": "room_problem: refused",
+      "kind": "fault",
+      "owner": "Brain",
+      "at": [
+        -0.15,
+        0.41,
+        0.6
+      ],
+      "note": "A bad recipe is refused whole. Watching viewers get {type: room_problem, id: draft, revision, errors}, up to 20 errors, each naming its field. The room on show stays as it was.",
+      "files": [
+        "brain/src/rooms.ts"
+      ]
+    },
+    {
+      "id": "readcheck",
+      "label": "The check: checkRoom",
+      "kind": "check",
+      "owner": "Brain",
+      "at": [
+        0.35,
+        0.41,
+        0.9
+      ],
+      "note": "readRoomFile takes only a regular file, never a link, of at most 256 KB (MAX_BYTES). checkRoomText parses it and checkRoom validates every field, fills in defaults, keeps numbers in their ranges and works out a cost. Each reading gets the next revision number.",
+      "files": [
+        "brain/src/rooms.ts",
+        "brain/test/rooms.test.mjs",
+        "docs/rooms-plan.md"
+      ]
+    },
+    {
+      "id": "good",
+      "label": "The last good revision",
+      "kind": "store",
+      "owner": "Brain",
+      "at": [
+        0.8,
+        0.41,
+        0.6
+      ],
+      "note": "Kept in memory as lastGood: revision, cost, warnings and the normalised recipe. Each viewer that sent watch_room on gets it as {type: room, id: draft, ...}; get_room with id draft returns the same.",
+      "files": [
+        "brain/src/rooms.ts"
+      ]
+    },
+    {
+      "id": "status",
+      "label": "room_status back",
+      "kind": "step",
+      "owner": "Headset",
+      "at": [
+        -0.5,
+        0.23,
+        0.7
+      ],
+      "note": "After 3 seconds of frames RoomLink.Report sends room_status: id, revision, ok, fps, worstMs, level. RoomGuard reports again if it steps the room down for running under 69 frames a second. The brain keeps the last one and passes it to the other viewers.",
+      "files": [
+        "body/Assets/Scripts/Rooms/RoomLink.cs",
+        "body/Assets/Scripts/Rooms/RoomGuard.cs",
+        "brain/src/rooms.ts"
+      ]
+    },
+    {
+      "id": "build",
+      "label": "The headset builds it",
+      "kind": "step",
+      "owner": "Headset",
+      "at": [
+        0.5,
+        0.23,
+        0.9
+      ],
+      "note": "RoomLink checks the recipe again on its side (RoomRecipe.Check), keeps only the newest draft waiting, and shows it with RoomHost.Show. A recipe it cannot use is reported with room_status ok false, and the room on show stays.",
+      "files": [
+        "body/Assets/Scripts/Rooms/RoomLink.cs",
+        "body/Assets/Scripts/Rooms/RoomRecipe.cs",
+        "body/Assets/Scripts/Rooms/RoomHost.cs"
+      ]
+    },
+    {
+      "id": "giveup",
+      "label": "Three tries: over to you",
+      "kind": "fault",
+      "owner": "Brain",
+      "at": [
+        -0.9,
+        0.05,
+        0.5
+      ],
+      "note": "After three prompts in a row about a draft that is still wrong (MOST_ROUNDS), the brain stops and tells every viewer: the room maker has not got its room right; tell it what to do, or throw the room away. Your next words reset the count.",
+      "files": [
+        "brain/src/roomstudio.ts"
+      ]
+    },
+    {
+      "id": "list",
+      "label": "Rooms list on every viewer",
+      "kind": "outcome",
+      "owner": "Brain",
+      "at": [
+        0.15,
+        0.05,
+        0.5
+      ],
+      "note": "roomsMessage: {type: rooms} with the library (built-in rooms from brain/rooms and kept ones, each with ok, problem and cost) and the draft's agent, revision and ok. Sent on connect and whenever the draft is read or the library changes.",
+      "files": [
+        "brain/src/rooms.ts",
+        "body/Assets/Scripts/Rooms/RoomsPanel.cs"
+      ]
+    },
+    {
+      "id": "seen",
+      "label": "The room around you",
+      "kind": "outcome",
+      "owner": "Headset",
+      "at": [
+        0.5,
+        0.05,
+        0.9
+      ],
+      "note": "The space around you and the agents is rebuilt from the recipe, one draft revision after another, so you watch the room grow as the agent saves. Which room is showing belongs to each device; it is not shared.",
+      "files": [
+        "body/Assets/Scripts/Rooms/RoomHost.cs",
+        "body/Assets/Scripts/Rooms/RoomLink.cs"
+      ]
+    },
+    {
+      "id": "kept",
+      "label": "Kept: rooms/<id>.json",
+      "kind": "outcome",
+      "owner": "Disk",
+      "at": [
+        0.9,
+        0.05,
+        0.6
+      ],
+      "note": "keepDraft writes the last good recipe to rooms/<id>.json in the settings folder, the id made from the name (idFromName). Refused for a built-in room's name, and for a name already kept unless replace. The agent never writes the library.",
+      "files": [
+        "brain/src/rooms.ts"
+      ]
+    }
+  ],
+  "links": [
+    {
+      "from": "words",
+      "to": "studio",
+      "label": "make_room",
+      "kind": "data"
+    },
+    {
+      "from": "studio",
+      "to": "maker",
+      "label": "own copy, brief + words",
+      "kind": "data"
+    },
+    {
+      "from": "maker",
+      "to": "draft",
+      "label": "saves room.json",
+      "kind": "data"
+    },
+    {
+      "from": "draft",
+      "to": "watch",
+      "label": "the file changed",
+      "kind": "data"
+    },
+    {
+      "from": "watch",
+      "to": "readcheck",
+      "label": "after 500 ms",
+      "kind": "data"
+    },
+    {
+      "from": "readcheck",
+      "to": "bad",
+      "label": "errors by field",
+      "kind": "fault"
+    },
+    {
+      "from": "readcheck",
+      "to": "good",
+      "label": "normalised recipe",
+      "kind": "data"
+    },
+    {
+      "from": "readcheck",
+      "to": "list",
+      "label": "draft revision, ok",
+      "kind": "data"
+    },
+    {
+      "from": "good",
+      "to": "build",
+      "label": "room, id draft",
+      "kind": "data"
+    },
+    {
+      "from": "build",
+      "to": "seen",
+      "label": "RoomHost.Show",
+      "kind": "data"
+    },
+    {
+      "from": "build",
+      "to": "status",
+      "label": "fps, worstMs, level",
+      "kind": "data"
+    },
+    {
+      "from": "bad",
+      "to": "nudge",
+      "label": "at the turn's end",
+      "kind": "data"
+    },
+    {
+      "from": "status",
+      "to": "nudge",
+      "label": "too slow, or not built",
+      "kind": "data"
+    },
+    {
+      "from": "nudge",
+      "to": "maker",
+      "label": "prompt: fix this",
+      "kind": "data"
+    },
+    {
+      "from": "nudge",
+      "to": "giveup",
+      "label": "after 3 rounds",
+      "kind": "fault"
+    },
+    {
+      "from": "press",
+      "to": "good",
+      "label": "keep_room",
+      "kind": "data"
+    },
+    {
+      "from": "good",
+      "to": "kept",
+      "label": "keepDraft copies it",
+      "kind": "data"
+    }
+  ],
+  "steps": [
+    {
+      "title": "You say what room you want",
+      "time": "",
+      "text": "A few words typed in the room menu go to the brain as make_room. It prepares the studio, a small repository with the format's description and an empty room, and starts the room-maker agent in its own copy with your words.",
+      "nodes": [
+        "words",
+        "studio",
+        "maker"
+      ],
+      "links": [
+        "words>studio",
+        "studio>maker"
+      ]
+    },
+    {
+      "title": "The agent saves room.json",
+      "time": "",
+      "text": "The agent's only job is to edit one file. Each save is an ordinary file change inside its own copy, which the fixed rules allow, so nobody is asked. The brain waits half a second for the file to settle.",
+      "nodes": [
+        "maker",
+        "draft",
+        "watch"
+      ],
+      "links": [
+        "maker>draft",
+        "draft>watch"
+      ]
+    },
+    {
+      "title": "The check",
+      "time": "",
+      "text": "The brain reads the file, never a link and never a large one, and checks every field against the format. A good reading becomes the next revision, and every viewer's list of rooms shows the draft's state.",
+      "nodes": [
+        "watch",
+        "readcheck",
+        "good",
+        "list"
+      ],
+      "links": [
+        "watch>readcheck",
+        "readcheck>good",
+        "readcheck>list"
+      ]
+    },
+    {
+      "title": "The headset builds it",
+      "time": "",
+      "text": "A watching headset is sent the normalised recipe, checks it again, and rebuilds the space around you from it. Save after save, you watch the room grow.",
+      "nodes": [
+        "good",
+        "build",
+        "seen"
+      ],
+      "links": [
+        "good>build",
+        "build>seen"
+      ]
+    },
+    {
+      "title": "How it runs, sent back",
+      "time": "",
+      "text": "The headset counts frames for three seconds and tells the brain the frame rate and the worst frame. If the room runs too slowly it switches parts off and says which level it fell to.",
+      "nodes": [
+        "build",
+        "status"
+      ],
+      "links": [
+        "build>status"
+      ]
+    },
+    {
+      "title": "A save that is refused",
+      "time": "",
+      "text": "A recipe with a mistake is refused whole and the room on show stays. When the agent's turn ends, the brain sends it the errors, each naming its field, and it saves again.",
+      "nodes": [
+        "readcheck",
+        "bad",
+        "nudge",
+        "maker"
+      ],
+      "links": [
+        "readcheck>bad",
+        "bad>nudge",
+        "nudge>maker"
+      ]
+    },
+    {
+      "title": "Too slow, or three tries",
+      "time": "",
+      "text": "The same nudge is sent when the headset could not build the room or had to step it down. After three in a row the brain stops prompting and hands the problem to you.",
+      "nodes": [
+        "status",
+        "nudge",
+        "giveup"
+      ],
+      "links": [
+        "status>nudge",
+        "nudge>giveup"
+      ]
+    },
+    {
+      "title": "Keep it",
+      "time": "",
+      "text": "Keep this room copies the last good revision into your library on disk, where it is listed with the built-in rooms from then on. Throw it away removes the agent, its copy and the draft.",
+      "nodes": [
+        "press",
+        "good",
+        "kept"
+      ],
+      "links": [
+        "press>good",
+        "good>kept"
+      ]
+    }
+  ]
+}
