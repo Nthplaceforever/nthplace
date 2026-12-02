@@ -25,7 +25,12 @@ Point a finger at something to aim at it; with no finger pointing, looking aims.
 - **`Home.cs`** is the start screen. It opens by itself in an empty room, from the
   dock's Home button (F1), and when the guide is selected. *Start coding*: a grid
   of the PC's projects, then a box to type the goal, then One agent or A team,
-  then Start. The agent is named after the project, selected when it appears,
+  a Program row (Claude Code / Gemini / Kiro, sent as `kind` on `add_agent`;
+  A team is greyed out with the reason for the other two, since the brain
+  refuses a lead that is not Claude Code), then Start. Gemini and Kiro agents
+  show the program first on the line under their terminal (`AgentOptions.cs`).
+  The older Ctrl+T and command-list add dialogs (`AgentSelector.cs`,
+  `Menus.cs`) still start Claude Code only. The agent is named after the project, selected when it appears,
   and sent the goal once it is ready (a lead only after its brief). *Learn the
   basics* is the tutorial (`Tutorial.cs`). *Ask the guide* brings the guide's
   terminal forward to talk to.

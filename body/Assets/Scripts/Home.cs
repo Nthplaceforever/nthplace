@@ -33,7 +33,7 @@ namespace Nthplace
 
         [Serializable] class ReportRequest { public string type = "report"; public string kind; public string agent = ""; }
         [Serializable] class ReportReply { public string kind; public string title; public string text; }
-        [Serializable] class AddAgentMessage { public string type = "add_agent"; public string name; public string cwd; public bool own_copy; public string role = ""; }
+        [Serializable] class AddAgentMessage { public string type = "add_agent"; public string name; public string cwd; public bool own_copy; public string role = ""; public string kind = "claude"; }
         [Serializable] class PromptMessage { public string type = "prompt"; public string agent; public string text; }
 
         // rank: its place in the brain's list, most recent first.
@@ -62,6 +62,14 @@ namespace Nthplace
         readonly StringBuilder goal = new StringBuilder();
         bool team;
         UiButton soloButton, teamButton;
+        // The agent program ("kind" on add_agent). The brain refuses a lead that
+        // is not Claude Code, so A team is switched off for the others.
+        static readonly string[] Programs = { "claude", "gemini", "kiro" };
+        static readonly string[] ProgramNames = { "Claude Code", "Gemini", "Kiro" };
+        const string TeamSub = "Works in copies, asks nothing. You approve the result.";
+        const string TeamSubNotHere = "Needs Claude Code: Gemini and Kiro cannot lead a team yet.";
+        int program;
+        readonly UiButton[] programButtons = new UiButton[3];
         int tutorialPage;
 
         readonly List<Pending> pending = new List<Pending>();
@@ -202,6 +210,7 @@ namespace Nthplace
             whereLabel = null;
             createButton = null;
             soloButton = teamButton = null;
+            for (int i = 0; i < programButtons.Length; i++) programButtons[i] = null;
             lastHot = null;
         }
 
@@ -255,20 +264,40 @@ namespace Nthplace
         {
             title.text = chosen.name;
             subtitle.text = "What should be done?  Type it, then press Enter.  (Tab switches between one agent and a team.)";
-            float boxWidth = W - 2f * Margin, boxHeight = 0.15f, boxY = 0.07f;
+            float boxWidth = W - 2f * Margin, boxHeight = 0.13f, boxY = 0.085f;
             // A well to type in: darker than the panel, with a soft edge.
             Ui.Rounded(content, new Vector3(0f, boxY, -0.002f), boxWidth, boxHeight, Ui.Inset, 0.014f, 0.0012f, new Color(1f, 1f, 1f, 0.16f), 2994, out _, "Goal box");
             typedLabel = Ui.Label(content, new Vector3(0f, boxY, -0.0035f), boxWidth - 0.03f, boxHeight - 0.02f, "", 0.13f, Ui.Text, TextAlignmentOptions.TopLeft);
 
-            float y = -0.075f;
+            float y = -0.045f;
             soloButton = Add(new Vector3(-0.218f, y, 0f), 0.425f, 0.085f, "One agent", () => { team = false; }, 0.13f, "Works directly in your code. Asks before every change.");
-            teamButton = Add(new Vector3(0.218f, y, 0f), 0.425f, 0.085f, "A team", () => { team = true; }, 0.13f, "Works in copies, asks nothing. You approve the result.");
+            teamButton = Add(new Vector3(0.218f, y, 0f), 0.425f, 0.085f, "A team", () => { if (program == 0) team = true; }, 0.13f, TeamSub);
+
+            // Which program runs the agent: a row of three, the one chosen lit.
+            float programY = -0.13f;
+            Ui.Label(content, new Vector3(-0.36f, programY, -0.003f), 0.14f, 0.05f, "Program", 0.1f, Ui.Dim, TextAlignmentOptions.MidlineLeft);
+            for (int i = 0; i < Programs.Length; i++)
+            {
+                int which = i;
+                programButtons[i] = Add(new Vector3(-0.17f + 0.21f * i, programY, 0f), 0.2f, 0.05f, ProgramNames[i], () => PickProgram(which), 0.1f);
+            }
+
             float bottom = -0.205f;
             Add(new Vector3(-0.36f, bottom, 0f), 0.14f, 0.06f, "Back", OpenProjectsKeep, 0.1f);
             Add(new Vector3(0.3f, bottom, 0f), 0.26f, 0.06f, "Start", Launch, 0.14f, null, Ui.Good);
             navColumns = 2;
-            focus = 3;
+            focus = nav.Count - 1;
+            PickProgram(program);
             ShowGoal();
+        }
+
+        void PickProgram(int which)
+        {
+            program = Mathf.Clamp(which, 0, Programs.Length - 1);
+            if (program != 0) team = false;
+            if (teamButton == null) return;
+            teamButton.Interactable = program == 0;
+            teamButton.Set("A team", program == 0 ? TeamSub : TeamSubNotHere);
         }
 
         void OpenProjectsKeep()
@@ -353,14 +382,15 @@ namespace Nthplace
         {
             if (chosen == null) return;
             if (!brain.Connected) { field.Flash("Not connected to your PC yet.", 4f); return; }
+            if (program != 0) team = false; // the brain refuses a lead that is not Claude Code
             string agent = NameFor(chosen.name, team);
-            brain.Send(JsonUtility.ToJson(new AddAgentMessage { name = agent, cwd = chosen.path, own_copy = false, role = team ? "lead" : "" }));
+            brain.Send(JsonUtility.ToJson(new AddAgentMessage { name = agent, cwd = chosen.path, own_copy = false, role = team ? "lead" : "", kind = Programs[program] }));
             string text = goal.ToString().Trim();
             if (text.Length > 0) pending.Add(new Pending { agent = agent, text = team ? "Goal: " + text : text, lead = team, since = Time.unscaledTime });
             selectWhenThere = agent;
             selectUntil = Time.unscaledTime + 30f;
             Close();
-            field.Flash(team ? "Starting the team's lead in " + chosen.name + ". It reads its brief first, then gets your goal." : "Starting " + agent + " in " + chosen.name + "...", team ? 8f : 5f);
+            field.Flash(team ? "Starting the team's lead in " + chosen.name + ". It reads its brief first, then gets your goal." : "Starting " + agent + (program != 0 ? " (" + ProgramNames[program] + ")" : "") + " in " + chosen.name + "...", team ? 8f : 5f);
         }
 
         AgentView Find(string agentName)
@@ -537,7 +567,7 @@ namespace Nthplace
                 int dy = (keyboard.downArrowKey.wasPressedThisFrame ? 1 : 0) - (keyboard.upArrowKey.wasPressedThisFrame ? 1 : 0);
                 if (keyboard.tabKey.wasPressedThisFrame)
                 {
-                    if (screen == Screen.Goal) team = !team;
+                    if (screen == Screen.Goal) team = !team && program == 0;
                     else dx = keyboard.shiftKey.isPressed ? -1 : 1;
                 }
                 if (screen == Screen.Tutorial && dx != 0) { if (dx > 0) NextPage(); else if (tutorialPage > 0) { tutorialPage--; Rebuild(); } return; }
@@ -551,6 +581,7 @@ namespace Nthplace
             }
             for (int i = 0; i < nav.Count; i++) if (nav[i] != null) nav[i].Focused = i == focus;
             if (soloButton != null) { soloButton.Fill = team ? Ui.ButtonFill : Ui.Selected; teamButton.Fill = team ? Ui.Selected : Ui.ButtonFill; }
+            for (int i = 0; i < programButtons.Length; i++) if (programButtons[i] != null) programButtons[i].Fill = i == program ? Ui.Selected : Ui.ButtonFill;
         }
 
         string Summary()

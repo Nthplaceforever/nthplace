@@ -49,6 +49,9 @@ namespace Nthplace
 
         AgentField field;
         readonly Dictionary<string, AgentOption[]> options = new Dictionary<string, AgentOption[]>();
+        // The agent program, for agents that are not Claude Code ("kind" in the
+        // snapshot), shown first on the line, as the dashboard's card does.
+        readonly Dictionary<string, string> programs = new Dictionary<string, string>();
         readonly Dictionary<AgentView, Item> labels = new Dictionary<AgentView, Item>();
         readonly List<AgentView> gone = new List<AgentView>();
         int version;                       // goes up whenever any agent's options change
@@ -85,9 +88,15 @@ namespace Nthplace
             if (m.type == "snapshot")
             {
                 options.Clear();
+                programs.Clear();
                 if (m.agents != null)
                     foreach (AgentSnapshot a in m.agents)
-                        if (a != null && a.name != null && a.options != null) options[a.name] = a.options;
+                    {
+                        if (a == null || a.name == null) continue;
+                        if (a.options != null) options[a.name] = a.options;
+                        if (a.kind == "gemini") programs[a.name] = "Gemini";
+                        else if (a.kind == "kiro") programs[a.name] = "Kiro";
+                    }
                 version++;
             }
             else if (m.type == "cache" && m.agent != null)
@@ -258,6 +267,7 @@ namespace Nthplace
                     string where = Where(view);
                     string what = Describe(view.AgentName);
                     string line = where.Length > 0 && what.Length > 0 ? where + "   -   " + what : where + what;
+                    if (programs.TryGetValue(view.AgentName, out string program)) line = line.Length > 0 ? program + "   -   " + line : program;
                     string kept = Kept(view);
                     item.text.text = line.Length > 0 && kept.Length > 0 ? line + "   -   " + kept : line + kept;
                 }

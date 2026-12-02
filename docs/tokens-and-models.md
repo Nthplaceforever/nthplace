@@ -59,6 +59,38 @@ is in `~/nebula-research/reports/`.
   start first". Sent when a turn ends, on connecting, and every five minutes.
 - Not counted: money. Not in the phone app yet.
 
+## The other programs' usage (checked 2026-12-01, one prompt each)
+
+What each program reports, and what is counted (`usage.ts`, checked by
+`test/usagekinds.test.mjs`):
+
+- **Antigravity (agy 1.5.21, kind `gemini`)** reports tokens three ways. Over
+  ACP: `usage_update` session updates (`{"used": 9415, "size": 1048576}`, the
+  context and its window), and `usage` on the `session/prompt` answer:
+  `{"inputTokens": 9392, "outputTokens": 23, "cachedReadTokens": 0,
+  "cachedWriteTokens": 0, "thoughtTokens": 21, "totalTokens": 9415}` (output
+  includes thinking; total is input + output). In its own transcript, per model
+  step: `{"type": "PLANNER_RESPONSE", "model": "gemini-4-neon-high",
+  "created_at": ..., "input_tokens": 2398, "cache_read_tokens": 7377,
+  "output_tokens": 61}`, where `input_tokens` leaves out what was read from the
+  cache. The transcript is what is counted (kept on disk, per step, with model
+  and time), the same way as Claude Code's file: written = output, new =
+  input, reread = cache read. Gemini fills its cache at no charge and reports
+  no stored tokens, so it has no cold rebuilds and no cache timer.
+- **Kiro (3.8.1)** reports **no token counts** anywhere: none on the prompt
+  answer, no `usage_update`, none in `~/.kiro`. It reports credits, its plan's
+  unit: over ACP as `session_info_update` with `_meta.kiro.kind
+  "turn_completion"` (`promptTurnSummaries: [{"unit": "credit", "usage":
+  0.0175}]`) and `"session_usage"` (running total), and in
+  `messages.jsonl` as `usage_summary` lines with the same summaries and the
+  turn's `requestIds` (one per model call). Context is a percent
+  (`contextUsage.usagePercentage`), with a token breakdown of the context's
+  parts over ACP only. Counted: credits today and in all, model calls as
+  replies, and the context percent. Its tokens show as "not reported" and it
+  is left out of token totals.
+- So a side-by-side in tokens can compare Claude Code and Gemini; Kiro can
+  only be compared in its credits, replies and context percent.
+
 ## Saving tokens: the fresh start (`brain/src/fresh.ts`, `Agent.fresh`)
 
 - Measured on 2026-11-30: almost all tokens are rereading. Every reply reads the

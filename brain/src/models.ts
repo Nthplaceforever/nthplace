@@ -111,7 +111,7 @@ export async function checkModels(now = Date.now()): Promise<void> {
       if (moveOff) settings.moved[name] = done.from;
       changed = true;
       // In another model its whole conversation would be stored again; a long one starts afresh instead.
-      const long = agentUsage(name, agent.sessionId).context >= LONG;
+      const long = agentUsage(name, agent.sessionId, undefined, undefined, agent.kind).context >= LONG;
       const fresh = long ? hooks.freshStart(name) === null : false;
       hooks.tell(
         (moveOff

@@ -198,7 +198,8 @@ startFresh(
     teamLines: (name) => (isLead(name) ? teamLines(name) : []),
     // Still within the time its stored conversation is kept, so one more reply is cheap.
     warm: (name) => {
-      const used = agentUsage(name, agents.get(name)?.sessionId);
+      const agent = agents.get(name);
+      const used = agentUsage(name, agent?.sessionId, undefined, undefined, agent?.kind);
       return used.found && isWarm(used.lastAt, used.keptMinutes);
     },
     tell: (message, agent) => broadcast(agent ? { type: "error", message, agent } : { type: "error", message }),

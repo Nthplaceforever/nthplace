@@ -56,8 +56,14 @@ client with `client().onRequest(...)`, `connect(ndJsonStream(...))`, then
   lead read requests in Claude Code's shape), only Claude Code can be a lead,
   and only Claude Code picks its conversation up after a restart (the others
   offer `session/load`, which replays everything as new output).
-- The token meter and usage counts read Claude Code's files only; the other
-  programs' use is not counted yet.
+- Usage counts (2026-12-01, `usage.ts`): Gemini (agy) agents are counted in
+  tokens from agy's transcript
+  (`~/.gemini/antigravity-cli/brain/<session id>/.system_generated/logs/transcript.jsonl`,
+  per model step: `input_tokens`, `cache_read_tokens`, `output_tokens`). Kiro
+  3.8.1 reports no tokens anywhere, only credits per turn and context percent
+  (`~/.kiro/sessions/<folder>/<session id>/messages.jsonl`), so its agents show
+  credits and "tokens not reported". The plan's meter and the cache timer are
+  still Claude Code's only. Gemini CLI (the fallback) is not counted.
 - `node test/acpprobe.mjs <program> [args]` prints what a program says about
   itself over ACP (sign-in methods, modes, options) without sending a prompt.
 

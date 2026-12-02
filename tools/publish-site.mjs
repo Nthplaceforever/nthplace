@@ -38,6 +38,8 @@ const patterns = readFileSync(blockFile, "utf8").split(/\r?\n/).map((l) => l.tri
 execFileSync(process.execPath, [join(repo, "site", "build.mjs"), "https://" + DOMAIN], { stdio: "inherit" });
 // The guides (site/guides), after the home page: they add themselves to its sitemap and llms.txt.
 execFileSync(process.execPath, [join(repo, "site", "guides", "build-guides.mjs"), "https://" + DOMAIN], { stdio: "inherit" });
+// The demo at /try (site/try): the real dashboard with a brain played inside the page.
+execFileSync(process.execPath, [join(repo, "site", "try", "build-try.mjs"), "https://" + DOMAIN], { stdio: "inherit" });
 // The IndexNow key file (tools/indexnow.mjs), served at the site's root as search engines expect.
 for (const name of existsSync(join(repo, "site", "indexnow")) ? readdirSync(join(repo, "site", "indexnow")) : []) {
   if (/^[a-f0-9]{32}\.txt$/.test(name)) cpSync(join(repo, "site", "indexnow", name), join(repo, "site", "dist", name));

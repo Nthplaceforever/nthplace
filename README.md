@@ -7,11 +7,12 @@ work in. Free and open source.
 
 [![A room an agent built from one sentence, recorded in the headset](https://nthplace.com/library/video/readme.gif)](https://nthplace.com/#clip)
 
-[Watch the 40-second clip](https://nthplace.com/#clip) · [Website](https://nthplace.com) · [Download the headset app](https://github.com/Nthplaceforever/nthplace/releases/latest/download/Nthplace-quest3.apk)
+[Try it in your browser](https://nthplace.com/try/) · [Watch the 40-second clip](https://nthplace.com/#clip) · [Website](https://nthplace.com) · [Download the headset app](https://github.com/Nthplaceforever/nthplace/releases/latest/download/Nthplace-quest3.apk)
 
 No headset? The PC program has a web dashboard with the same agents,
-approvals, teams and review queue, so you can try Nthplace with a browser
-alone.
+approvals, teams and review queue, so you can use Nthplace with a browser
+alone. [Try a demo of it now](https://nthplace.com/try/): three example agents,
+nothing to install.
 
 ## What it does
 

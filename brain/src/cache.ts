@@ -24,12 +24,14 @@ type CacheMessage = Extract<BrainMessage, { type: "cache" }>;
 let agents: Map<string, Agent> = new Map();
 
 export function cacheMessage(agent: Agent, now = Date.now()): CacheMessage {
-  const used = agentUsage(agent.name, agent.sessionId);
+  const used = agentUsage(agent.name, agent.sessionId, undefined, undefined, agent.kind);
   return {
     type: "cache",
     agent: agent.name,
-    // -1: it has not replied yet, so there is nothing stored to run out.
-    idleSeconds: used.lastAt ? Math.max(0, Math.round((now - used.lastAt) / 1000)) : -1,
+    // -1: it has not replied yet, so there is nothing stored to run out. Also -1
+    // for the other programs: how long Gemini keeps a conversation stored is not
+    // published, and Kiro reports no tokens, so no timer is shown for them.
+    idleSeconds: used.lastAt && agent.kind === "claude" ? Math.max(0, Math.round((now - used.lastAt) / 1000)) : -1,
     keptMinutes: used.keptMinutes,
     context: used.context,
   };

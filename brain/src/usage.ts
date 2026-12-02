@@ -1,6 +1,8 @@
 import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { KIND_NAMES } from "./kinds.ts";
+import type { AgentKind } from "./protocol.ts";
 
 // How many tokens each agent has used. Nothing is estimated: the agent program
 // (Claude Code) writes every reply to its own conversation file on this PC,
@@ -20,6 +22,24 @@ import { join } from "node:path";
 // Limits, said in the report too: only replies that reached the conversation
 // file are counted; a conversation that was removed takes its counts with it;
 // and these are tokens, not money (the agents run on the user's subscription).
+//
+// The other agent programs (kinds.ts), checked 2026-12-01 with one prompt each:
+//
+// - Antigravity (agy 1.5.21, kind "gemini") writes every step to
+//   ~/.gemini/antigravity-cli/brain/<session id>/.system_generated/logs/transcript.jsonl.
+//   A model step ("type": "PLANNER_RESPONSE") carries "model", "created_at",
+//   "input_tokens" (not read from the cache), "cache_read_tokens" and
+//   "output_tokens" (thinking included). It reports no stored tokens: Gemini's
+//   cache costs nothing to fill. The same counts come over ACP too, as "usage"
+//   on the session/prompt answer (inputTokens, outputTokens, cachedReadTokens,
+//   cachedWriteTokens, thoughtTokens, totalTokens), but the file is kept and
+//   says which step and model, so it is what is read.
+// - Kiro (3.8.1) reports no tokens at all: not over ACP, not in its files. It
+//   reports credits, its plan's own unit, per prompt turn: in
+//   ~/.kiro/sessions/<folder>/<session id>/messages.jsonl as
+//   {"payload": {"type": "usage_summary", "promptTurnSummaries": [{"unit": "credit", "usage": 0.04}], "requestIds": [...]}},
+//   and how full its context is, as a percent ("contextUsage"). Those are
+//   counted; its tokens are shown as "not reported", never as 0.
 
 export type Tokens = { written: number; fresh: number; reread: number; replies: number };
 // A cold rebuild: a reply for which most of a large conversation had to be
@@ -29,7 +49,14 @@ export type Tokens = { written: number; fresh: number; reread: number; replies: 
 export type Cold = { turns: number; tokens: number };
 export type AgentUsage = {
   name: string;
+  kind: AgentKind;
   found: boolean;
+  // false for a program that does not report tokens (Kiro): its token counts are not 0 but unknown.
+  tokens: boolean;
+  // Credits, for a program that counts in them (Kiro). Zero for the others.
+  credits: { today: number; all: number };
+  // How full its context is, in percent, when the program says so instead of a token count (Kiro); -1 otherwise.
+  contextPercent: number;
   model: string;
   context: number;
   today: Tokens;
@@ -64,11 +91,13 @@ const FRESH = 45_000;
 const none = (): Tokens => ({ written: 0, fresh: 0, reread: 0, replies: 0 });
 export const total = (t: Tokens): number => t.written + t.fresh + t.reread;
 
-type Reply = { written: number; fresh: number; reread: number; day: string; hour: number; at: number; input: number; hourly: number; minutes: number; first: boolean };
+// `credits` is Kiro's unit; `calls` is how many model calls one Kiro prompt turn made.
+type Reply = { written: number; fresh: number; reread: number; day: string; hour: number; at: number; input: number; hourly: number; minutes: number; first: boolean; credits?: number; calls?: number };
 
 // What has been read of one conversation file so far. A file only grows, so
 // each look reads just what was added since the last one.
-type Seen = { file: string; offset: number; rest: string; replies: Map<string, Reply>; model: string; context: number; lastAt: number; keptMinutes: number };
+type Seen = { file: string; offset: number; rest: string; replies: Map<string, Reply>; model: string; context: number; lastAt: number; keptMinutes: number; contextPercent: number };
+type Note = (state: Seen, line: string) => void;
 const seen = new Map<string, Seen>();
 
 function projectsFolder(): string {
@@ -108,7 +137,7 @@ function hourOf(stamp: unknown): number {
 
 const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) && value > 0 ? value : 0);
 
-// Takes in one line of a conversation file.
+// Takes in one line of a Claude Code conversation file.
 function note(state: Seen, line: string): void {
   let entry: { type?: unknown; timestamp?: unknown; message?: { id?: unknown; model?: unknown; usage?: Record<string, unknown> } };
   try {
@@ -148,6 +177,66 @@ function note(state: Seen, line: string): void {
   if (stored > 0) state.keptMinutes = hourly * 2 >= stored ? 60 : 5;
 }
 
+// Takes in one line of an Antigravity transcript: a model step has its counts.
+function noteAgy(state: Seen, line: string): void {
+  let step: { step_index?: unknown; created_at?: unknown; model?: unknown; input_tokens?: unknown; cache_read_tokens?: unknown; output_tokens?: unknown };
+  try {
+    step = JSON.parse(line);
+  } catch {
+    return;
+  }
+  if (!step || typeof step !== "object" || typeof step.step_index !== "number") return;
+  if (step.input_tokens === undefined && step.output_tokens === undefined) return;
+  const id = `step-${step.step_index}`;
+  const when = typeof step.created_at === "string" ? Date.parse(step.created_at) : NaN;
+  const reply: Reply = {
+    written: count(step.output_tokens),
+    fresh: count(step.input_tokens),
+    reread: count(step.cache_read_tokens),
+    day: dayOf(step.created_at),
+    hour: hourOf(step.created_at),
+    at: Number.isNaN(when) ? 0 : when,
+    input: count(step.input_tokens),
+    hourly: 0,
+    minutes: 0,
+    first: state.replies.size === 0 || state.replies.keys().next().value === id,
+  };
+  state.replies.set(id, reply);
+  if (typeof step.model === "string" && step.model) state.model = step.model;
+  state.context = reply.fresh + reply.reread;
+  if (reply.at) state.lastAt = Math.max(state.lastAt, reply.at);
+}
+
+// Takes in one line of a Kiro session's messages.jsonl: credits per prompt
+// turn, and how full the context is. Kiro writes no token counts.
+function noteKiro(state: Seen, line: string): void {
+  let entry: { id?: unknown; timestamp?: unknown; payload?: { type?: unknown; key?: unknown; value?: { usagePercentage?: unknown }; promptTurnSummaries?: unknown; requestIds?: unknown } };
+  try {
+    entry = JSON.parse(line);
+  } catch {
+    return;
+  }
+  const payload = entry?.payload;
+  if (!payload || typeof payload !== "object") return;
+  if (payload.type === "session_metadata" && payload.key === "contextUsage") {
+    const percent = payload.value?.usagePercentage;
+    if (typeof percent === "number" && Number.isFinite(percent)) state.contextPercent = percent;
+    return;
+  }
+  if (payload.type !== "usage_summary" || typeof entry.id !== "string") return;
+  const summaries = Array.isArray(payload.promptTurnSummaries) ? (payload.promptTurnSummaries as { unit?: unknown; usage?: unknown }[]) : [];
+  const credits = summaries.filter((s) => s && s.unit === "credit").reduce((sum, s) => sum + count(s.usage), 0);
+  const when = typeof entry.timestamp === "string" ? Date.parse(entry.timestamp) : NaN;
+  // One prompt turn may be several calls to the model; each is a reply, as for the others.
+  const calls = Array.isArray(payload.requestIds) ? Math.max(1, payload.requestIds.length) : 1;
+  state.replies.set(entry.id, {
+    written: 0, fresh: 0, reread: 0, input: 0, hourly: 0, minutes: 0, first: false,
+    day: dayOf(entry.timestamp), hour: hourOf(entry.timestamp), at: Number.isNaN(when) ? 0 : when,
+    credits, calls,
+  });
+  if (!Number.isNaN(when)) state.lastAt = Math.max(state.lastAt, when);
+}
+
 // True for a reply that stored most of a large conversation again.
 function cold(reply: Reply): boolean {
   const size = reply.fresh + reply.reread;
@@ -155,7 +244,7 @@ function cold(reply: Reply): boolean {
 }
 
 // Reads what has been added to a conversation file since the last look.
-function catchUp(sessionId: string, file: string): Seen {
+function catchUp(sessionId: string, file: string, noteLine: Note = note): Seen {
   let state = seen.get(sessionId);
   let size = 0;
   try {
@@ -165,7 +254,7 @@ function catchUp(sessionId: string, file: string): Seen {
   }
   // A new file, or one that shrank (it was rewritten): start again.
   if (!state || state.file !== file || size < state.offset) {
-    state = { file, offset: 0, rest: "", replies: new Map(), model: "", context: 0, lastAt: 0, keptMinutes: 60 };
+    state = { file, offset: 0, rest: "", replies: new Map(), model: "", context: 0, lastAt: 0, keptMinutes: 60, contextPercent: -1 };
     seen.set(sessionId, state);
   }
   if (size <= state.offset) return state;
@@ -180,7 +269,7 @@ function catchUp(sessionId: string, file: string): Seen {
       const text = state.rest + chunk.toString("utf8", 0, read);
       const lines = text.split("\n");
       state.rest = lines.pop() ?? ""; // a line still being written waits for its end
-      for (const line of lines) if (line.trim()) note(state, line);
+      for (const line of lines) if (line.trim()) noteLine(state, line);
     }
   } catch {
     // Unreadable right now: what was counted before still stands.
@@ -190,23 +279,66 @@ function catchUp(sessionId: string, file: string): Seen {
   return state;
 }
 
-export function agentUsage(name: string, sessionId: string | undefined, today = dayOf(new Date().toISOString()), projects?: string): AgentUsage {
+const AGY_BRAIN = join(homedir(), ".gemini", "antigravity-cli", "brain");
+const KIRO_SESSIONS = join(homedir(), ".kiro", "sessions");
+
+// Antigravity's transcript of a session: <brain>/<session id>/.system_generated/logs/transcript.jsonl.
+export function findAgyTranscript(sessionId: string, root = AGY_BRAIN): string | null {
+  if (!/^[A-Za-z0-9-]{8,64}$/.test(sessionId)) return null;
+  const file = join(root, sessionId, ".system_generated", "logs", "transcript.jsonl");
+  return existsSync(file) ? file : null;
+}
+
+// Kiro's record of a session: <sessions>/<folder>/<session id>/messages.jsonl,
+// where the folder is named by Kiro (from the project folder), so it is looked for.
+export function findKiroMessages(sessionId: string, root = KIRO_SESSIONS): string | null {
+  if (!/^[A-Za-z0-9_-]{8,80}$/.test(sessionId)) return null;
+  let folders: string[];
+  try {
+    folders = readdirSync(root);
+  } catch {
+    return null;
+  }
+  for (const folder of folders) {
+    const file = join(root, folder, sessionId, "messages.jsonl");
+    if (existsSync(file)) return file;
+  }
+  return null;
+}
+
+// Where each program keeps a session's record, and how to read a line of it.
+const READERS: Record<AgentKind, { find: (sessionId: string, root?: string) => string | null; note: Note }> = {
+  claude: { find: findConversation, note },
+  gemini: { find: findAgyTranscript, note: noteAgy },
+  kiro: { find: findKiroMessages, note: noteKiro },
+};
+
+// Whether a program reports token counts at all.
+export const REPORTS_TOKENS: Record<AgentKind, boolean> = { claude: true, gemini: true, kiro: false };
+
+// `projects` is the folder the program keeps its records in (for tests).
+export function agentUsage(name: string, sessionId: string | undefined, today = dayOf(new Date().toISOString()), projects?: string, kind: AgentKind = "claude"): AgentUsage {
   const usage: AgentUsage = {
-    name, found: false, model: "", context: 0, today: none(), all: none(),
+    name, kind, found: false, tokens: REPORTS_TOKENS[kind], credits: { today: 0, all: 0 }, contextPercent: -1, model: "", context: 0, today: none(), all: none(),
     coldToday: { turns: 0, tokens: 0 }, coldAll: { turns: 0, tokens: 0 }, storedHour: 0, storedMinutes: 0, unstored: 0, lastAt: 0, keptMinutes: 60,
   };
   if (!sessionId) return usage;
-  const known = seen.get(sessionId);
-  const file = known && existsSync(known.file) ? known.file : findConversation(sessionId, projects);
+  const reader = READERS[kind];
+  const key = kind === "claude" ? sessionId : `${kind}:${sessionId}`;
+  const known = seen.get(key);
+  const file = known && existsSync(known.file) ? known.file : reader.find(sessionId, projects);
   if (!file) return usage;
-  const state = catchUp(sessionId, file);
+  const state = catchUp(key, file, reader.note);
   usage.found = true;
   usage.model = state.model;
   usage.context = state.context;
+  usage.contextPercent = state.contextPercent;
   usage.lastAt = state.lastAt;
   usage.keptMinutes = state.keptMinutes;
   for (const reply of state.replies.values()) {
     const isToday = reply.day === today;
+    usage.credits.all += reply.credits ?? 0;
+    if (isToday) usage.credits.today += reply.credits ?? 0;
     if (cold(reply)) {
       for (const tally of isToday ? [usage.coldAll, usage.coldToday] : [usage.coldAll]) {
         tally.turns++;
@@ -222,7 +354,7 @@ export function agentUsage(name: string, sessionId: string | undefined, today = 
       bucket.written += reply.written;
       bucket.fresh += reply.fresh;
       bucket.reread += reply.reread;
-      bucket.replies++;
+      bucket.replies += reply.calls ?? 1;
     }
   }
   return usage;
@@ -242,6 +374,15 @@ function modelName(model: string): string {
   return match ? `${match[1]} ${match[2]}.${match[3]}` : model;
 }
 
+// 0.017, 0.43, 12.5 credits.
+export function credits(n: number): string {
+  return n < 1 ? n.toFixed(3) : n < 100 ? n.toFixed(2) : String(Math.round(n));
+}
+
+// Objects made before kinds existed count as Claude Code, which reports tokens.
+const kindOf = (a: AgentUsage): AgentKind => a.kind ?? "claude";
+const reportsTokens = (a: AgentUsage): boolean => a.tokens !== false;
+
 function parts(t: Tokens): string {
   return `${short(total(t))} (written ${short(t.written)}, new ${short(t.fresh)}, reread ${short(t.reread)})`;
 }
@@ -252,10 +393,14 @@ export function usageText(agents: AgentUsage[], teams: { lead: string; workers: 
   const sum = (list: AgentUsage[], which: "today" | "all"): Tokens =>
     list.reduce((acc, a) => ({ written: acc.written + a[which].written, fresh: acc.fresh + a[which].fresh, reread: acc.reread + a[which].reread, replies: acc.replies + a[which].replies }), none());
   const lines: string[] = [];
-  const today = sum(agents, "today");
-  const all = sum(agents, "all");
+  // A program that reports no tokens (Kiro) is left out of the token totals, not counted as 0.
+  const counted = agents.filter(reportsTokens);
+  const uncounted = agents.filter((a) => !reportsTokens(a));
+  const today = sum(counted, "today");
+  const all = sum(counted, "all");
   lines.push(`Today: ${parts(today)} in ${today.replies} replies.`);
   lines.push(`All time, these agents: ${parts(all)} in ${all.replies} replies.`);
+  if (uncounted.length > 0) lines.push(`Not in these totals: ${uncounted.map((a) => `${a.name} (${KIND_NAMES[kindOf(a)]})`).join(", ")}. Tokens not reported: that program reports credits instead.`);
   // What the count hides. A reread token is the cheapest there is (at list price about 1/200 of a written
   // one on the newest models); a stored one costs 50 to 80 times a reread, and a written one the most.
   const add = (pick: (a: AgentUsage) => number) => agents.reduce((sum, a) => sum + pick(a), 0);
@@ -279,6 +424,26 @@ export function usageText(agents: AgentUsage[], teams: { lead: string; workers: 
     lines.push("");
   }
 
+  // Side by side, one line per program, when more than Claude Code is running.
+  const kinds = [...new Set(agents.map(kindOf))];
+  if (kinds.some((k) => k !== "claude")) {
+    lines.push("BY PROGRAM (side by side)");
+    for (const kind of (["claude", "gemini", "kiro"] as AgentKind[]).filter((k) => kinds.includes(k))) {
+      const mine = agents.filter((a) => kindOf(a) === kind);
+      const n = `${mine.length} agent${mine.length === 1 ? "" : "s"}`;
+      if (!mine.some(reportsTokens)) {
+        const c = (which: "today" | "all") => mine.reduce((x, a) => x + (a.credits?.[which] ?? 0), 0);
+        const r = (which: "today" | "all") => mine.reduce((x, a) => x + a[which].replies, 0);
+        lines.push(`  ${KIND_NAMES[kind]}, ${n}: tokens not reported; today ${credits(c("today"))} credits in ${r("today")} replies, all time ${credits(c("all"))} credits in ${r("all")} replies`);
+        continue;
+      }
+      const t = sum(mine, "today");
+      const a = sum(mine, "all");
+      lines.push(`  ${KIND_NAMES[kind]}, ${n}: today ${parts(t)} in ${t.replies} replies; all time ${short(total(a))} in ${a.replies} replies`);
+    }
+    lines.push("");
+  }
+
   lines.push("AGENTS (heaviest today first)");
   const ordered = [...agents].sort((a, b) => total(b.today) - total(a.today) || total(b.all) - total(a.all) || a.name.localeCompare(b.name));
   for (const a of ordered) {
@@ -286,16 +451,24 @@ export function usageText(agents: AgentUsage[], teams: { lead: string; workers: 
       lines.push(`  ${a.name}: nothing counted yet (it has not replied, or its conversation file was not found)`);
       continue;
     }
-    lines.push(`  ${a.name}: today ${parts(a.today)}, ${a.today.replies} replies`);
+    const label = kindOf(a) === "claude" ? a.name : `${a.name} (${KIND_NAMES[kindOf(a)]})`;
+    if (!reportsTokens(a)) {
+      lines.push(`  ${label}: tokens not reported; today ${credits(a.credits.today)} credits in ${a.today.replies} replies`);
+      lines.push(`      all time ${credits(a.credits.all)} credits in ${a.all.replies} replies${a.contextPercent >= 0 ? `; context ${a.contextPercent < 10 ? a.contextPercent.toFixed(1) : Math.round(a.contextPercent)}% full` : ""}`);
+      continue;
+    }
+    lines.push(`  ${label}: today ${parts(a.today)}, ${a.today.replies} replies`);
     lines.push(`      all time ${short(total(a.all))} in ${a.all.replies} replies; context now ${short(a.context)}${a.model ? "; " + modelName(a.model) : ""}`);
     // A long conversation is reread whole at every step. Say so where it is costing the most.
     if (a.context >= HEAVY) lines.push(`      every step rereads ${short(a.context)}: a fresh start would bring that to about ${short(FRESH)}`);
     if (a.coldAll.turns > 0) lines.push(`      cold rebuilds: ${a.coldToday.turns} today (${short(a.coldToday.tokens)} stored again), ${a.coldAll.turns} in all (${short(a.coldAll.tokens)})`);
-    if (a.context >= COLD_SIZE && a.lastAt && !isWarm(a.lastAt, a.keptMinutes, now, 0)) lines.push(`      its stored conversation has run out: the next prompt stores ${short(a.context)} again. A fresh start now costs nothing extra.`);
+    // How long a stored conversation lasts is known for Claude Code only.
+    if (kindOf(a) === "claude" && a.context >= COLD_SIZE && a.lastAt && !isWarm(a.lastAt, a.keptMinutes, now, 0)) lines.push(`      its stored conversation has run out: the next prompt stores ${short(a.context)} again. A fresh start now costs nothing extra.`);
   }
   lines.push("");
   lines.push("Written is what an agent wrote. New is what it read for the first time. Reread is the conversation so far, read again from the cache: the largest number and the cheapest kind.");
   lines.push("Counted from each agent's own conversation file on this PC. These are tokens, not money. A conversation that was removed is no longer counted.");
+  if (kinds.some((k) => k !== "claude")) lines.push("A reply is one call to the model. Gemini (Antigravity) reports no stored tokens: its new tokens are all input read for the first time. Kiro reports credits, its plan's unit, and no tokens.");
   return lines.join("\n");
 }
 
@@ -333,7 +506,9 @@ function loadLedger(file: string): Ledger {
 
 export type HistoryOptions = {
   // The agents running now: whose conversation is whose, and the folders they work in or came from.
-  agents: { name: string; sessionId: string | undefined; folders: string[] }[];
+  // `kind` left out is Claude Code. Other programs' agents are counted from their own records
+  // while they run (Kiro's not at all: it reports no tokens).
+  agents: { name: string; sessionId: string | undefined; folders: string[]; kind?: AgentKind }[];
   // The folder workers' copies live in (<brain folder>/work), and other folders of the brain's own agents.
   workFolder: string;
   ownFolders: string[];
@@ -343,6 +518,7 @@ export type HistoryOptions = {
   days?: number;
   today?: string;
   projects?: string;
+  agyRoot?: string;
 };
 
 export function usageHistory(options: HistoryOptions): History {
@@ -352,7 +528,7 @@ export function usageHistory(options: HistoryOptions): History {
   const book = ledger;
 
   const nameOf = new Map<string, string>();
-  for (const agent of options.agents) if (agent.sessionId) nameOf.set(agent.sessionId, agent.name);
+  for (const agent of options.agents) if (agent.sessionId && (agent.kind ?? "claude") === "claude") nameOf.set(agent.sessionId, agent.name);
   const workPrefix = conversationFolder(options.workFolder) + "-";
   const named = new Map(Object.entries(options.named ?? {}).map(([folder, name]) => [conversationFolder(folder), name]));
   const wanted = new Set<string>([...options.agents.flatMap((a) => a.folders), ...options.ownFolders].map(conversationFolder).concat([...named.keys()]));
@@ -390,6 +566,25 @@ export function usageHistory(options: HistoryOptions): History {
       }
       book.sessions[sessionId] = { who, days };
     }
+  }
+
+  // Antigravity agents running now: their transcripts are kept per session, not per folder.
+  for (const agent of options.agents) {
+    if (agent.kind !== "gemini" || !agent.sessionId) continue;
+    const file = findAgyTranscript(agent.sessionId, options.agyRoot);
+    if (!file) continue;
+    const state = catchUp(`gemini:${agent.sessionId}`, file, noteAgy);
+    const days: Record<string, [number, number, number, number]> = {};
+    for (const reply of state.replies.values()) {
+      if (!reply.day) continue;
+      const sum = (days[reply.day] ??= [0, 0, 0, 0]);
+      sum[0] += reply.written;
+      sum[1] += reply.fresh;
+      sum[2] += reply.reread;
+      sum[3]++;
+      if (reply.day === today) hours[reply.hour] = (hours[reply.hour] ?? 0) + reply.written + reply.fresh + reply.reread;
+    }
+    if (Object.keys(days).length) book.sessions[`gemini:${agent.sessionId}`] = { who: agent.name, days };
   }
 
   if (options.ledgerFile) {

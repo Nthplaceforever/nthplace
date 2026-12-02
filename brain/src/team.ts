@@ -494,7 +494,7 @@ function feed(worker: string, attempt = 0): void {
     const want = levelChoice(next.level);
     const model = choiceFor(agent, "model", want.model);
     const limit = typeof saved.freshAbove === "number" ? saved.freshAbove : DEFAULT_FRESH_ABOVE;
-    const context = limit > 0 ? agentUsage(worker, agent.sessionId).context : 0;
+    const context = limit > 0 ? agentUsage(worker, agent.sessionId, undefined, undefined, agent.kind).context : 0;
     const changeModel = model !== null && model.now !== model.want;
     const tooLong = limit > 0 && context > limit;
     const effort = choiceFor(agent, "effort", want.effort);

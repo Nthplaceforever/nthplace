@@ -539,7 +539,8 @@ or "Refused by the gatekeeper: " (as it does "Allowed by the lead: ").
 
 Brain to viewer, for each agent: when its turn ends, on connect, and every five
 minutes. `idleSeconds` is how long ago the agent last replied, measured by the
-brain when the message is sent (-1 if it has not replied yet); a viewer counts
+brain when the message is sent (-1 if it has not replied yet, and always -1 for a Gemini or Kiro agent, whose
+stored-conversation time is not known); a viewer counts
 on from the moment it receives the message, so its own clock need not be
 right. `keptMinutes` is how long the service keeps the agent's conversation
 stored after a reply (60 or 5). `context` is the conversation's size in tokens.
@@ -555,6 +556,14 @@ each team, then each agent (today, all time, replies, how full its context is,
 its model), heaviest today first. The counts are read from each agent's own
 conversation file on the PC (`brain/src/usage.ts`); nothing is estimated and
 nothing is sent anywhere. They are tokens, not money.
+
+When agents of more than one program run, the text also has a `BY PROGRAM
+(side by side)` section, one line per program, and each non-Claude agent is
+named with its program, e.g. `gem (Gemini): ...`. Gemini (Antigravity) agents
+are counted in tokens like Claude Code's. Kiro reports no tokens: its agents
+say `tokens not reported` and show Kiro's credits and how full its context is
+(a percent) instead, and they are left out of the token totals (a line under
+the totals names them), never counted as 0. The message shapes did not change.
 
 ## Rooms
 

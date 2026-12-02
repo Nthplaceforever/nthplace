@@ -510,10 +510,10 @@ function handle(ws: WebSocket, raw: string, agents: Map<string, Agent>, options:
       } else if (msg.kind === "usage") {
         // Tokens used by each agent, read from the agents' own conversation files (usage.ts).
         const teams = teamMessages().flatMap((m) => (m.type === "team" ? (m.teams ?? [{ lead: m.lead, workers: m.workers }]) : []));
-        const used = [...agents.values()].map((a) => agentUsage(a.name, a.sessionId));
+        const used = [...agents.values()].map((a) => agentUsage(a.name, a.sessionId, undefined, undefined, a.kind));
         // Over time: every conversation kept for the folders these agents work in or came from.
         const history = usageHistory({
-          agents: [...agents.values()].map((a) => ({ name: a.name, sessionId: a.sessionId, folders: [a.cwd, ...(a.workspace ? [a.workspace.home] : [])] })),
+          agents: [...agents.values()].map((a) => ({ name: a.name, sessionId: a.sessionId, kind: a.kind, folders: [a.cwd, ...(a.workspace ? [a.workspace.home] : [])] })),
           workFolder: join(DIR, "work"),
           ownFolders: [join(DIR, "guide")],
           named: { [join(DIR, "gatekeeper")]: "gatekeeper" },
