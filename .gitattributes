@@ -1,3 +1,7 @@
 
 # Shell scripts run on Linux servers: always LF.
 *.sh text eol=lf
+# Windows batch files must reach people with Windows line endings: cmd.exe can
+# misread labels in a file with Unix ones, and a ZIP from GitHub keeps the bytes
+# as stored.
+*.cmd -text
