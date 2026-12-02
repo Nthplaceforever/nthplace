@@ -20,7 +20,6 @@ namespace Nthplace
     //   PgUp / PgDn / wheel       scroll its output; End jumps to the newest
     //   Ctrl+= / Ctrl+- / Ctrl+0  make its terminal larger / smaller / automatic
     //   Ctrl+arrows / Ctrl+L      stretch its terminal / flip wide and tall (TerminalShape)
-    //   Ctrl+H                    hide or show the status strip (Hud)
     //   Ctrl+T                    add an agent (type name=folder, Enter)
     //   Ctrl+P                    forget the paired PC and look for one again
     //   Ctrl+M or the Menu key    unfold the agent's shape into its menu:

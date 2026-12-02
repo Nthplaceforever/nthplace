@@ -20,7 +20,8 @@ import { DIR } from "./store.ts";
 // The headset checks everything again; it trusts nothing from here.
 
 export const FORMAT = 1;
-export const MAX_BYTES = 64 * 1024;
+// A room with its own meshes and paths is bigger than one made of named shapes.
+export const MAX_BYTES = 256 * 1024;
 const MOST_STARS = 10_000; // field plus band
 const BUDGET = 100;
 const STAR_CEILING = 0.7;
@@ -44,7 +45,16 @@ const KINDS: Record<string, { color: number[]; velocity: number[]; wander: numbe
 const MOST_GLOW = 2.5; // cover of `blend: add` geometry
 const SPLIT_ABOVE = 10_000; // a layer with more triangles is drawn as four
 const REACH = 60; // nothing further than this from the centre
-const SHAPES = ["box", "frame", "cylinder", "cone", "ball", "crystal", "ring", "card", "blade", "tree"];
+const SHAPES = ["box", "frame", "cylinder", "cone", "ball", "crystal", "ring", "card", "blade", "tree", "mesh", "tube", "terrain"];
+// Shapes whose form is given as data in the recipe, not named. The headset has
+// the same limits in RoomRecipe.cs; change both together.
+const MESH_MOST_VERTICES = 2000; // per layer
+const MESH_MOST_TRIANGLES = 4000; // per layer, before copies
+const MESH_REACH = 40; // a mesh's own points, in metres before `size`
+const TUBE_MOST_POINTS = 64;
+const TERRAIN_MOST_RESOLUTION = 64; // rings; a terrain has 4 x resolution x (2 x resolution - 1) triangles
+const TERRAIN_WIDEST = 120; // a terrain's size x and z; everything else is 40 at most
+const PATTERNS = ["none", "stripes", "checker", "noise", "rings", "gradient"];
 
 // Sections of the format that this version cannot build yet. A recipe that
 // has one is refused, because the headset would silently leave it out.
@@ -172,6 +182,95 @@ function point(value: unknown, at: string, low: number, high: number, fallback: 
   });
 }
 
+// A flat list of numbers, `per` to an item (three for a point): [x, y, z, x, y, z, ...].
+// Unity cannot read a list of lists, so the format never has one. Gives [] when
+// anything is wrong, with the problem named; numbers outside their range are
+// errors here, not clamped, because a mesh nudged point by point is not the
+// mesh that was meant.
+function numbers(value: unknown, at: string, per: number, least: number, most: number, low: number, high: number, whole: boolean, what: string, notes: Notes): number[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value)) {
+    notes.errors.push(`${at} must be a flat list of numbers: [${per === 3 ? "x, y, z, x, y, z" : "a, b, c, a, b, c"}, ...]`);
+    return [];
+  }
+  if (value.some((v) => Array.isArray(v))) {
+    notes.errors.push(`${at} must be one flat list: write [x, y, z, x, y, z, ...], not [[x, y, z], ...]`);
+    return [];
+  }
+  if (value.length % per !== 0) {
+    notes.errors.push(`${at} has ${value.length} numbers; it must be a multiple of ${per}`);
+    return [];
+  }
+  const items = value.length / per;
+  if (items > most) {
+    notes.errors.push(`${at} has ${items} ${what}; the most is ${most}`);
+    return [];
+  }
+  if (items < least) {
+    notes.errors.push(`${at} has ${items} ${what}; it needs at least ${least}`);
+    return [];
+  }
+  for (let i = 0; i < value.length; i++) {
+    const v = value[i];
+    if (typeof v !== "number" || !Number.isFinite(v)) {
+      notes.errors.push(`${at}[${i}] must be a number`);
+      return [];
+    }
+    if (whole && !Number.isInteger(v)) {
+      notes.errors.push(`${at}[${i}] must be a whole number`);
+      return [];
+    }
+    if (v < low || v > high) {
+      notes.errors.push(`${at}[${i}] is ${v}, outside ${low} to ${high}`);
+      return [];
+    }
+  }
+  return value as number[];
+}
+
+// A colour that may be left out, which `[]` also means.
+function optionalColour(value: unknown, at: string, notes: Notes): number[] {
+  if (Array.isArray(value) && value.length === 0) return [];
+  return colour(value, at, 0, 1, [], notes);
+}
+
+// Points along a tube's path, smoothed (centripetal Catmull-Rom), `steps` to
+// each span. The headset makes the same points (RoomShape.TubeCurve).
+export function tubeCurve(path: number[], closed: boolean, steps: number): number[][] {
+  const n = path.length / 3;
+  if (n < 2) return [];
+  const at = (i: number) => [path[3 * i]!, path[3 * i + 1]!, path[3 * i + 2]!];
+  const get = (i: number): number[] => {
+    if (closed) return at(((i % n) + n) % n);
+    if (i < 0) return at(0).map((v, k) => 2 * v - at(1)[k]!);
+    if (i >= n) return at(n - 1).map((v, k) => 2 * v - at(n - 2)[k]!);
+    return at(i);
+  };
+  const spans = closed ? n : n - 1;
+  const out: number[][] = [];
+  for (let s = 0; s < spans; s++) {
+    const p = [get(s - 1), get(s), get(s + 1), get(s + 2)];
+    const last = !closed && s === spans - 1 ? steps : steps - 1;
+    for (let k = 0; k <= last; k++) out.push(catmullRom(p[0]!, p[1]!, p[2]!, p[3]!, k / steps));
+  }
+  return out;
+}
+
+function catmullRom(p0: number[], p1: number[], p2: number[], p3: number[], u: number): number[] {
+  const gap = (a: number[], b: number[]) => Math.max(1e-4, Math.sqrt(Math.hypot(b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!)));
+  const t1 = gap(p0, p1);
+  const t2 = t1 + gap(p1, p2);
+  const t3 = t2 + gap(p2, p3);
+  const t = t1 + (t2 - t1) * u;
+  const mix = (a: number[], b: number[], ta: number, tb: number) => a.map((v, k) => ((tb - t) / (tb - ta)) * v + ((t - ta) / (tb - ta)) * b[k]!);
+  const a1 = mix(p0, p1, 0, t1);
+  const a2 = mix(p1, p2, t1, t2);
+  const a3 = mix(p2, p3, t2, t3);
+  const b1 = mix(a1, a2, 0, t2);
+  const b2 = mix(a2, a3, t1, t3);
+  return mix(b1, b2, t1, t2);
+}
+
 type Layer = ReturnType<typeof layerOf>;
 
 // A ball has at least two stacks, or it would have no body.
@@ -195,7 +294,7 @@ export function trianglesEach(shape: string, segments: number): number {
 
 // One geometry layer: a shape, copied by a layout (docs/rooms-plan.md 1.7).
 function layerOf(item: Fields, at: string, notes: Notes) {
-  section(item, at, ["name", "shape", "size", "segments", "thickness", "color", "color2", "shading", "blend", "layout", "jitter", "mirror", "motion"], notes);
+  section(item, at, ["name", "shape", "size", "segments", "thickness", "color", "color2", "shading", "blend", "layout", "jitter", "mirror", "motion", "mesh", "tube", "terrain", "pattern"], notes);
   // How the whole layer moves or dims (docs/rooms-plan.md 1.8).
   const motion = list(item.motion, `${at}.motion`, 2, notes, (m, mAt) => {
     section(m, mAt, ["type", "axis", "speed", "amount", "phase"], notes);
@@ -228,10 +327,77 @@ function layerOf(item: Fields, at: string, notes: Notes) {
   }
   const colour1 = colour(item.color, `${at}.color`, 0, 1, [0.2, 0.2, 0.22], notes);
   const radius = number(l, "radius", `${at}.layout`, 3, 60, 8, notes);
+  // A terrain may be wider than other shapes: it is the land itself.
+  let size = point(item.size, `${at}.size`, 0.01, shape === "terrain" ? TERRAIN_WIDEST : 40, shape === "terrain" ? [60, 6, 60] : [1, 1, 1], notes);
+  if (size[1]! > 40) {
+    notes.warnings.push(`${at}.size has ${size[1]} for its height, outside 0.01 to 40; using 40`);
+    size = [size[0]!, 40, size[2]!];
+  }
+
+  // Shapes given as data. Each section is read only for its own shape.
+  const ms = section(item.mesh, `${at}.mesh`, ["vertices", "triangles", "colors", "smooth"], notes);
+  const tb = section(item.tube, `${at}.tube`, ["path", "radius", "width", "ribbon", "steps", "closed", "taper"], notes);
+  const tr = section(item.terrain, `${at}.terrain`, ["resolution", "octaves", "scale", "ridges", "terraces", "bowl", "colors", "cliffColor"], notes);
+  const pt = section(item.pattern, `${at}.pattern`, ["type", "scale", "color", "color2", "axis"], notes);
+  for (const [key, o] of [["smooth", ms], ["ribbon", tb], ["closed", tb]] as const) {
+    if (o[key] !== undefined && typeof o[key] !== "boolean") notes.errors.push(`${at}.${o === ms ? "mesh" : "tube"}.${key} must be true or false`);
+  }
+  const mesh = { vertices: [] as number[], triangles: [] as number[], colors: [] as number[], smooth: ms.smooth === true };
+  if (shape === "mesh") {
+    if (item.mesh === undefined || ms.vertices === undefined || ms.triangles === undefined) notes.errors.push(`${at}.mesh is missing: { "vertices": [x, y, z, ...], "triangles": [a, b, c, ...] }`);
+    mesh.vertices = numbers(ms.vertices, `${at}.mesh.vertices`, 3, 3, MESH_MOST_VERTICES, -MESH_REACH, MESH_REACH, false, "vertices", notes);
+    const count = mesh.vertices.length / 3;
+    mesh.triangles = numbers(ms.triangles, `${at}.mesh.triangles`, 3, 1, MESH_MOST_TRIANGLES, 0, Math.max(0, count - 1), true, "triangles", notes);
+    if (count === 0) mesh.triangles = [];
+    if (ms.colors !== undefined && !(Array.isArray(ms.colors) && ms.colors.length === 0)) {
+      mesh.colors = numbers(ms.colors, `${at}.mesh.colors`, 3, 0, MESH_MOST_VERTICES, 0, 1, false, "colours", notes);
+      if (mesh.colors.length > 0 && mesh.colors.length !== mesh.vertices.length) {
+        notes.errors.push(`${at}.mesh.colors has ${mesh.colors.length / 3} colours for ${count} vertices; give one [r, g, b] for each vertex, or leave it out`);
+        mesh.colors = [];
+      }
+    }
+  }
+  const tube = {
+    path: [] as number[],
+    radius: number(tb, "radius", `${at}.tube`, 0.005, 5, 0.1, notes),
+    width: number(tb, "width", `${at}.tube`, 0.01, 20, 1, notes),
+    ribbon: tb.ribbon === true,
+    steps: number(tb, "steps", `${at}.tube`, 1, 16, 6, notes, true),
+    closed: tb.closed === true,
+    taper: number(tb, "taper", `${at}.tube`, 0, 1, 0, notes),
+  };
+  if (shape === "tube") {
+    if (tb.path === undefined) notes.errors.push(`${at}.tube.path is missing: [x, y, z, x, y, z, ...], 2 to ${TUBE_MOST_POINTS} points`);
+    tube.path = numbers(tb.path, `${at}.tube.path`, 3, tube.closed ? 3 : 2, TUBE_MOST_POINTS, -REACH, REACH, false, "points", notes);
+  }
+  const terrainColours = list(tr.colors, `${at}.terrain.colors`, 6, notes, (s, sAt) => {
+    section(s, sAt, ["at", "color"], notes);
+    if (s.color === undefined) notes.errors.push(`${sAt}.color is missing`);
+    return { at: number(s, "at", sAt, 0, 1, 0, notes), color: colour(s.color, `${sAt}.color`, 0, 1, [0, 0, 0], notes) };
+  });
+  rising(terrainColours, `${at}.terrain.colors`, notes);
+  const terrain = {
+    resolution: number(tr, "resolution", `${at}.terrain`, 8, TERRAIN_MOST_RESOLUTION, 32, notes, true),
+    octaves: number(tr, "octaves", `${at}.terrain`, 1, 6, 4, notes, true),
+    scale: number(tr, "scale", `${at}.terrain`, 2, 100, 20, notes),
+    ridges: number(tr, "ridges", `${at}.terrain`, 0, 1, 0, notes),
+    terraces: number(tr, "terraces", `${at}.terrain`, 0, 16, 0, notes, true),
+    bowl: number(tr, "bowl", `${at}.terrain`, 0, 1, 0, notes),
+    colors: terrainColours,
+    cliffColor: optionalColour(tr.cliffColor, `${at}.terrain.cliffColor`, notes),
+  };
+  if (shape === "terrain" && motion.some((m) => m.type === "drift" || m.type === "rotate")) notes.errors.push(`${at}.motion: a terrain cannot drift or rotate (it is the land around the user); pulse and flicker are fine`);
+  const pattern = {
+    type: choice(pt, "type", `${at}.pattern`, PATTERNS, "none", notes),
+    scale: number(pt, "scale", `${at}.pattern`, 0.05, 40, 1, notes),
+    color: optionalColour(pt.color, `${at}.pattern.color`, notes),
+    color2: optionalColour(pt.color2, `${at}.pattern.color2`, notes),
+    axis: choice(pt, "axis", `${at}.pattern`, ["x", "y", "z"], "y", notes),
+  };
   return {
     name: typeof item.name === "string" ? item.name : "",
     shape,
-    size: point(item.size, `${at}.size`, 0.01, 40, [1, 1, 1], notes),
+    size,
     segments: number(item, "segments", at, 3, shape === "ring" ? 64 : 16, 8, notes, true),
     thickness: number(item, "thickness", at, 0.005, 1, 0.05, notes),
     color: colour1,
@@ -263,7 +429,49 @@ function layerOf(item: Fields, at: string, notes: Notes) {
       dim: number(m, "dim", `${at}.mirror`, 0, 1, 0.6, notes),
     },
     motion,
+    mesh,
+    tube,
+    terrain,
+    pattern,
   };
+}
+
+// Triangles in one copy of a layer.
+export function shapeTriangles(layer: Pick<Layer, "shape" | "segments" | "mesh" | "tube" | "terrain">): number {
+  switch (layer.shape) {
+    case "mesh":
+      return layer.mesh.triangles.length / 3;
+    case "tube": {
+      const n = layer.tube.path.length / 3;
+      if (n < 2) return 0;
+      const quads = (layer.tube.closed ? n : n - 1) * layer.tube.steps;
+      return layer.tube.ribbon ? 2 * quads : 2 * layer.segments * quads + (layer.tube.closed ? 0 : 2 * layer.segments);
+    }
+    case "terrain": {
+      const r = layer.terrain.resolution;
+      return 4 * r * (2 * r - 1);
+    }
+    default:
+      return trianglesEach(layer.shape, layer.segments);
+  }
+}
+
+// Half the size of one copy along each axis, about its own centre: for the
+// named shapes half of `size`; for the shapes given as data, from the data.
+export function layerExtent(layer: Pick<Layer, "shape" | "size" | "mesh" | "tube">): number[] {
+  const { size } = layer;
+  const furthest = (points: number[][]) => [0, 1, 2].map((k) => points.reduce((most, p) => Math.max(most, Math.abs(p[k]!)), 0));
+  if (layer.shape === "mesh") {
+    const points: number[][] = [];
+    for (let i = 0; i < layer.mesh.vertices.length; i += 3) points.push(layer.mesh.vertices.slice(i, i + 3));
+    return furthest(points).map((v, k) => v * size[k]!);
+  }
+  if (layer.shape === "tube") {
+    const thick = layer.tube.ribbon ? layer.tube.width / 2 : layer.tube.radius;
+    return furthest(tubeCurve(layer.tube.path, layer.tube.closed, layer.tube.steps)).map((v, k) => v * size[k]! + thick);
+  }
+  if (layer.shape === "terrain") return [size[0]! / 2, size[1]!, size[2]! / 2];
+  return size.map((v) => v / 2);
 }
 
 // One emitter of particles (docs/rooms-plan.md 1.9).
@@ -305,16 +513,21 @@ const length = (v: number[]) => Math.hypot(...v);
 // What a layer adds up to: copies and triangles after mirroring, how much of
 // the view its glow covers, and the furthest any copy can be from the centre.
 export function layerCost(layer: Layer): { copies: number; triangles: number; draws: number; glow: number; far: number } {
-  const { layout, jitter, size } = layer;
+  const { layout, jitter } = layer;
   const plain = layout.type === "grid" ? layout.count[0]! * layout.count[1]! * layout.count[2]! : layout.type === "single" ? 1 : layout.number;
   const copies = plain * 2 ** layer.mirror.axes.length;
-  const triangles = copies * trianglesEach(layer.shape, layer.segments);
+  const triangles = copies * shapeTriangles(layer);
   const scale = Math.max(jitter.scaleMin, jitter.scaleMax);
   const centre = layout.center;
   const ringLike = layout.type === "ring" || layout.type === "scatter";
   const distance = Math.max(3, ringLike ? layout.radius : length(centre));
+  // The named shapes fill `size`; the others are measured from their data.
+  const extent = layerExtent(layer);
+  const size = SHAPES.indexOf(layer.shape) < 10 ? layer.size : extent.map((v) => 2 * v);
   const glow = layer.blend === "add" ? (copies * Math.max(size[0]!, size[2]!) * scale * size[1]! * scale) / (distance * distance) : 0;
-  const half = 0.5 * length(size) * scale + length(jitter.position);
+  // A terrain is a disc, not a box: its furthest point is on its rim.
+  const reach = layer.shape === "terrain" ? Math.hypot(Math.max(extent[0]!, extent[2]!), extent[1]!) : length(extent);
+  const half = reach * scale + length(jitter.position);
   let far: number;
   if (layout.type === "grid") {
     const extent = [0, 1, 2].map((i) => ((layout.count[i]! - 1) * layout.spacing[i]!) / 2);

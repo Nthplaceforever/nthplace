@@ -1,0 +1,172 @@
+{
+ "format": 1,
+ "id": "canyon-dusk",
+ "name": "Canyon at Dusk",
+ "description": "A stepped red canyon as the sun goes, a cold river curling behind you.",
+ "seed": 811,
+ "background": [0.03, 0.02, 0.03],
+ "keepClear": 3.5,
+ "arrive": {
+  "type": "rise",
+  "seconds": 4
+ },
+ "sky": {
+  "gradient": [
+   {
+    "at": -20,
+    "color": [0.12, 0.05, 0.04]
+   },
+   {
+    "at": 0,
+    "color": [0.78, 0.38, 0.16]
+   },
+   {
+    "at": 6,
+    "color": [0.62, 0.3, 0.2]
+   },
+   {
+    "at": 18,
+    "color": [0.3, 0.16, 0.22]
+   },
+   {
+    "at": 45,
+    "color": [0.08, 0.07, 0.16]
+   },
+   {
+    "at": 90,
+    "color": [0.025, 0.03, 0.07]
+   }
+  ],
+  "stars": {
+   "count": 900,
+   "levelMin": 0.05,
+   "levelMax": 0.3
+  },
+  "bright": {
+   "count": 2,
+   "apartDeg": 50,
+   "scaleMin": 0.5,
+   "scaleMax": 0.8
+  }
+ },
+ "haze": {
+  "color": [0.3, 0.15, 0.11],
+  "start": 18,
+  "end": 62,
+  "amount": 0.55
+ },
+ "lights": {
+  "ambient": [0.46, 0.34, 0.38],
+  "sun": {
+   "color": [1, 0.62, 0.36],
+   "intensity": 1.1,
+   "bearingDeg": 120,
+   "elevationDeg": 9
+  }
+ },
+ "geometry": [
+  {
+   "name": "land",
+   "shape": "terrain",
+   "size": [104, 26, 104],
+   "color": [0.36, 0.13, 0.07],
+   "terrain": {
+    "resolution": 64,
+    "octaves": 5,
+    "scale": 26,
+    "ridges": 0.35,
+    "terraces": 7,
+    "bowl": 0.92,
+    "colors": [
+     {
+      "at": 0,
+      "color": [0.62, 0.4, 0.26]
+     },
+     {
+      "at": 0.08,
+      "color": [0.55, 0.28, 0.16]
+     },
+     {
+      "at": 0.3,
+      "color": [0.5, 0.18, 0.08]
+     },
+     {
+      "at": 0.6,
+      "color": [0.66, 0.33, 0.14]
+     },
+     {
+      "at": 1,
+      "color": [0.8, 0.62, 0.42]
+     }
+    ],
+    "cliffColor": [0.42, 0.14, 0.07]
+   },
+   "pattern": {
+    "type": "noise",
+    "scale": 5
+   }
+  },
+  {
+   "name": "river",
+   "shape": "tube",
+   "color": [0.2, 0.55, 0.62],
+   "color2": [0.45, 0.75, 0.78],
+   "shading": "flat",
+   "tube": {
+    "path": [4.1, 0.06, 7.1, 8.19, 0.06, 4.73, 8.87, 0.06, 0, 6.33, 0.06, -3.65, 3.53, 0.06, -6.11, 0, 0.06, -8.48, -4.75, 0.06, -8.23, -7.46, 0.06, -4.31, -7.12, 0.06, 0, -6.24, 0.06, 3.6, -4.37, 0.06, 7.57],
+    "ribbon": true,
+    "width": 2.4,
+    "steps": 8,
+    "taper": 0.5
+   }
+  },
+  {
+   "name": "arches",
+   "shape": "tube",
+   "segments": 12,
+   "color": [0.62, 0.36, 0.2],
+   "color2": [0.7, 0.44, 0.26],
+   "tube": {
+    "path": [-2.2, -0.2, 0, -1.9, 2.4, 0, -0.8, 3.8, 0, 0.8, 3.8, 0, 1.9, 2.4, 0, 2.2, -0.2, 0],
+    "radius": 0.42,
+    "steps": 10
+   },
+   "pattern": {
+    "type": "stripes",
+    "scale": 0.7,
+    "axis": "y",
+    "color2": [0.44, 0.22, 0.12]
+   },
+   "layout": {
+    "type": "ring",
+    "number": 3,
+    "radius": 9,
+    "bearingDeg": 180,
+    "arcDeg": 150
+   }
+  }
+ ],
+ "particles": [
+  {
+   "kind": "dust",
+   "count": 160,
+   "size": 0.012,
+   "color": [0.6, 0.38, 0.26],
+   "region": {
+    "shape": "box",
+    "center": [0, 2, 0],
+    "size": [24, 5, 24]
+   }
+  }
+ ],
+ "sound": [
+  {
+   "bed": "wind",
+   "volume": 0.14
+  },
+  {
+   "bed": "stream",
+   "volume": 0.16
+  }
+ ]
+}

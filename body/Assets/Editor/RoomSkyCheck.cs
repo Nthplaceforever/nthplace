@@ -25,7 +25,7 @@ namespace Nthplace.EditorTools
         public static void Run()
         {
             var problems = new List<string>();
-            try { Check(problems); CheckShapes(problems); CheckLife(problems); }
+            try { Check(problems); CheckShapes(problems); CheckLife(problems); CheckData(problems); }
             catch (Exception e) { problems.Add("the check itself failed: " + e); }
             foreach (string problem in problems) Debug.LogError("[Nthplace] sky check: " + problem);
             Debug.Log(problems.Count == 0 ? "[Nthplace] sky check: PASS" : "[Nthplace] sky check: FAIL (" + problems.Count + ")");
@@ -333,6 +333,141 @@ namespace Nthplace.EditorTools
             if (RoomRecipe.Read(turning.Replace("\"rotate\"", "\"spin\""), out error) != null) problems.Add("an unknown motion was accepted");
             if (RoomRecipe.Read("{\"format\":1,\"id\":\"p\",\"name\":\"P\",\"particles\":[{\"kind\":\"dust\",\"count\":800},{\"kind\":\"dust\",\"count\":800}]}", out error) != null) problems.Add("1600 particles were accepted");
             if (RoomRecipe.Read("{\"format\":1,\"id\":\"p\",\"name\":\"P\",\"sound\":[{\"bed\":\"song\"}]}", out error) != null) problems.Add("an unknown sound bed was accepted");
+        }
+
+        // The shapes given as data (mesh, tube, terrain) and patterns: each makes
+        // the triangles the caps count, stays inside the size the caps measure,
+        // keeps out of the user's column, and comes out the same twice.
+        static void CheckData(List<string> problems)
+        {
+            const string Head = "{\"format\":1,\"id\":\"d\",\"name\":\"D\",\"geometry\":[";
+            string box = "{\"vertices\":[-1,0,-1, 1,0,-1, 1,0,1, -1,0,1, -1,2,-1, 1,2,-1, 1,2,1, -1,2,1],\"triangles\":[0,2,1, 0,3,2, 4,5,6, 4,6,7, 0,1,5, 0,5,4, 1,2,6, 1,6,5, 2,3,7, 2,7,6, 3,0,4, 3,4,7]";
+            var good = new[]
+            {
+                "{\"name\":\"m\",\"shape\":\"mesh\",\"mesh\":" + box + "},\"layout\":{\"type\":\"ring\",\"number\":8,\"radius\":7}}",
+                "{\"name\":\"ms\",\"shape\":\"mesh\",\"mesh\":" + box + ",\"smooth\":true,\"colors\":[1,0,0, 0,1,0, 0,0,1, 1,1,0, 1,0,1, 0,1,1, 1,1,1, 0.5,0.5,0.5]},\"shading\":\"lit\",\"layout\":{\"center\":[0,0,8]},\"pattern\":{\"type\":\"checker\",\"scale\":0.5}}",
+                "{\"name\":\"t\",\"shape\":\"tube\",\"segments\":6,\"tube\":{\"path\":[-5,1,6, 0,4,7, 5,1,6],\"radius\":0.3,\"taper\":0.5},\"pattern\":{\"type\":\"stripes\",\"scale\":0.4}}",
+                "{\"name\":\"tc\",\"shape\":\"tube\",\"tube\":{\"path\":[8,0.5,0, 0,0.5,8, -8,0.5,0, 0,0.5,-8],\"closed\":true,\"radius\":0.2}}",
+                "{\"name\":\"r\",\"shape\":\"tube\",\"tube\":{\"path\":[-9,0.05,-3, -6,0.05,-9, 6,0.05,-9, 9,0.05,-3],\"ribbon\":true,\"width\":2,\"steps\":4},\"pattern\":{\"type\":\"noise\",\"scale\":2}}",
+                "{\"name\":\"land\",\"shape\":\"terrain\",\"size\":[100,14,100],\"terrain\":{\"resolution\":24,\"ridges\":0.5,\"terraces\":4,\"bowl\":0.7,\"colors\":[{\"at\":0,\"color\":[0.2,0.1,0.05]},{\"at\":1,\"color\":[0.8,0.7,0.6]}],\"cliffColor\":[0.3,0.1,0.05]},\"pattern\":{\"type\":\"rings\",\"scale\":3}}",
+            };
+            RoomRecipe room = RoomRecipe.Read(Head + string.Join(",", good) + "]}", out string error);
+            if (room == null) { problems.Add("the data shapes were refused: " + error); return; }
+            if (room.warnings.Count > 0) problems.Add("the data shapes gave warnings: " + string.Join("; ", room.warnings));
+            Expect(problems, "mesh triangles each", room.geometry[0].TrianglesEach, 12);
+            Expect(problems, "tube triangles each (2 spans x 6 steps x 6 sides x 2, and two caps)", room.geometry[2].TrianglesEach, 2 * 6 * 6 * 2 + 2 * 6);
+            Expect(problems, "closed tube triangles each", room.geometry[3].TrianglesEach, 4 * 6 * 8 * 2);
+            Expect(problems, "ribbon triangles each", room.geometry[4].TrianglesEach, 3 * 4 * 2);
+            Expect(problems, "terrain triangles each", room.geometry[5].TrianglesEach, 4 * 24 * (2 * 24 - 1));
+
+            foreach (RoomLayer layer in room.geometry)
+            {
+                RoomShape shape = RoomShape.Make(layer, room.seed, room.keepClear);
+                if (shape.Triangles != layer.TrianglesEach) problems.Add(layer.name + ": made " + shape.Triangles + " triangles, the caps count " + layer.TrianglesEach);
+                if (shape.points.Count != shape.Triangles * 3 || shape.tones.Count != shape.Triangles) problems.Add(layer.name + ": points, normals and tones do not line up");
+                if ((shape.colours != null && shape.colours.Count != shape.points.Count) || (shape.smooth != null && shape.smooth.Count != shape.points.Count))
+                    problems.Add(layer.name + ": its corner colours or normals do not line up with its points");
+                Vector3 extent = layer.Extent;
+                foreach (Vector3 p in shape.points)
+                    if (Mathf.Abs(p.x) > extent.x + 1e-3f || Mathf.Abs(p.y) > extent.y + 1e-3f || Mathf.Abs(p.z) > extent.z + 1e-3f)
+                    { problems.Add(layer.name + ": a point at " + p + " is outside the extent the caps measure, " + extent); break; }
+                foreach (Vector3 p in shape.points)
+                    if (float.IsNaN(p.x) || float.IsNaN(p.y) || float.IsNaN(p.z)) { problems.Add(layer.name + ": a point is not a number"); break; }
+
+                List<RoomMeshData> meshes = RoomBody.Layer(room, layer, out int leftOut);
+                int made = 0;
+                foreach (RoomMeshData mesh in meshes)
+                {
+                    made += mesh.points.Count / 3;
+                    if (mesh.points.Count != mesh.colours.Count || (mesh.Lit && mesh.normals.Count != mesh.points.Count)) problems.Add(layer.name + ": a mesh's lists do not line up");
+                    foreach (Vector3 p in mesh.points)
+                    {
+                        if (p.magnitude > RoomRecipe.Reach + 0.01f) { problems.Add(layer.name + ": a point is " + p.magnitude + " m out"); break; }
+                        // A terrain is floor inside the column; anything else is not there at all.
+                        bool inColumn = new Vector2(p.x, p.z).magnitude < room.keepClear - 0.01f && p.y < 3.5f;
+                        if (inColumn && (layer.shape == "terrain" ? p.y > 0.001f : p.y > -0.5f)) { problems.Add(layer.name + ": a point at " + p + " is inside the clear space"); break; }
+                    }
+                }
+                if (made != layer.Triangles - leftOut * layer.TrianglesEach) problems.Add(layer.name + ": made " + made + " triangles, expected " + (layer.Triangles - leftOut * layer.TrianglesEach));
+                List<RoomMeshData> again = RoomBody.Layer(room, layer, out _);
+                if (made > 0 && (again[0].points.Count != meshes[0].points.Count || (meshes[0].points.Count > 0 && (again[0].points[again[0].points.Count - 1] != meshes[0].points[meshes[0].points.Count - 1] || !again[0].colours[again[0].colours.Count - 1].Equals(meshes[0].colours[meshes[0].colours.Count - 1])))))
+                    problems.Add(layer.name + ": built twice, it came out differently");
+                Debug.Log("[Nthplace] sky check: data layer " + layer.name + ": " + made + " triangles in " + meshes.Count + " meshes, " + leftOut + " copies left out");
+                // Patterns give both colours somewhere.
+                float[] values = shape.Pattern(layer, room.seed);
+                if (layer.pattern.type != "none")
+                {
+                    float least = 1f, most = 0f;
+                    foreach (float v in values) { least = Mathf.Min(least, v); most = Mathf.Max(most, v); if (v < 0f || v > 1f || float.IsNaN(v)) { problems.Add(layer.name + ": a pattern value of " + v); break; } }
+                    if (most - least < 0.3f) problems.Add(layer.name + ": its " + layer.pattern.type + " pattern hardly changes (" + least + " to " + most + ")");
+                }
+            }
+
+            // The closed tube circles the user at 8 m: tested triangle by triangle it stays.
+            RoomBody.Layer(room, room.geometry[3], out int ringLeft);
+            if (ringLeft != 0) problems.Add("a tube circling the user outside the clear space was left out");
+            // Faces of a closed mesh look away from its middle, whichever way they were written.
+            RoomShape cube = RoomShape.Make(room.geometry[0]);
+            for (int t = 0; t < cube.Triangles; t++)
+            {
+                Vector3 centre = (cube.points[t * 3] + cube.points[t * 3 + 1] + cube.points[t * 3 + 2]) / 3f - new Vector3(0f, 1f, 0f);
+                if (Vector3.Dot(cube.normals[t], centre) <= 0f) { problems.Add("mesh: a face looks inwards"); break; }
+            }
+            // A tube straight through the user is left out whole.
+            RoomRecipe through = RoomRecipe.Read(Head + "{\"name\":\"x\",\"shape\":\"tube\",\"tube\":{\"path\":[-10,1,0, 10,1,0]}}]}", out error);
+            if (through == null) problems.Add("a plain tube was refused: " + error);
+            else { RoomBody.Layer(through, through.geometry[0], out int left); if (left != 1) problems.Add("a tube through the user's column was kept"); }
+            // The terrain settles to the floor round the user, and is the same land every time.
+            RoomLayer landLayer = room.geometry[5];
+            RoomShape land = RoomShape.Make(landLayer, room.seed, room.keepClear);
+            float highest = 0f;
+            foreach (Vector3 p in land.points) highest = Mathf.Max(highest, p.y);
+            if (highest < 5f) problems.Add("the terrain came out flat: highest point " + highest);
+            RoomShape other = RoomShape.Make(landLayer, room.seed + 1, room.keepClear);
+            float heights = 0f, otherHeights = 0f;
+            foreach (Vector3 p in land.points) heights += p.y;
+            foreach (Vector3 p in other.points) otherHeights += p.y;
+            if (Mathf.Abs(heights - otherHeights) < 1f) problems.Add("another seed gave the same terrain");
+
+            // Refused, with the field named.
+            var bad = new Dictionary<string, string>
+            {
+                { "{\"name\":\"a\",\"shape\":\"mesh\"}", "mesh is missing" },
+                { "{\"name\":\"a\",\"shape\":\"mesh\",\"mesh\":{\"vertices\":[0,0,0, 1,0,0, 0,1,0],\"triangles\":[0,1,3]}}", "triangles[2]" },
+                { "{\"name\":\"a\",\"shape\":\"mesh\",\"mesh\":{\"vertices\":[0,0,0, 1,0,0, 0,1],\"triangles\":[0,1,2]}}", "multiple of 3" },
+                { "{\"name\":\"a\",\"shape\":\"mesh\",\"mesh\":{\"vertices\":[0,0,0, 1,0,0, 0,99,0],\"triangles\":[0,1,2]}}", "vertices[7]" },
+                { "{\"name\":\"a\",\"shape\":\"tube\",\"tube\":{\"path\":[0,0,9]}}", "at least 2" },
+                { "{\"name\":\"a\",\"shape\":\"terrain\",\"motion\":[{\"type\":\"rotate\",\"speed\":1}]}", "cannot drift or rotate" },
+                { "{\"name\":\"a\",\"shape\":\"box\",\"layout\":{\"center\":[8,0,0]},\"pattern\":{\"type\":\"plaid\"}}", "pattern.type" },
+            };
+            foreach (var pair in bad)
+            {
+                RoomRecipe refused = RoomRecipe.Read(Head + pair.Key + "]}", out string why);
+                if (refused != null || why == null || !why.Contains(pair.Value)) problems.Add("expected a refusal naming '" + pair.Value + "' for " + pair.Key + ", got: " + (why ?? "accepted"));
+            }
+            var tooMany = new System.Text.StringBuilder("{\"name\":\"a\",\"shape\":\"mesh\",\"mesh\":{\"vertices\":[");
+            for (int i = 0; i < RoomRecipe.MeshMostVertices + 1; i++) tooMany.Append(i == 0 ? "0,0,0" : ",0,0,0");
+            tooMany.Append("],\"triangles\":[0,1,2]}}");
+            if (RoomRecipe.Read(Head + tooMany + "]}", out error) != null || !error.Contains("the most is")) problems.Add("a mesh over the vertex cap was accepted (" + error + ")");
+            string manyLands = "";
+            for (int i = 0; i < 4; i++) manyLands += (i > 0 ? "," : "") + "{\"name\":\"l" + i + "\",\"shape\":\"terrain\",\"terrain\":{\"resolution\":64}}";
+            if (RoomRecipe.Read(Head + manyLands + "]}", out error) != null || !error.Contains("triangles")) problems.Add("four full terrains (130,000 triangles) were accepted (" + error + ")");
+
+            // The example rooms made of these shapes.
+            foreach (string id in new[] { "canyon-dusk", "geode", "ribbon-tide" })
+            {
+                RoomRecipe example = Load(id, problems);
+                if (example == null) continue;
+                if (example.warnings.Count > 0) problems.Add(id + " has numbers outside their ranges: " + string.Join("; ", example.warnings));
+                foreach (RoomLayer layer in example.geometry)
+                {
+                    List<RoomMeshData> meshes = RoomBody.Layer(example, layer, out int leftOut);
+                    int made = 0;
+                    foreach (RoomMeshData mesh in meshes) made += mesh.points.Count / 3;
+                    if (made == 0) problems.Add(id + " " + layer.name + ": nothing was made");
+                    Debug.Log("[Nthplace] sky check: " + id + " " + layer.name + ": " + made + " triangles, " + leftOut + " copies left out");
+                }
+            }
         }
 
         static RoomRecipe Load(string id, List<string> problems)

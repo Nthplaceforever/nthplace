@@ -131,8 +131,13 @@ Point a finger at something to aim at it; with no finger pointing, looking aims.
 - Ctrl+arrows: stretch that terminal (Right/Left wider/narrower, Up/Down taller/shorter).
   Ctrl+L flips it between wide and tall. Ctrl+0 also resets the shape. The text keeps its
   size, so a tall terminal shows more lines (`TerminalShape.cs`, `AgentView.SetSize`).
-- Ctrl+H: hide or show the status strip, a line low in view with every agent's name and
-  state, and `<<` / `>>` pointing at one that needs you (`Hud.cs`).
+- No status strip. A line that followed the head with every agent's state
+  (`Hud.cs`, Ctrl+H) was removed on 2026-12-02 at the user's request: he wants
+  nothing fixed in his view. The dock's agent tabs show the same states, fixed
+  in the room. Do not add interface that follows the head; the exceptions are
+  things that appear for a moment (notice cards, the dock's "Bring everything
+  here" when the dock is out of sight) and the F10 frame-rate readout, off by
+  default.
 - Ctrl+W, the Collapse / Expand button, or "Collapse or expand this agent": put away
   or bring back the selected (or looked-at) agent's terminal; the agent keeps running,
   and its shape stays with its name under it. Collapsing lets go of the selection so it

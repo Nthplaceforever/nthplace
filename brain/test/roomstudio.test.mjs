@@ -84,9 +84,13 @@ check("removing a room that is not there fails with a reason", [studio.handleStu
 
 // ---- what the agent is told ----
 const format = readFileSync(here("../rooms-studio/FORMAT.md"), "utf8");
-for (const word of ["box", "frame", "cylinder", "cone", "ball", "crystal", "ring", "card", "blade", "tree", "ember", "firefly", "snow", "dust", "wind", "fire", "crickets", "rain", "stream", "hum", "chimes", "drift", "rotate", "pulse", "flicker", "single", "grid", "scatter", "disc", "fade", "grow", "rise", "nebula", "sun", "planets", "platform", "gas", "rock", "rings", "core"])
+for (const word of ["box", "frame", "cylinder", "cone", "ball", "crystal", "ring", "card", "blade", "tree", "mesh", "tube", "terrain", "pattern", "vertices", "triangles", "path", "ribbon", "resolution", "bowl", "terraces", "ridges", "cliffColor", "stripes", "checker", "noise", "rings", "gradient", "ember", "firefly", "snow", "dust", "wind", "fire", "crickets", "rain", "stream", "hum", "chimes", "drift", "rotate", "pulse", "flicker", "single", "grid", "scatter", "disc", "fade", "grow", "rise", "nebula", "sun", "planets", "platform", "gas", "rock", "rings", "core"])
   check(`FORMAT.md names "${word}"`, format.includes("`" + word + "`") || format.includes('"' + word + '"'), true);
 check("FORMAT.md does not offer what is not built", /"agents"|calm zone/i.test(format), false);
+// Every room used to come out as the same painted nebula, sun, ringed planet and glass floor (2026-12-02).
+check("FORMAT.md no longer prescribes one look", [/Start from the sky/i.test(format), /One huge thing/i.test(format), /examples show the file format only|show the file format only/i.test(format)], [false, false, true]);
+const brief = readFileSync(here("../src/roomstudio.ts"), "utf8").match(/const BRIEF = `([^`]*)`/)?.[1] ?? "";
+check("the brief no longer says to build on the painted sky", [brief.length > 200, /build the room on the painted sky/i.test(brief), /Do not imitate them/.test(brief), /mesh/.test(brief) && /terrain/.test(brief) && /tube/.test(brief)], [true, false, true, true]);
 
 console.log(`${total - wrong} of ${total} room studio checks correct`);
 try {

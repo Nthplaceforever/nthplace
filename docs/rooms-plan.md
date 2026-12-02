@@ -20,7 +20,7 @@ by point lights too, and a sound bed does not yet lower while an agent speaks. E
 
 ### 1.1 Rules for the whole file
 
-- JSON, UTF-8, at most **64 KB**.
+- JSON, UTF-8, at most **64 KB** (256 KB since 2026-12-02, when meshes, tubes and terrain given as data were added; FORMAT.md describes them).
 - Units: metres, degrees, seconds. `y` is up, `y = 0` is the floor.
 - `x` is right and `z` is ahead, as set by Recenter. "Bearing" is degrees
   right of ahead. "Elevation" is degrees above the horizon.
@@ -944,7 +944,7 @@ The brief:
 
 | Not possible | What it would need later | Honest limit |
 |---|---|---|
-| Custom meshes (a statue, a house) | load vertex data or glTF from the PC, with size caps | glTF needs a loader we would write or add; badly made models blow the budget |
+| Custom meshes (a statue, a house) | built 2026-12-02 as data: `mesh` (vertex and triangle lists, capped), `tube`, `terrain`; glTF is still not loaded | a hand-written mesh is small (2,000 points a layer) |
 | Textures and pictures | send image files, decode in the headset | memory, transfer size over the relay, and glare behind text |
 | 360 photos | one image on the sky sphere, dimmed in the calm zone | the easiest of these; it is flat, with no depth |
 | New shaders (water, ray marched effects, portals) | a new app build | the app cannot compile shaders at run time as set up here |

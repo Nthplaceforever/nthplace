@@ -1,8 +1,11 @@
 # How to write a room
 
-A room is one JSON file, `room.json`. The headset builds the room from it, live,
-each time you save. A room is data: there is no code, no pictures, no models,
-no file names. If it is not on this page, it cannot be asked for.
+A room is one JSON file, `room.json`, at most 256 KB. The headset builds the
+room from it, live, each time you save. A room is data: there is no code, no
+pictures, no model files, no file names. If it is not on this page, it cannot
+be asked for. But you can give your own forms as data: any mesh (`mesh`),
+any curve swept into a tube or ribbon (`tube`), and land of any shape
+(`terrain`), below.
 
 ## Rules
 
@@ -72,10 +75,10 @@ It is infinitely far away and cannot be walked up to.
 
 ### The painted sky: `nebula`, `sun`, `planets`
 
-These are the best-looking things a room can have. They are painted or shaded
-pixel by pixel, so they look like pictures, not like shapes. Use them whenever
-the room is in space or under an open sky. `examples/deep-field.json` uses all
-of them.
+These are painted or shaded pixel by pixel, so they look like pictures, not
+like shapes. They suit a room in deep space; most rooms are not that, and do
+better with a `gradient` sky of their own colours, or no sky at all.
+`examples/deep-field.json` shows how the fields are written.
 
 - `nebula`: real-looking clouds of glowing gas with dark dust lanes, painted
   once over the whole sky when the room is built (about a second). Use it
@@ -142,20 +145,118 @@ Each layer is one shape, copied by a layout.
 |---|---|---|
 | `name` | unique, 1 to 32 characters | required |
 | `shape` | see below | required |
-| `size` | `[x, y, z]`, each 0.01 to 40 | `[1, 1, 1]` |
+| `size` | `[x, y, z]`, each 0.01 to 40 (a `terrain`'s x and z to 120) | `[1, 1, 1]` |
 | `segments` | roundness, 3 to 16 (`ring` to 64) | 8 |
 | `thickness` | bars of `frame`, tube of `ring`: 0.005 to 1 | 0.05 |
 | `color`, `color2` | each copy is a mix of the two | grey |
 | `shading` | `flat` (one colour), `shaded` (lit by the sun), `lit` (also by point lights) | `shaded` |
 | `blend` | `solid`, or `add` to glow (light added to what is behind) | `solid` |
+| `pattern` | colours painted over the surface, below | none |
+| `mesh`, `tube`, `terrain` | the data for those shapes, below | |
 | `layout`, `jitter`, `mirror`, `motion` | below | |
 
-Shapes, with triangles per copy: `box` 12, `frame` (the 12 edges of a box as
-bars) 144, `cylinder` 4 x segments, `cone` 2 x segments, `ball` 2 x segments x
-(segments / 2), `crystal` 8, `ring` (an upright hoop, a gate) 8 x segments,
-`card` (a flat upright rectangle) 2, `blade` (one upright triangle) 1, `tree`
-48. A long thin `box` is a beam, a rail or a line. A wide flat `box` is a
-slab, a tile or a platform.
+Named shapes, with triangles per copy: `box` 12, `frame` (the 12 edges of a
+box as bars) 144, `cylinder` 4 x segments, `cone` 2 x segments, `ball` 2 x
+segments x (segments / 2), `crystal` 8, `ring` (an upright hoop, a gate) 8 x
+segments, `card` (a flat upright rectangle) 2, `blade` (one upright triangle)
+1, `tree` 48. They fill `size` and stand on their base. A long thin `box` is a
+beam, a rail or a line. A wide flat `box` is a slab, a tile or a platform.
+
+Shapes you make yourself, from data: `mesh`, `tube`, `terrain`. These are how
+a room gets forms of its own: rock, crystal, arches, vines, rivers, ribbons of
+light, dunes, mountains, canyons, sculptures, a cave around the user. A copy of
+one of these is placed with its own `[0, 0, 0]` at the layout's position (it
+is not stood on its base). Copies, `jitter`, `mirror`, `motion`, `shading`,
+`blend` and `pattern` work on them as on any shape, and their triangles count
+toward the same limits. A copy of a `mesh` or `tube` that comes anywhere
+inside the user's column (`keepClear`) is left out whole, so a river or a
+ring of rails must pass outside it; a `terrain` makes room by itself.
+
+### `mesh`: your own geometry
+
+`"mesh": { "vertices": [x, y, z, x, y, z, ...], "triangles": [a, b, c, a, b,
+c, ...], "colors": [r, g, b, ...], "smooth": false }`
+
+- `vertices`: one flat list of numbers, three per point, each -40 to 40
+  metres, up to 2,000 points. `size` multiplies them (`[1, 1, 1]` keeps them as
+  written). Write `[0, 0, 0, 1, 0, 0]`, never `[[0, 0, 0], [1, 0, 0]]`.
+- `triangles`: one flat list of whole numbers, three per triangle, each the
+  index of a point (0 is the first), up to 4,000 triangles.
+- `colors` (optional): one `[r, g, b]` per point, flat like the points. Left
+  out, the mesh takes `color` and `color2` like other shapes.
+- `smooth`: `true` shades smoothly across edges (stone, a hill); `false` shows
+  every facet (crystal, cut gems).
+- The corners of a triangle may be in either order: each face is turned to
+  look away from the middle of the mesh. A mesh is seen from both sides.
+- A wrong list is refused whole, with the place of the first bad number: not
+  a multiple of three, an index past the last point, a number out of range.
+- Small shapes copied many times (a crystal scattered 60 times) are cheap to
+  write and strong; one large hand-made mesh (a cave, a statue, a shell
+  around the user) is the other good use. Write the numbers with two decimals.
+
+### `tube`: a path swept into a tube or a ribbon
+
+`"tube": { "path": [x, y, z, ...], "radius": 0.1, "ribbon": false, "width": 1,
+"steps": 6, "closed": false, "taper": 0 }`
+
+- `path`: 2 to 64 points, one flat list like `vertices`, each -60 to 60. The
+  tube runs smoothly through every point (a curve, not straight pieces).
+  `size` multiplies the path.
+- Round: `radius` 0.005 to 5, `segments` 3 to 16 sides; open ends are capped.
+  Triangles: 2 x segments x steps x (points - 1), plus 2 x segments.
+- `"ribbon": true`: a flat band `width` 0.01 to 20 wide, lying across the
+  path (a path along the floor gives a band on the floor: a river, a road).
+  Triangles: 2 x steps x (points - 1). Seen from both sides.
+- `steps` 1 to 16: smoothness between two points. `closed`: the path joins
+  back to its start (a hoop, a halo; at least 3 points). `taper` 0 to 1: it
+  narrows toward the end (1 comes to a point): horns, vines, tails.
+- Its colour runs from `color` at the start to `color2` at the end.
+- Arches, vines, rails, cables, roots, rivers, roads, halos, ribbons of light.
+
+### `terrain`: land
+
+`"terrain": { "resolution": 32, "octaves": 4, "scale": 20, "ridges": 0,
+"terraces": 0, "bowl": 0, "colors": [ { "at": 0, "color": [...] }, ... ],
+"cliffColor": [r, g, b] }`
+
+- A round piece of land from noise, centred on the layout's position, its
+  lowest point at that height and its highest `size` y (up to 40) above.
+  `size` x and z are its width and depth, up to 120 (a disc 60 out from the
+  user reaches the edge of the room). Default size `[60, 6, 60]`.
+- `resolution` 8 to 64: detail. Triangles: 4 x resolution x (2 x resolution
+  - 1): 32 is 8,064, 64 is 32,512. It is finest near the middle.
+- `octaves` 1 to 6: how rough (more is more small detail). `scale` 2 to 100:
+  metres across a typical hill. `ridges` 0 to 1: rounded hills to sharp
+  ridges and peaks. `terraces` 0 to 16: steps, like mesas or rice fields.
+  `bowl` 0 to 1: low in the middle, rising toward the rim, so the user stands
+  in a valley, a crater or a canyon.
+- `colors`: up to 6 stops by height, `at` 0 (lowest) to 1 (highest), rising.
+  Left out: `color` at the bottom to `color2` at the top. `cliffColor`: the
+  colour of the steep parts (rock showing through grass, sand or snow).
+- Round the user it settles flat to the floor by itself (about `keepClear` +
+  4 m out), so they are never inside a hill. It cannot `drift` or `rotate`.
+- Mountains, dunes, canyons, craters, islands, alien land, a sea of slow
+  rolling hills (with haze). Smaller terrains copied in a `ring` far out make
+  a mountain range; one with `bowl` makes the user's valley.
+
+### `pattern`: colour on any shape
+
+`"pattern": { "type": "stripes" | "checker" | "noise" | "rings" | "gradient",
+"scale": 1, "color": [...], "color2": [...], "axis": "y" }`
+
+- Paints the surface between two colours. `scale` 0.05 to 40: metres for one
+  repeat. `axis` x, y or z: which way stripes run across, what rings circle
+  round, and which way a gradient goes.
+- `stripes` (bands, strata), `checker` (tiles), `rings` (circles round the
+  axis: tree rings, ripples), `noise` (soft blotches: stone, moss, rust),
+  `gradient` (one colour at the bottom of the shape to the other at the top).
+- `color` left out: the shape's own colour. `color2` left out: that, darker.
+  So `{ "type": "noise", "scale": 3 }` alone gives a surface some life.
+- It is baked into the corners of the triangles, so it is only as fine as
+  the triangles are: stripes on a 12-triangle box come out as a few patches,
+  on a tube with many steps as real bands. On a terrain the bands are soft
+  (ripples, strata), so give them a `scale` of a metre or more. It costs
+  nothing to draw.
 
 `layout`:
 
@@ -209,6 +310,10 @@ in the air. Each kind has its own colour and way of moving if you leave those ou
 A room over any of these is refused, and you are told which:
 
 - 120,000 triangles in all the geometry (20,000 of them `lit`), 3,000 copies.
+  A layer's triangles are its triangles per copy times its copies (times 2
+  per mirror axis), for your own shapes as for the named ones.
+- A `mesh` has at most 2,000 points and 4,000 triangles; a `tube` 64 path
+  points; a `terrain` resolution 64. The file is at most 256 KB.
 - 24 separately drawn pieces: 1 per layer (4 for a layer over 10,000
   triangles), 1 per emitter, 1 for the ground, up to 4 for the sky, 6 for a
   painted nebula, 1 for the sun, 1 per planet (2 with rings), 1 for the
@@ -227,41 +332,54 @@ A room over any of these is refused, and you are told which:
    valid file.
 3. If a save is refused you are told why, with the field's name. The room the
    user sees stays as it was until you save a good one.
-4. Simple shapes read as stylised, not as photographs. Lean into that: clean
-   lines, repetition, light and fog do more than detail.
+4. Rough out the big forms first (the land, the walls, the one large thing),
+   then light and colour, then small detail and life.
 
 ## What makes a room beautiful
 
-The user will judge the room by how it looks in the first five seconds. What
-has worked:
+The user will judge the room by how it looks in the first five seconds, and
+by whether it is the place they asked for. Every room should look like no
+other room. There is no house style.
 
-- **Make this room, not the example.** `examples/deep-field.json` shows how
-  the fields fit together. Do not reuse its colours, places or sizes. Choose
-  the palette, where the sun sits, whether there is a planet at all and what
-  kind, from what the user asked for. No two rooms should look alike.
-- **Start from the sky.** A painted `nebula`, a `sun` and one big planet do
-  more than any amount of geometry. Then stars over it: `stars`, a `band`
-  along the nebula's band, a few `bright`.
-- **One huge thing, off to one side.** A ringed giant 25 to 35 degrees wide at
-  a bearing of 55 to 110 (or -55 to -110), 15 to 30 degrees up. Something that
-  big and that slow is what makes a place feel vast.
-- **Something under the user.** The sky is infinitely far and looks flat by
-  itself; depth comes from what is near. A `platform` that mirrors the sky, or
-  a ground, and a few shapes within 6 to 20 metres to the sides and behind.
-- **Few colours, chosen.** Two or three hues that sit together, one warm accent
-  against cool, or the reverse. Give the geometry and particles the sky's
-  colours so the room is one picture.
+- **Invent the look from the words.** Before writing anything, decide what
+  this place is: where the light comes from, what the user stands on, what
+  surrounds them, how far they can see, what the air is like, what the one
+  thing is that makes it this place. A canyon at dusk, the inside of a seed
+  pod, a flooded cathedral, a field of glass wheat, a calm made of nothing
+  but two colours: each wants its own sky, ground, forms and palette.
+- **The examples show the file format only.** Never copy their colours,
+  layouts, sizes, skies or ideas. Do not reach for a nebula, a sun, a ringed
+  planet or a glass platform unless the user asked for space; most rooms are
+  not in space.
+- **The sky is one choice among many.** A `gradient` sky in the room's own
+  colours (dusk, dawn, overcast pearl, deep sea, a sodium-orange night), with
+  a horizon `glow`; soft `clouds`; stars or none; a plain `background` for an
+  abstract space; no sky at all when the room is enclosed (a cave, a hall, a
+  shell made with `mesh`). The painted `nebula`, `sun` and `planets` are for
+  deep space.
+- **Make your own forms.** The named shapes are a starting kit; your own
+  `mesh`, `tube` and `terrain` are what make a room specific. Land the user
+  stands in (a `terrain` with `bowl`, `ridges`, `terraces`), curves that sweep
+  round them (`tube`), shapes nobody else has (`mesh`), copied, jittered and
+  patterned. A few large, considered forms beat many small scattered ones.
+- **Depth.** Something near (within 5 to 15 m to the sides and behind),
+  something middle, something far, with `haze` tying the far into the sky's
+  colour. Depth is what makes the headset feel like a place.
+- **Few colours, chosen.** Two or three hues that belong to this place, and
+  one accent. Give the sky, the haze, the land and the forms the same family
+  so the room is one picture. Use `pattern` and per-point colours so surfaces
+  are not flat: noise on stone, stripes as strata, a gradient up a crystal.
+- **Light it.** `lights.sun` sets the mood: low and warm, high and white, cold
+  from behind. `ambient` lifts the shadows. Two point lights and `lit` shading
+  for a glow in a dark place.
 - **Not too dark.** The headset's screen cannot show the darkest shades: they
-  all turn the same murky grey. Keep `background` near black, but make what
-  you want seen clearly brighter than 0.06, and let the nebula, sun and glowing
-  shapes be properly bright. A room that is all dim reads as empty.
-- **Slow life.** Two or three things that move very slowly (the sky turning, a
-  planet spinning, dust drifting) and one quiet sound bed.
-- **Ahead stays calm**, but calm is not empty: dim stars, a faint horizon or
-  the platform's far edge are fine there. Bright and busy go to the sides,
-  behind and above.
-- Geometry is for the foreground and for ideas the sky cannot say (gates,
-  pillars, pages, lattices). Keep it sparse, glowing a little, and placed with
-  intent. A sky full of scattered shapes hides the painted sky behind it.
+  all turn the same murky grey. Keep `background` near black if you like, but
+  make what you want seen clearly brighter than 0.06. A room that is all dim
+  reads as empty.
+- **Slow life.** A few things that move very slowly (a layer turning, dust
+  drifting, a pulse) and one or two quiet sound beds.
+- **Ahead stays calm**, but calm is not empty: a far horizon, dim land, the
+  edge of something. Bright and busy go to the sides, behind and above.
 
-The files in `examples/` are complete rooms that work.
+The files in `examples/` are complete rooms that work, kept to show how the
+fields are written.

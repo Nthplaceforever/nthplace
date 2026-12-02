@@ -204,7 +204,6 @@ namespace Nthplace
             Key_("Effort: next level", "Ctrl+E", Key.E);
             Key_("Fast mode on or off", "Ctrl+F", Key.F);
             Key_("Voices: mute or unmute agents", "Ctrl+Q", Key.Q);
-            Key_("Status strip: hide or show", "Ctrl+H", Key.H);
             Do("Frame rate: show or hide", "F10", () => { Close(); FrameRate.Toggle(); });
             Do("Notices: on or off", "", () => { Close(); field.Flash(Notices.Toggle(), 2f); });
             Do("Room bench: on or off", "Insert twice", () => { Close(); RoomBench.Toggle(); });

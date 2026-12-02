@@ -32,6 +32,13 @@ namespace Nthplace
         public const int Budget = 100;
         public const int SplitAbove = 10000;        // a layer with more triangles is drawn as four
         public const float Reach = 60f;             // nothing further than this from the centre
+        // Shapes given as data (mesh, tube, terrain). The brain has the same numbers in rooms.ts.
+        public const int MeshMostVertices = 2000;   // per layer
+        public const int MeshMostTriangles = 4000;  // per layer, before copies
+        public const float MeshReach = 40f;         // a mesh's own points, before `size`
+        public const int TubeMostPoints = 64;
+        public const int TerrainMostResolution = 64;
+        public const float TerrainWidest = 120f;    // a terrain's size x and z
 
         public int format;
         public string id = "";
@@ -676,6 +683,53 @@ namespace Nthplace
         public float dim = 0.6f;
     }
 
+    // A layer's own geometry, as data: points and the triangles between them.
+    [Serializable]
+    public class RoomOwnMesh
+    {
+        public float[] vertices;            // x, y, z, x, y, z, ...
+        public int[] triangles;             // a, b, c, ...: indices into the vertices
+        public float[] colors;              // r, g, b for each vertex, or none
+        public bool smooth;                 // shade smoothly across edges instead of in facets
+    }
+
+    // A path swept as a round tube or a flat ribbon.
+    [Serializable]
+    public class RoomTube
+    {
+        public float[] path;                // x, y, z, ...: 2 to 64 points, smoothed between them
+        public float radius = 0.1f;         // round
+        public float width = 1f;            // ribbon
+        public bool ribbon;
+        public int steps = 6;               // smoothing steps between two points of the path
+        public bool closed;
+        public float taper;                 // 0: the same all along; 1: comes to a point at the end
+    }
+
+    // Land from noise: a disc of hills, dunes or mountains.
+    [Serializable]
+    public class RoomTerrain
+    {
+        public int resolution = 32;         // rings out from the middle; four times as many spokes
+        public int octaves = 4;
+        public float scale = 20f;           // metres across a typical hill
+        public float ridges;                // 0 rounded hills, 1 sharp ridges
+        public int terraces;                // 0 none, else steps like a mesa
+        public float bowl;                  // 0 none, 1 low in the middle and high at the rim
+        public RoomStop[] colors;           // by height, `at` 0 (lowest) to 1 (highest)
+        public float[] cliffColor;          // on the steep parts, or none
+    }
+
+    // A pattern baked into a layer's vertex colours.
+    [Serializable]
+    public class RoomPattern
+    {
+        public string type = "none";        // none | stripes | checker | noise | rings | gradient
+        public float scale = 1f;            // metres for one repeat
+        public float[] color, color2;       // left out: the layer's own colour, and that darkened
+        public string axis = "y";           // stripes, rings, gradient
+    }
+
     // One shape, copied by a layout and merged into one mesh.
     [Serializable]
     public class RoomLayer
@@ -693,12 +747,57 @@ namespace Nthplace
         public RoomJitter jitter = new RoomJitter();
         public RoomMirror mirror = new RoomMirror();
         public RoomMotion[] motion;
+        public RoomOwnMesh mesh = new RoomOwnMesh();
+        public RoomTube tube = new RoomTube();
+        public RoomTerrain terrain = new RoomTerrain();
+        public RoomPattern pattern = new RoomPattern();
 
         public static readonly Color DefaultColour = new Color(0.2f, 0.2f, 0.22f, 1f);
-        static readonly string[] Shapes = { "box", "frame", "cylinder", "cone", "ball", "crystal", "ring", "card", "blade", "tree" };
+        static readonly string[] Shapes = { "box", "frame", "cylinder", "cone", "ball", "crystal", "ring", "card", "blade", "tree", "mesh", "tube", "terrain" };
+        static readonly string[] Patterns = { "none", "stripes", "checker", "noise", "rings", "gradient" };
 
-        public Vector3 Size => RoomRead.Point(size, Vector3.one);
+        public Vector3 Size => RoomRead.Point(size, shape == "terrain" ? new Vector3(60f, 6f, 60f) : Vector3.one);
         public bool Adds => blend == "add";
+
+        // A shape whose form is in the recipe rather than named.
+        public bool IsData => shape == "mesh" || shape == "tube" || shape == "terrain";
+
+        // Drawn from both sides (nothing culled).
+        public bool BothSides => shape == "card" || shape == "blade" || shape == "mesh" || (shape == "tube" && tube.ribbon);
+
+        // Half of one copy's size along each axis, about its own centre. For a
+        // named shape, half of `size`; for a mesh, tube or terrain, from its data.
+        public Vector3 Extent
+        {
+            get
+            {
+                Vector3 s = Size;
+                switch (shape)
+                {
+                    case "mesh":
+                    {
+                        Vector3 most = Vector3.zero;
+                        float[] v = mesh.vertices ?? new float[0];
+                        for (int i = 0; i + 2 < v.Length; i += 3)
+                            most = Vector3.Max(most, new Vector3(Mathf.Abs(v[i]), Mathf.Abs(v[i + 1]), Mathf.Abs(v[i + 2])));
+                        return Vector3.Scale(most, s);
+                    }
+                    case "tube":
+                    {
+                        Vector3 most = Vector3.zero;
+                        foreach (Vector3 p in RoomShape.TubeCurve(tube.path, tube.closed, tube.steps))
+                            most = Vector3.Max(most, new Vector3(Mathf.Abs(p.x), Mathf.Abs(p.y), Mathf.Abs(p.z)));
+                        float thick = tube.ribbon ? tube.width / 2f : tube.radius;
+                        return Vector3.Scale(most, s) + Vector3.one * thick;
+                    }
+                    case "terrain": return new Vector3(s.x / 2f, s.y, s.z / 2f);
+                    default: return s / 2f;
+                }
+            }
+        }
+
+        // The whole size, for the glow's cover.
+        public Vector3 Dims => IsData ? Extent * 2f : Size;
 
         // How many reflections of each copy there are, the copy itself included.
         public int Images => 1 << mirror.axes.Length;
@@ -725,6 +824,15 @@ namespace Nthplace
             {
                 switch (shape)
                 {
+                    case "mesh": return mesh.triangles == null ? 0 : mesh.triangles.Length / 3;
+                    case "tube":
+                    {
+                        int n = tube.path == null ? 0 : tube.path.Length / 3;
+                        if (n < 2) return 0;
+                        int quads = (tube.closed ? n : n - 1) * tube.steps;
+                        return tube.ribbon ? 2 * quads : 2 * segments * quads + (tube.closed ? 0 : 2 * segments);
+                    }
+                    case "terrain": return 4 * terrain.resolution * (2 * terrain.resolution - 1);
                     case "box": return 12;
                     case "frame": return 144;
                     case "cylinder": return 4 * segments;
@@ -747,7 +855,7 @@ namespace Nthplace
             get
             {
                 if (!Adds) return 0f;
-                Vector3 s = Size;
+                Vector3 s = Dims;
                 float scale = Mathf.Max(jitter.scaleMin, jitter.scaleMax);
                 Vector3 centre = RoomRead.Point(layout.center, Vector3.zero);
                 float distance = layout.type == "ring" || layout.type == "scatter" ? layout.radius : centre.magnitude;
@@ -764,8 +872,14 @@ namespace Nthplace
             if (layout == null) layout = new RoomLayout();
             if (jitter == null) jitter = new RoomJitter();
             if (mirror == null) mirror = new RoomMirror();
+            if (mesh == null) mesh = new RoomOwnMesh();
+            if (tube == null) tube = new RoomTube();
+            if (terrain == null) terrain = new RoomTerrain();
+            if (pattern == null) pattern = new RoomPattern();
 
-            fix.Point(ref size, 0.01f, 40f, at + ".size");
+            fix.Point(ref size, 0.01f, shape == "terrain" ? RoomRecipe.TerrainWidest : 40f, at + ".size");
+            if (size != null && size[1] > 40f) { fix.Warn(at + ".size height " + size[1] + " is outside 0.01 to 40; using 40"); size[1] = 40f; }
+            if (!FixData(fix, at, out error)) return false;
             fix.Int(ref segments, 3, shape == "ring" ? 64 : 16, at + ".segments");
             fix.Number(ref thickness, 0.005f, 1f, at + ".thickness");
             fix.Colour(ref color, 0f, 1f, at + ".color");
@@ -813,9 +927,84 @@ namespace Nthplace
             fix.Point(ref mirror.at, -30f, 30f, at + ".mirror.at");
             fix.Number(ref mirror.dim, 0f, 1f, at + ".mirror.dim");
 
+            if (shape == "terrain")
+                foreach (RoomMotion m in motion)
+                    if (m.Moves) { error = at + ".motion: a terrain cannot drift or rotate; pulse and flicker are fine."; return false; }
+
             // Nothing may reach further than 60 m from the centre.
             float far = Far;
             if (far > RoomRecipe.Reach) { error = at + ": a copy would be " + Mathf.CeilToInt(far) + " m from the centre; the furthest allowed is 60."; return false; }
+            return true;
+        }
+
+        // The mesh, tube, terrain and pattern sections. Each data section is
+        // checked only for its own shape; a list of numbers that is wrong in any
+        // way refuses the recipe (a mesh nudged point by point is not the mesh
+        // that was meant).
+        bool FixData(RoomRead fix, string at, out string error)
+        {
+            error = null;
+            if (shape == "mesh")
+            {
+                if (mesh.vertices == null || mesh.vertices.Length == 0 || mesh.triangles == null || mesh.triangles.Length == 0)
+                { error = at + ".mesh is missing: vertices and triangles."; return false; }
+                if (!Numbers(mesh.vertices, at + ".mesh.vertices", "vertices", RoomRecipe.MeshMostVertices, -RoomRecipe.MeshReach, RoomRecipe.MeshReach, out error)) return false;
+                int count = mesh.vertices.Length / 3;
+                if (mesh.triangles.Length % 3 != 0) { error = at + ".mesh.triangles has " + mesh.triangles.Length + " numbers; it must be a multiple of 3."; return false; }
+                if (mesh.triangles.Length / 3 > RoomRecipe.MeshMostTriangles) { error = at + ".mesh.triangles has " + mesh.triangles.Length / 3 + " triangles; the most is " + RoomRecipe.MeshMostTriangles + "."; return false; }
+                for (int i = 0; i < mesh.triangles.Length; i++)
+                    if (mesh.triangles[i] < 0 || mesh.triangles[i] >= count) { error = at + ".mesh.triangles[" + i + "] is " + mesh.triangles[i] + ", outside 0 to " + (count - 1) + "."; return false; }
+                if (mesh.colors == null) mesh.colors = new float[0];
+                if (mesh.colors.Length > 0)
+                {
+                    if (mesh.colors.Length != mesh.vertices.Length) { error = at + ".mesh.colors must have one colour for each vertex."; return false; }
+                    if (!Numbers(mesh.colors, at + ".mesh.colors", "colours", RoomRecipe.MeshMostVertices, 0f, 1f, out error)) return false;
+                }
+            }
+            fix.Number(ref tube.radius, 0.005f, 5f, at + ".tube.radius");
+            fix.Number(ref tube.width, 0.01f, 20f, at + ".tube.width");
+            fix.Int(ref tube.steps, 1, 16, at + ".tube.steps");
+            fix.Number(ref tube.taper, 0f, 1f, at + ".tube.taper");
+            if (shape == "tube")
+            {
+                if (tube.path == null || tube.path.Length == 0) { error = at + ".tube.path is missing."; return false; }
+                if (!Numbers(tube.path, at + ".tube.path", "points", RoomRecipe.TubeMostPoints, -RoomRecipe.Reach, RoomRecipe.Reach, out error)) return false;
+                if (tube.path.Length / 3 < (tube.closed ? 3 : 2)) { error = at + ".tube.path needs at least " + (tube.closed ? 3 : 2) + " points."; return false; }
+            }
+            fix.Int(ref terrain.resolution, 8, RoomRecipe.TerrainMostResolution, at + ".terrain.resolution");
+            fix.Int(ref terrain.octaves, 1, 6, at + ".terrain.octaves");
+            fix.Number(ref terrain.scale, 2f, 100f, at + ".terrain.scale");
+            fix.Number(ref terrain.ridges, 0f, 1f, at + ".terrain.ridges");
+            fix.Int(ref terrain.terraces, 0, 16, at + ".terrain.terraces");
+            fix.Number(ref terrain.bowl, 0f, 1f, at + ".terrain.bowl");
+            fix.Colour(ref terrain.cliffColor, 0f, 1f, at + ".terrain.cliffColor");
+            if (terrain.colors == null) terrain.colors = new RoomStop[0];
+            if (terrain.colors.Length > 6) { error = at + ".terrain.colors has more than 6 colours."; return false; }
+            for (int i = 0; i < terrain.colors.Length; i++)
+            {
+                if (terrain.colors[i] == null) { error = at + ".terrain.colors holds something that is not a colour stop."; return false; }
+                fix.Number(ref terrain.colors[i].at, 0f, 1f, at + ".terrain.colors.at");
+                fix.Colour(ref terrain.colors[i].color, 0f, 1f, at + ".terrain.colors.color");
+                if (i > 0 && terrain.colors[i].at <= terrain.colors[i - 1].at) { error = at + ".terrain.colors: each 'at' must be higher than the one before."; return false; }
+            }
+            if (string.IsNullOrEmpty(pattern.type)) pattern.type = "none";
+            if (Array.IndexOf(Patterns, pattern.type) < 0) { error = at + ".pattern.type must be one of: " + string.Join(", ", Patterns) + "."; return false; }
+            if (string.IsNullOrEmpty(pattern.axis)) pattern.axis = "y";
+            if (pattern.axis != "x" && pattern.axis != "y" && pattern.axis != "z") { error = at + ".pattern.axis must be x, y or z."; return false; }
+            fix.Number(ref pattern.scale, 0.05f, 40f, at + ".pattern.scale");
+            fix.Colour(ref pattern.color, 0f, 1f, at + ".pattern.color");
+            fix.Colour(ref pattern.color2, 0f, 1f, at + ".pattern.color2");
+            return true;
+        }
+
+        static bool Numbers(float[] values, string at, string what, int most, float low, float high, out string error)
+        {
+            error = null;
+            if (values.Length % 3 != 0) { error = at + " has " + values.Length + " numbers; it must be a multiple of 3."; return false; }
+            if (values.Length / 3 > most) { error = at + " has " + values.Length / 3 + " " + what + "; the most is " + most + "."; return false; }
+            for (int i = 0; i < values.Length; i++)
+                if (float.IsNaN(values[i]) || float.IsInfinity(values[i]) || values[i] < low || values[i] > high)
+                { error = at + "[" + i + "] is " + values[i] + ", outside " + low + " to " + high + "."; return false; }
             return true;
         }
 
@@ -825,8 +1014,11 @@ namespace Nthplace
             get
             {
                 Vector3 centre = RoomRead.Point(layout.center, Vector3.zero);
-                Vector3 s = Size;
-                float half = 0.5f * s.magnitude * Mathf.Max(jitter.scaleMin, jitter.scaleMax) + RoomRead.Point(jitter.position, Vector3.zero).magnitude;
+                Vector3 s = Dims;
+                Vector3 e = Extent;
+                // A terrain is a disc, not a box: its furthest point is on its rim.
+                float reach = shape == "terrain" ? new Vector2(Mathf.Max(e.x, e.z), e.y).magnitude : e.magnitude;
+                float half = reach * Mathf.Max(jitter.scaleMin, jitter.scaleMax) + RoomRead.Point(jitter.position, Vector3.zero).magnitude;
                 float far;
                 if (layout.type == "grid")
                 {

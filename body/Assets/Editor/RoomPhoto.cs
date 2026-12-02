@@ -105,7 +105,7 @@ namespace Nthplace.EditorTools
                 {
                     List<RoomMeshData> meshes = RoomBody.Layer(recipe, layer, out _);
                     foreach (RoomMeshData mesh in meshes)
-                        Part(root.transform, layer.name, mesh, layer.shape == "card" || layer.shape == "blade", layer.Adds, plain, lit, things);
+                        Part(root.transform, layer.name, mesh, layer.BothSides, layer.Adds, plain, lit, things);
                 }
 
                 // The point lights, as the headset hands them to the lit shader.

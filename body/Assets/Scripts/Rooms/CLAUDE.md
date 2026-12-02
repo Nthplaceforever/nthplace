@@ -40,7 +40,7 @@ under Rooms.
   the command list, type enough of a command's name that it is the only match
   before Enter (over adb, a space is `%s`).
 - Phase 3 is built: a room can have a ground, haze and geometry.
-  `RoomGeometry.cs` has the ten shapes (`RoomShape`), where copies go
+  `RoomGeometry.cs` has the ten named shapes and the three made from data (`RoomShape`), where copies go
   (`RoomCopy`: layout, then jitter, random numbers always in the same order,
   seeded by the room's seed and the layer's name) and `RoomBody`, which merges
   a layer into one mesh, or four when it is over 10,000 triangles.
@@ -146,13 +146,10 @@ under Rooms.
   built-in room that uses all of them. This is where room quality comes from:
   the user parked the low-poly rooms and asked for the background art to be the
   best part.
-  - **The room maker knows them.** `FORMAT.md` lists the fields, their costs,
-    and ends with "What makes a room beautiful" (start from the sky, one huge
-    thing to one side, something under the user, not too dark, do not copy the
-    example). The brief in `roomstudio.ts` tells it to build on the painted
-    sky unless the room has no sky. Tried on a second brain on 2026-12-01: it
-    used the painted sky, a planet and the platform unprompted and its rooms
-    were accepted. Nobody has seen those rooms in a headset yet.
+  - **The room maker knows them.** `FORMAT.md` lists the fields and their
+    costs. Until 2026-12-02 its brief told it to build on the painted sky, and
+    every room came out looking like Nebula; that was taken out (below,
+    "Shapes as data").
   - **The shards fault, fixed 2026-12-01.** In the headset the nebula showed as
     flat angular shards (smooth on the PC). The cause was the noise's hash: it
     multiplied fractions and kept what was past the point, which the headset's
@@ -165,6 +162,48 @@ under Rooms.
   - `RoomPhoto`'s four views are 80 degrees tall and about 96 wide each, 90
     apart, so neighbouring views overlap a little and the joins between them
     in the picture are not seams in the sky.
+- **Shapes as data (2026-12-02).** The user wants every room fresh, not the
+  Nebula look (painted nebula, sun, ringed planet, glass floor) the room
+  maker kept making. So the format grew forms an agent invents itself, still
+  as data: `mesh` (`mesh.vertices` / `triangles` / `colors` / `smooth`, flat
+  number lists because JsonUtility cannot read lists of lists; at most 2,000
+  points and 4,000 triangles a layer), `tube` (`tube.path` of 2 to 64 points,
+  centripetal Catmull-Rom, round or `ribbon`, `taper`, `closed`) and
+  `terrain` (a polar disc of noise, `resolution` 8 to 64, `ridges`,
+  `terraces`, `bowl`, height `colors`, `cliffColor`; size x/z up to 120), plus
+  a `pattern` (stripes, checker, rings, noise, gradient) on any layer, baked
+  into vertex colours. The file cap went from 64 to 256 KB.
+  - Both sides count the same: `shapeTriangles` / `layerExtent` / `tubeCurve`
+    in `rooms.ts` and `TrianglesEach` / `Extent` / `RoomShape.TubeCurve` in C#.
+    A data shape is measured from its data (its `Extent`), not from `size`; a
+    terrain's reach is measured as a disc. Change both sides together.
+  - `RoomShape` can now carry a colour and a smooth normal per point
+    (`colours`, `smooth`); `RoomBody.Layer` colours per corner. Named shapes
+    are built exactly as before (the lattice check still matches).
+  - A mesh or tube copy is placed by its own `[0, 0, 0]` (not stood on its
+    base). It is tested against the user's column triangle by triangle when it
+    does not move (or only turns about the upright line through the user),
+    else by its extent; either way a copy that intrudes is left out whole. A
+    terrain is never left out: it flattens itself near the user in
+    `RoomShape.Land` and every point inside the column is clamped to the
+    floor in `Layer`. A terrain may not drift or rotate.
+  - Terrain and pattern noise (`RoomNoise`) use whole-number hashes only (the
+    shards lesson); the land is normalised over its own min and max.
+  - Patterns are per face (crisp) except noise, gradient and anything on a
+    terrain, which are per point (on a terrain's slivers per-face bands came
+    out as saw teeth).
+  - The room maker's brief and FORMAT.md's "What makes a room beautiful" were
+    rewritten: the painted sky is for deep space only, the examples show the
+    file format only and must not be imitated, invent the look from the
+    words. `roomstudio.test.mjs` checks the old wording is gone.
+  - Examples using them (not built in, not shown to the room maker):
+    `docs/room-examples/canyon-dusk.json`, `geode.json`, `ribbon-tide.json`,
+    made by a small generator script, checked by `npm test` and
+    `RoomSkyCheck`. Pictures: `body/Logs/photos/<id>.png` after `RoomPhoto`.
+  - **Not seen in the headset yet.** Nobody has measured a 32,512-triangle
+    terrain on the Quest (frame rate, or the build hitch: a layer is built in
+    one frame, and a full terrain takes the most), nor tried a room maker
+    with the new brief.
 - Not built yet: agent tints and the calm zone (phase 5), the dashboard preview
   (6); naming a room when keeping it from the headset (it keeps the agent's
   name for it); removing a kept room from the headset (dashboard only);

@@ -19,11 +19,16 @@ namespace Nthplace
         public readonly List<Vector3> points = new List<Vector3>();     // three for each triangle
         public readonly List<Vector3> normals = new List<Vector3>();    // one for each triangle
         public readonly List<float> tones = new List<float>();          // one for each triangle
-        public bool bothSides;                                          // seen from both sides (card, blade)
+        public bool bothSides;                                          // lit from both sides (card, blade, ribbon)
+        // The shapes given as data may also have, for each point:
+        public List<Color> colours;                                     // its own colour (a mesh's, a terrain's by height, a tube's along it), or null
+        public List<Vector3> smooth;                                    // a normal shared with its neighbours, or null for flat faces
 
         public int Triangles => normals.Count;
 
-        public static RoomShape Make(RoomLayer layer)
+        // `seed` and `keepClear` are only used by a terrain: its noise, and the
+        // clearing it leaves round the user.
+        public static RoomShape Make(RoomLayer layer, int seed = 0, float keepClear = 0f)
         {
             var shape = new RoomShape();
             Vector3 h = layer.Size * 0.5f;
@@ -31,6 +36,9 @@ namespace Nthplace
             float t = layer.thickness;
             switch (layer.shape)
             {
+                case "mesh": shape.OwnMesh(layer); break;
+                case "tube": shape.Sweep(layer); break;
+                case "terrain": shape.Land(layer, seed, keepClear); break;
                 case "box": shape.Box(Vector3.zero, h, 1f); break;
                 case "frame":
                     // The twelve edges of the box, each a thin bar.
@@ -176,6 +184,444 @@ namespace Nthplace
                 Triangle(tip, new Vector3(ringX * Mathf.Cos(a), ringY, ringZ * Mathf.Sin(a)), new Vector3(ringX * Mathf.Cos(b), ringY, ringZ * Mathf.Sin(b)), inside, tone);
             }
         }
+
+        // ---- the shapes given as data ----
+
+        // One triangle with a normal and a colour at each corner, turned so that
+        // it faces `outward`. The lists for corners must already exist.
+        void Face(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc, Color ca, Color cb, Color cc, Vector3 outward)
+        {
+            Vector3 normal = Vector3.Cross(b - a, c - a);
+            if (normal.sqrMagnitude < 1e-14f) normal = outward.sqrMagnitude > 1e-12f ? outward : Vector3.up;
+            else if (Vector3.Dot(normal, outward) < 0f)
+            {
+                Vector3 swap = b; b = c; c = swap;
+                swap = nb; nb = nc; nc = swap;
+                Color other = cb; cb = cc; cc = other;
+                normal = -normal;
+            }
+            points.Add(a); points.Add(b); points.Add(c);
+            normals.Add(normal.normalized);
+            tones.Add(1f);
+            if (smooth != null) { smooth.Add(na); smooth.Add(nb); smooth.Add(nc); }
+            if (colours != null) { colours.Add(ca); colours.Add(cb); colours.Add(cc); }
+        }
+
+        // The recipe's own points and triangles. Each face is turned to look away
+        // from the middle of the mesh, whichever way round its corners were given.
+        void OwnMesh(RoomLayer layer)
+        {
+            float[] v = layer.mesh.vertices;
+            int[] tri = layer.mesh.triangles;
+            float[] c = layer.mesh.colors;
+            if (v == null || tri == null) return;
+            int n = v.Length / 3;
+            Vector3 s = layer.Size, middle = Vector3.zero;
+            var p = new Vector3[n];
+            for (int i = 0; i < n; i++)
+            {
+                p[i] = Vector3.Scale(new Vector3(v[3 * i], v[3 * i + 1], v[3 * i + 2]), s);
+                middle += p[i];
+            }
+            if (n > 0) middle /= n;
+            bool coloured = c != null && c.Length == v.Length;
+            if (coloured) colours = new List<Color>(tri.Length);
+            if (layer.mesh.smooth) smooth = new List<Vector3>(tri.Length);
+
+            // Turn each face first, so the shared normals agree with the faces.
+            var order = (int[])tri.Clone();
+            var faceNormals = new Vector3[tri.Length / 3];
+            var sums = new Vector3[n];
+            for (int f = 0; f < faceNormals.Length; f++)
+            {
+                int a = order[3 * f], b = order[3 * f + 1], d = order[3 * f + 2];
+                Vector3 normal = Vector3.Cross(p[b] - p[a], p[d] - p[a]);
+                Vector3 away = (p[a] + p[b] + p[d]) / 3f - middle;
+                if (Vector3.Dot(normal, away) < -1e-6f * normal.magnitude * away.magnitude)
+                {
+                    order[3 * f + 1] = d; order[3 * f + 2] = b;
+                    normal = -normal;
+                }
+                faceNormals[f] = normal;
+                sums[order[3 * f]] += normal; sums[order[3 * f + 1]] += normal; sums[order[3 * f + 2]] += normal;
+            }
+            Vector3 N(int i) => sums[i].sqrMagnitude > 1e-14f ? sums[i].normalized : Vector3.up;
+            Color C(int i) => coloured ? new Color(c[3 * i], c[3 * i + 1], c[3 * i + 2], 1f) : Color.white;
+            for (int f = 0; f < faceNormals.Length; f++)
+            {
+                int a = order[3 * f], b = order[3 * f + 1], d = order[3 * f + 2];
+                Face(p[a], p[b], p[d], N(a), N(b), N(d), C(a), C(b), C(d), faceNormals[f]);
+            }
+        }
+
+        // Points along a path, smoothed between them (centripetal Catmull-Rom),
+        // `steps` to each span. The brain makes the same points (rooms.ts tubeCurve).
+        public static List<Vector3> TubeCurve(float[] path, bool closed, int steps)
+        {
+            var output = new List<Vector3>();
+            int n = path == null ? 0 : path.Length / 3;
+            if (n < 2 || steps < 1) return output;
+            Vector3 At(int i) => new Vector3(path[3 * i], path[3 * i + 1], path[3 * i + 2]);
+            Vector3 Get(int i)
+            {
+                if (closed) return At((i % n + n) % n);
+                if (i < 0) return 2f * At(0) - At(1);
+                if (i >= n) return 2f * At(n - 1) - At(n - 2);
+                return At(i);
+            }
+            int spans = closed ? n : n - 1;
+            for (int s = 0; s < spans; s++)
+            {
+                Vector3 p0 = Get(s - 1), p1 = Get(s), p2 = Get(s + 1), p3 = Get(s + 2);
+                int last = !closed && s == spans - 1 ? steps : steps - 1;
+                for (int k = 0; k <= last; k++) output.Add(CatmullRom(p0, p1, p2, p3, k / (float)steps));
+            }
+            return output;
+        }
+
+        static Vector3 CatmullRom(Vector3 p0, Vector3 p1, Vector3 p2, Vector3 p3, float u)
+        {
+            float Gap(Vector3 a, Vector3 b) => Mathf.Max(1e-4f, Mathf.Sqrt((b - a).magnitude));
+            float t1 = Gap(p0, p1), t2 = t1 + Gap(p1, p2), t3 = t2 + Gap(p2, p3);
+            float t = t1 + (t2 - t1) * u;
+            Vector3 Mix(Vector3 a, Vector3 b, float ta, float tb) => (tb - t) / (tb - ta) * a + (t - ta) / (tb - ta) * b;
+            Vector3 a1 = Mix(p0, p1, 0f, t1), a2 = Mix(p1, p2, t1, t2), a3 = Mix(p2, p3, t2, t3);
+            Vector3 b1 = Mix(a1, a2, 0f, t2), b2 = Mix(a2, a3, t1, t3);
+            return Mix(b1, b2, t1, t2);
+        }
+
+        // A path swept as a round tube (with closed ends) or a flat ribbon. Its
+        // colour runs from `color` at the start to `color2` at the end.
+        void Sweep(RoomLayer layer)
+        {
+            RoomTube tube = layer.tube;
+            List<Vector3> c = TubeCurve(tube.path, tube.closed, tube.steps);
+            int m = c.Count;
+            if (m < 2) return;
+            Vector3 s = layer.Size;
+            for (int i = 0; i < m; i++) c[i] = Vector3.Scale(c[i], s);
+            bool closed = tube.closed;
+
+            // Which way the path runs at each point, and a frame carried along it
+            // without twisting (parallel transport).
+            var along = new Vector3[m];
+            for (int i = 0; i < m; i++)
+            {
+                Vector3 before = closed ? c[(i - 1 + m) % m] : c[Mathf.Max(0, i - 1)];
+                Vector3 after = closed ? c[(i + 1) % m] : c[Mathf.Min(m - 1, i + 1)];
+                Vector3 d = after - before;
+                along[i] = d.sqrMagnitude > 1e-12f ? d.normalized : (i > 0 ? along[i - 1] : Vector3.forward);
+            }
+            Vector3 Across(Vector3 tangent)
+            {
+                Vector3 x = Vector3.Cross(Vector3.up, tangent);
+                if (x.sqrMagnitude < 1e-6f) x = Vector3.Cross(Vector3.right, tangent);
+                return x.normalized;
+            }
+            var side = new Vector3[m];
+            side[0] = Across(along[0]);
+            for (int i = 1; i < m; i++)
+            {
+                Vector3 x = side[i - 1] - Vector3.Dot(side[i - 1], along[i]) * along[i];
+                side[i] = x.sqrMagnitude > 1e-8f ? x.normalized : Across(along[i]);
+            }
+            if (closed)
+            {
+                // Spread whatever twist is left where the loop joins over its whole length.
+                Vector3 end = side[m - 1] - Vector3.Dot(side[m - 1], along[0]) * along[0];
+                float twist = Vector3.SignedAngle(side[0], end, along[0]);
+                for (int i = 1; i < m; i++) side[i] = Quaternion.AngleAxis(-twist * i / m, along[i]) * side[i];
+            }
+            var up = new Vector3[m];
+            for (int i = 0; i < m; i++) up[i] = Vector3.Cross(along[i], side[i]).normalized;
+
+            Color first = RoomRead.Colour(layer.color, RoomLayer.DefaultColour), second = RoomRead.Colour(layer.color2, first);
+            var tint = new Color[m];
+            var reach = new float[m];
+            float thick = tube.ribbon ? tube.width / 2f : tube.radius;
+            for (int i = 0; i < m; i++)
+            {
+                float u = closed ? i / (float)m : i / (float)(m - 1);
+                tint[i] = Color.Lerp(first, second, u);
+                reach[i] = thick * (1f - tube.taper * u);
+            }
+            colours = new List<Color>();
+            smooth = new List<Vector3>();
+            int spans = closed ? m : m - 1;
+            if (tube.ribbon)
+            {
+                bothSides = true;
+                for (int i = 0; i < spans; i++)
+                {
+                    int j = (i + 1) % m;
+                    Vector3 li = c[i] - side[i] * reach[i], ri = c[i] + side[i] * reach[i];
+                    Vector3 lj = c[j] - side[j] * reach[j], rj = c[j] + side[j] * reach[j];
+                    Face(li, ri, rj, up[i], up[i], up[j], tint[i], tint[i], tint[j], up[i] + up[j]);
+                    Face(li, rj, lj, up[i], up[j], up[j], tint[i], tint[j], tint[j], up[i] + up[j]);
+                }
+                return;
+            }
+            int sides = layer.segments;
+            Vector3 Out(int i, int k)
+            {
+                float angle = k % sides * 2f * Mathf.PI / sides;
+                return Mathf.Cos(angle) * side[i] + Mathf.Sin(angle) * up[i];
+            }
+            for (int i = 0; i < spans; i++)
+            {
+                int j = (i + 1) % m;
+                for (int k = 0; k < sides; k++)
+                {
+                    Vector3 na = Out(i, k), nb = Out(i, k + 1), nc = Out(j, k + 1), nd = Out(j, k);
+                    Vector3 a = c[i] + na * reach[i], b = c[i] + nb * reach[i], cc = c[j] + nc * reach[j], d = c[j] + nd * reach[j];
+                    Face(a, b, cc, na, nb, nc, tint[i], tint[i], tint[j], na + nb + nc + nd);
+                    Face(a, cc, d, na, nc, nd, tint[i], tint[j], tint[j], na + nb + nc + nd);
+                }
+            }
+            if (closed) return;
+            // The two ends, closed with a flat cap each.
+            foreach (int i in new[] { 0, m - 1 })
+            {
+                Vector3 outward = i == 0 ? -along[0] : along[m - 1];
+                for (int k = 0; k < sides; k++)
+                    Face(c[i], c[i] + Out(i, k) * reach[i], c[i] + Out(i, k + 1) * reach[i], outward, outward, outward, tint[i], tint[i], tint[i], outward);
+            }
+        }
+
+        // Land: a disc of noise, `resolution` rings out from the middle and four
+        // times as many spokes, the rings closer together near the middle, where
+        // the user sees it from close by. Its base is at y = 0 and its highest
+        // point at size.y. Near the user it settles to the floor, so the column
+        // they sit in stays clear (a terrain is never left out, like the ground).
+        void Land(RoomLayer layer, int seed, float keepClear)
+        {
+            RoomTerrain land = layer.terrain;
+            Vector3 s = layer.Size;
+            int rings = land.resolution, spokes = 4 * rings;
+            int count = 1 + rings * spokes;
+            int V(int ring, int spoke) => ring == 0 ? 0 : 1 + (ring - 1) * spokes + spoke % spokes;
+            uint key = RoomNoise.Key(seed, layer.name);
+            Vector3 home = RoomRead.Point(layer.layout.center, Vector3.zero);
+
+            var p = new Vector3[count];
+            var raw = new float[count];
+            var out_ = new float[count];        // 0 in the middle, 1 at the rim
+            float low = float.MaxValue, high = float.MinValue;
+            for (int i = 0; i < count; i++)
+            {
+                float r = 0f, angle = 0f;
+                if (i > 0)
+                {
+                    int ring = (i - 1) / spokes + 1, spoke = (i - 1) % spokes;
+                    r = Mathf.Pow(ring / (float)rings, 1.4f);
+                    angle = spoke * 2f * Mathf.PI / spokes;
+                }
+                p[i] = new Vector3(s.x / 2f * r * Mathf.Cos(angle), 0f, s.z / 2f * r * Mathf.Sin(angle));
+                out_[i] = r;
+                raw[i] = RoomNoise.Hills(p[i].x / land.scale, p[i].z / land.scale, land.octaves, key);
+                low = Mathf.Min(low, raw[i]);
+                high = Mathf.Max(high, raw[i]);
+            }
+            for (int i = 0; i < count; i++)
+            {
+                float h = high > low ? (raw[i] - low) / (high - low) : 0f;
+                h = Mathf.Lerp(h, 1f - Mathf.Abs(2f * h - 1f), land.ridges);
+                h = Mathf.Lerp(h, RoomNoise.Smooth(0.2f, 1f, out_[i]) * (0.55f + 0.45f * h), land.bowl);
+                if (land.terraces > 0)
+                {
+                    float x = h * land.terraces, step = Mathf.Floor(x);
+                    h = (step + RoomNoise.Smooth(0.7f, 1f, x - step)) / land.terraces;
+                }
+                if (keepClear > 0f)
+                {
+                    // As if this copy stood at the layout's centre, unturned: exact for one copy.
+                    float distance = new Vector2(home.x + p[i].x, home.z + p[i].z).magnitude;
+                    h *= RoomNoise.Smooth(keepClear + 0.5f, keepClear + 4f, distance);
+                }
+                p[i].y = h * s.y;
+            }
+
+            // Faces, and from them a smooth normal at each point.
+            var faces = new List<int>(3 * spokes * (2 * rings - 1));
+            for (int k = 0; k < spokes; k++) { faces.Add(0); faces.Add(V(1, k)); faces.Add(V(1, k + 1)); }
+            for (int ring = 1; ring < rings; ring++)
+                for (int k = 0; k < spokes; k++)
+                {
+                    faces.Add(V(ring, k)); faces.Add(V(ring, k + 1)); faces.Add(V(ring + 1, k + 1));
+                    faces.Add(V(ring, k)); faces.Add(V(ring + 1, k + 1)); faces.Add(V(ring + 1, k));
+                }
+            var sums = new Vector3[count];
+            for (int f = 0; f < faces.Count; f += 3)
+            {
+                Vector3 normal = Vector3.Cross(p[faces[f + 1]] - p[faces[f]], p[faces[f + 2]] - p[faces[f]]);
+                if (normal.y < 0f) normal = -normal;
+                sums[faces[f]] += normal; sums[faces[f + 1]] += normal; sums[faces[f + 2]] += normal;
+            }
+
+            // Colour by height, and the cliff colour where it is steep.
+            Color first = RoomRead.Colour(layer.color, RoomLayer.DefaultColour), second = RoomRead.Colour(layer.color2, first);
+            bool cliffs = land.cliffColor != null && land.cliffColor.Length == 3;
+            Color cliff = RoomRead.Colour(land.cliffColor, first);
+            var shade = new Color[count];
+            var nrm = new Vector3[count];
+            for (int i = 0; i < count; i++)
+            {
+                nrm[i] = sums[i].sqrMagnitude > 1e-14f ? sums[i].normalized : Vector3.up;
+                float height = s.y > 0f ? p[i].y / s.y : 0f;
+                Color colour = land.colors.Length > 0 ? ByHeight(land.colors, height) : Color.Lerp(first, second, height);
+                if (cliffs) colour = Color.Lerp(colour, cliff, RoomNoise.Smooth(0.3f, 0.6f, 1f - nrm[i].y));
+                shade[i] = colour;
+            }
+            colours = new List<Color>(faces.Count);
+            smooth = new List<Vector3>(faces.Count);
+            for (int f = 0; f < faces.Count; f += 3)
+            {
+                int a = faces[f], b = faces[f + 1], d = faces[f + 2];
+                Face(p[a], p[b], p[d], nrm[a], nrm[b], nrm[d], shade[a], shade[b], shade[d], Vector3.up);
+            }
+        }
+
+        static Color ByHeight(RoomStop[] stops, float height)
+        {
+            if (height <= stops[0].at) return RoomRead.Colour(stops[0].color, Color.grey);
+            for (int i = 1; i < stops.Length; i++)
+                if (height <= stops[i].at)
+                    return Color.Lerp(RoomRead.Colour(stops[i - 1].color, Color.grey), RoomRead.Colour(stops[i].color, Color.grey),
+                        (height - stops[i - 1].at) / (stops[i].at - stops[i - 1].at));
+            return RoomRead.Colour(stops[stops.Length - 1].color, Color.grey);
+        }
+
+        // ---- the pattern ----
+
+        // How far each point is between the pattern's two colours (0 to 1), or
+        // null when the layer has none. Stripes, checks and rings are worked out
+        // once per face, so their edges are crisp; noise and the gradient per
+        // point, so they are smooth. Either way it is as fine as the triangles.
+        public float[] Pattern(RoomLayer layer, int seed)
+        {
+            RoomPattern pattern = layer.pattern;
+            if (pattern == null || pattern.type == "none" || string.IsNullOrEmpty(pattern.type)) return null;
+            int axis = pattern.axis == "x" ? 0 : pattern.axis == "z" ? 2 : 1;
+            float scale = Mathf.Max(0.05f, pattern.scale);
+            var values = new float[points.Count];
+            uint key = RoomNoise.Key(seed, layer.name + "/pattern");
+            float lowest = float.MaxValue, highest = float.MinValue;
+            foreach (Vector3 point in points) { lowest = Mathf.Min(lowest, point[axis]); highest = Mathf.Max(highest, point[axis]); }
+            // On a terrain every point is worked out on its own: its long thin
+            // triangles would give crisp bands saw teeth.
+            bool perPoint = layer.shape == "terrain";
+            for (int t = 0; t < normals.Count; t++)
+            {
+                Vector3 centre = (points[3 * t] + points[3 * t + 1] + points[3 * t + 2]) / 3f / scale;
+                for (int k = 0; k < 3; k++)
+                {
+                    Vector3 q = points[3 * t + k] / scale;
+                    Vector3 middle = perPoint ? q : centre;
+                    float value;
+                    switch (pattern.type)
+                    {
+                        case "stripes": value = Mathf.Repeat(middle[axis], 1f) < 0.5f ? 0f : 1f; break;
+                        case "checker": value = ((Mathf.FloorToInt(middle.x) + Mathf.FloorToInt(middle.y) + Mathf.FloorToInt(middle.z)) & 1) == 0 ? 0f : 1f; break;
+                        case "rings":
+                        {
+                            float across = axis == 0 ? new Vector2(middle.y, middle.z).magnitude : axis == 1 ? new Vector2(middle.x, middle.z).magnitude : new Vector2(middle.x, middle.y).magnitude;
+                            value = Mathf.Repeat(across, 1f) < 0.5f ? 0f : 1f;
+                            break;
+                        }
+                        case "noise": value = RoomNoise.Smooth(0.3f, 0.7f, RoomNoise.Cloud(q, key)); break;
+                        default: value = highest > lowest ? (points[3 * t + k][axis] - lowest) / (highest - lowest) : 0f; break;
+                    }
+                    values[3 * t + k] = value;
+                }
+            }
+            return values;
+        }
+    }
+
+    // Noise for terrain and patterns, made from whole-number arithmetic only, so
+    // the same recipe gives the same land on the headset as on the PC.
+    public static class RoomNoise
+    {
+        public static uint Key(int seed, string name)
+        {
+            unchecked
+            {
+                uint hash = 2166136261;
+                foreach (char c in name) hash = (hash ^ c) * 16777619;
+                return Mix((int)hash, seed, 7, 0x9e3779b9u);
+            }
+        }
+
+        static uint Mix(int x, int y, int z, uint key)
+        {
+            unchecked
+            {
+                uint h = key ^ ((uint)x * 0x8da6b343u) ^ ((uint)y * 0xd8163841u) ^ ((uint)z * 0xcb1ab31fu);
+                h ^= h >> 16; h *= 0x7feb352du;
+                h ^= h >> 15; h *= 0x846ca68bu;
+                h ^= h >> 16;
+                return h;
+            }
+        }
+
+        // The usual smoothstep: 0 below `from`, 1 above `to`, smooth between.
+        public static float Smooth(float from, float to, float x)
+        {
+            float t = Mathf.Clamp01((x - from) / (to - from));
+            return t * t * (3f - 2f * t);
+        }
+
+        static float Fade(float t) => t * t * t * (t * (t * 6f - 15f) + 10f);
+
+        static float Slope(int ix, int iz, float fx, float fz, uint key)
+        {
+            float angle = (Mix(ix, iz, 0, key) & 1023u) * (2f * Mathf.PI / 1024f);
+            return Mathf.Cos(angle) * fx + Mathf.Sin(angle) * fz;
+        }
+
+        // Gradient noise on a plane, about -0.7 to 0.7.
+        static float Plane(float x, float z, uint key)
+        {
+            int ix = Mathf.FloorToInt(x), iz = Mathf.FloorToInt(z);
+            float fx = x - ix, fz = z - iz, u = Fade(fx), w = Fade(fz);
+            float a = Slope(ix, iz, fx, fz, key), b = Slope(ix + 1, iz, fx - 1f, fz, key);
+            float c = Slope(ix, iz + 1, fx, fz - 1f, key), d = Slope(ix + 1, iz + 1, fx - 1f, fz - 1f, key);
+            return Mathf.Lerp(Mathf.Lerp(a, b, u), Mathf.Lerp(c, d, u), w);
+        }
+
+        // Hills: octaves of plane noise, each half the size and half the height.
+        public static float Hills(float x, float z, int octaves, uint key)
+        {
+            float sum = 0f, amplitude = 1f;
+            for (int o = 0; o < octaves; o++)
+            {
+                sum += amplitude * Plane(x, z, key + (uint)o * 1013u);
+                x *= 2f; z *= 2f; amplitude *= 0.5f;
+            }
+            return sum;
+        }
+
+        static float Value(int x, int y, int z, uint key) => (Mix(x, y, z, key) & 0xffffu) / 65535f;
+
+        // Soft value noise in space, three octaves, 0 to 1.
+        public static float Cloud(Vector3 q, uint key)
+        {
+            float sum = 0f, amplitude = 1f, total = 0f;
+            for (int o = 0; o < 3; o++)
+            {
+                int ix = Mathf.FloorToInt(q.x), iy = Mathf.FloorToInt(q.y), iz = Mathf.FloorToInt(q.z);
+                float fx = Fade(q.x - ix), fy = Fade(q.y - iy), fz = Fade(q.z - iz);
+                uint k = key + (uint)o * 7919u;
+                float x00 = Mathf.Lerp(Value(ix, iy, iz, k), Value(ix + 1, iy, iz, k), fx);
+                float x10 = Mathf.Lerp(Value(ix, iy + 1, iz, k), Value(ix + 1, iy + 1, iz, k), fx);
+                float x01 = Mathf.Lerp(Value(ix, iy, iz + 1, k), Value(ix + 1, iy, iz + 1, k), fx);
+                float x11 = Mathf.Lerp(Value(ix, iy + 1, iz + 1, k), Value(ix + 1, iy + 1, iz + 1, k), fx);
+                sum += amplitude * Mathf.Lerp(Mathf.Lerp(x00, x10, fy), Mathf.Lerp(x01, x11, fy), fz);
+                total += amplitude;
+                q *= 2f; amplitude *= 0.5f;
+            }
+            return sum / total;
+        }
     }
 
     // Where the copies of a layer go.
@@ -200,6 +646,8 @@ namespace Nthplace
             Vector3 step = RoomRead.Point(layout.spacing, new Vector3(2f, 2f, 2f));
             Vector3 shake = RoomRead.Point(jitter.position, Vector3.zero);
             float height = layer.Size.y;
+            // A mesh, tube or terrain stands where its own [0, 0, 0] is put; the named shapes stand on their base.
+            bool standing = !layer.IsData;
             var copies = new List<RoomCopy>(layer.PlainCopies);
 
             void Add(Vector3 position, Quaternion rotation, bool onItsBase)
@@ -230,7 +678,7 @@ namespace Nthplace
                             : layout.number == 1 ? 0f : i / (float)(layout.number - 1) - 0.5f;
                         float bearing = layout.bearingDeg + along * layout.arcDeg;
                         Vector3 out_ = Quaternion.Euler(0f, bearing, 0f) * Vector3.forward;
-                        Add(centre + out_ * layout.radius, layout.faceCenter ? Quaternion.Euler(0f, bearing + 180f, 0f) : Quaternion.identity, true);
+                        Add(centre + out_ * layout.radius, layout.faceCenter ? Quaternion.Euler(0f, bearing + 180f, 0f) : Quaternion.identity, standing);
                     }
                     break;
                 case "scatter":
@@ -239,7 +687,7 @@ namespace Nthplace
                         // Even over the area between the two radii.
                         float distance = Mathf.Sqrt(Mathf.Lerp(layout.innerRadius * layout.innerRadius, layout.radius * layout.radius, Next()));
                         Vector3 out_ = Quaternion.Euler(0f, Next() * 360f, 0f) * Vector3.forward;
-                        Add(centre + out_ * distance, Quaternion.identity, true);
+                        Add(centre + out_ * distance, Quaternion.identity, standing);
                     }
                     break;
                 default:
@@ -363,7 +811,7 @@ namespace Nthplace
                 started = Time.realtimeSinceStartup;
                 List<RoomMeshData> meshes = Layer(recipe, layer, out int leftOut);
                 LeftOut += leftOut;
-                bool bothSides = layer.shape == "card" || layer.shape == "blade";
+                bool bothSides = layer.BothSides;
 
                 // A layer that moves or dims hangs under a pivot at its layout's centre.
                 Transform parent = transform;
@@ -550,7 +998,7 @@ namespace Nthplace
         // One layer's triangles: one mesh, or four (by quarter of the room) when it is large.
         public static List<RoomMeshData> Layer(RoomRecipe recipe, RoomLayer layer, out int leftOut)
         {
-            RoomShape shape = RoomShape.Make(layer);
+            RoomShape shape = RoomShape.Make(layer, recipe.seed, recipe.keepClear);
             List<RoomCopy> copies = RoomCopy.Place(layer, recipe.seed);
             bool split = layer.Triangles > RoomRecipe.SplitAbove;
             bool lit = layer.shading == "lit" && !layer.Adds;
@@ -570,28 +1018,52 @@ namespace Nthplace
             float extra = layer.shape == "frame" || layer.shape == "ring" ? layer.thickness / 2f : 0f;
             var footprint = new Vector2(size.x / 2f + extra, (layer.shape == "ring" || layer.shape == "card" || layer.shape == "blade" ? 0f : size.z / 2f) + extra);
             float tall = size.y / 2f + extra;
+            if (layer.IsData)
+            {
+                // Measured from the data, about the copy's own [0, 0, 0].
+                Vector3 extent = layer.Extent;
+                footprint = new Vector2(extent.x, extent.z);
+                tall = extent.y;
+            }
+            bool terrain = layer.shape == "terrain";
+            // A mesh or tube that stands still (or only turns about the upright
+            // line through the user) is tested triangle by triangle against the
+            // column, not by a box round it: a river may curve round the user.
+            bool exact = layer.IsData && !terrain && Unmoved(layer);
             Vector3 mirrorAt = RoomRead.Point(layer.mirror.at, Vector3.zero);
             Vector3 layoutCentre = RoomRead.Point(layer.layout.center, Vector3.zero);
             int images = layer.Images;
-            var colours = new Color[shape.Triangles];
-            var plain = new Color[shape.Triangles];     // each face's own colour, before any light: what a point light lights
+            int corners = shape.points.Count;
+            var colours = new Color[corners];
+            var plain = new Color[corners];     // each corner's own colour, before any light: what a point light lights
+            var placed = new Vector3[corners];
+            float[] patterned = shape.Pattern(layer, recipe.seed);
+            bool ownFirst = layer.pattern.color != null && layer.pattern.color.Length == 3, ownSecond = layer.pattern.color2 != null && layer.pattern.color2.Length == 3;
+            Color patternFirst = RoomRead.Colour(layer.pattern.color, Color.white), patternSecond = RoomRead.Colour(layer.pattern.color2, Color.white);
             leftOut = 0;
 
             foreach (RoomCopy copy in copies)
             {
-                // The colour of each face of this copy, lit once; reflections reuse it, dimmer.
+                // The colour of each corner of this copy, lit once; reflections reuse it, dimmer.
                 Color own = Color.Lerp(first, second, copy.mix);
-                for (int t = 0; t < colours.Length; t++)
+                for (int i = 0; i < corners; i++)
                 {
-                    Color colour = own * shape.tones[t];
-                    plain[t] = recipe.grade.Apply(colour);
+                    int t = i / 3;
+                    Color colour = (shape.colours != null ? shape.colours[i] : own) * shape.tones[t];
+                    if (patterned != null)
+                    {
+                        Color one = ownFirst ? patternFirst : colour;
+                        Color two = ownSecond ? patternSecond : one * 0.45f;
+                        colour = Color.Lerp(one, two, patterned[i]);
+                    }
+                    plain[i] = recipe.grade.Apply(colour);
                     if (shaded)
                     {
-                        float facing = Vector3.Dot(copy.rotation * shape.normals[t], toSun);
+                        float facing = Vector3.Dot(copy.rotation * (shape.smooth != null ? shape.smooth[i] : shape.normals[t]), toSun);
                         facing = shape.bothSides ? Mathf.Abs(facing) : Mathf.Max(0f, facing);
                         colour = new Color(colour.r * (ambient.r + sun.r * facing), colour.g * (ambient.g + sun.g * facing), colour.b * (ambient.b + sun.b * facing));
                     }
-                    colours[t] = recipe.grade.Apply(colour);
+                    colours[i] = recipe.grade.Apply(colour);
                 }
 
                 for (int image = 0; image < images; image++)
@@ -611,38 +1083,96 @@ namespace Nthplace
 
                     // Nothing inside the column the user sits in, now or as the layer moves.
                     Vector3 centre = Reflect(copy.position);
-                    if (InClearSpace(recipe.keepClear, layer, copy, centre, Reflect(new Vector3(0f, centre.y, 0f)), footprint, tall, layoutCentre))
+                    if (!terrain && !exact && InClearSpace(recipe.keepClear, layer, copy, centre, Reflect(new Vector3(0f, centre.y, 0f)), footprint, tall, layoutCentre))
+                    {
+                        leftOut++;
+                        continue;
+                    }
+                    for (int i = 0; i < corners; i++)
+                    {
+                        Vector3 p = Reflect(copy.position + copy.rotation * (shape.points[i] * copy.scale));
+                        // A terrain settles to the floor inside the column (it was already
+                        // shaped to; this makes sure, whatever its copies and mirrors did).
+                        if (terrain && p.x * p.x + p.z * p.z < (recipe.keepClear + 0.5f) * (recipe.keepClear + 0.5f)) p.y = Mathf.Min(p.y, 0f);
+                        placed[i] = p;
+                    }
+                    if (exact && Intrudes(placed, recipe.keepClear))
                     {
                         leftOut++;
                         continue;
                     }
 
-                    RoomMeshData mesh = meshes[split ? (centre.x >= 0f ? 1 : 0) + (centre.z >= 0f ? 2 : 0) : 0];
                     float dim = Mathf.Pow(layer.mirror.dim, reflections);
                     bool turned = reflections % 2 == 1;     // a reflection turns a triangle inside out
-                    for (int t = 0; t < colours.Length; t++)
+                    RoomMeshData mesh = meshes[split ? (centre.x >= 0f ? 1 : 0) + (centre.z >= 0f ? 2 : 0) : 0];
+                    for (int t = 0; t < shape.Triangles; t++)
                     {
-                        Color colour = reflections == 0 ? colours[t] : colours[t] * dim;
-                        Vector3 a = Reflect(copy.position + copy.rotation * (shape.points[t * 3] * copy.scale));
-                        Vector3 b = Reflect(copy.position + copy.rotation * (shape.points[t * 3 + 1] * copy.scale));
-                        Vector3 c = Reflect(copy.position + copy.rotation * (shape.points[t * 3 + 2] * copy.scale));
-                        if (turned) { Vector3 swap = b; b = c; c = swap; }
-                        mesh.Add(a, haze.At(colour, a, layer.Adds));
-                        mesh.Add(b, haze.At(colour, b, layer.Adds));
-                        mesh.Add(c, haze.At(colour, c, layer.Adds));
+                        int ia = 3 * t, ib = 3 * t + 1, ic = 3 * t + 2;
+                        if (turned) { int swap = ib; ib = ic; ic = swap; }
+                        Vector3 a = placed[ia], b = placed[ib], c = placed[ic];
+                        // One large data shape is split by where each triangle is, so the parts behind the head are not drawn.
+                        if (split && layer.IsData)
+                        {
+                            Vector3 middle = (a + b + c) / 3f;
+                            mesh = meshes[(middle.x >= 0f ? 1 : 0) + (middle.z >= 0f ? 2 : 0)];
+                        }
+                        mesh.Add(a, haze.At(reflections == 0 ? colours[ia] : colours[ia] * dim, a, layer.Adds));
+                        mesh.Add(b, haze.At(reflections == 0 ? colours[ib] : colours[ib] * dim, b, layer.Adds));
+                        mesh.Add(c, haze.At(reflections == 0 ? colours[ic] : colours[ic] * dim, c, layer.Adds));
                         if (!lit) continue;
-                        // For the point lights: which way the face looks, and its own
+                        // For the point lights: which way the surface looks, and its own
                         // colour, less whatever the haze has taken at each corner.
-                        Vector3 normal = copy.rotation * shape.normals[t];
-                        normal = new Vector3(normal.x * flip.x, normal.y * flip.y, normal.z * flip.z);
-                        Color lightable = reflections == 0 ? plain[t] : plain[t] * dim;
-                        mesh.AddLit(normal, lightable * (1f - haze.Fade(a)));
-                        mesh.AddLit(normal, lightable * (1f - haze.Fade(b)));
-                        mesh.AddLit(normal, lightable * (1f - haze.Fade(c)));
+                        foreach (int i in new[] { ia, ib, ic })
+                        {
+                            Vector3 normal = copy.rotation * (shape.smooth != null ? shape.smooth[i] : shape.normals[t]);
+                            normal = new Vector3(normal.x * flip.x, normal.y * flip.y, normal.z * flip.z);
+                            Color lightable = reflections == 0 ? plain[i] : plain[i] * dim;
+                            mesh.AddLit(normal, lightable * (1f - haze.Fade(placed[i])));
+                        }
                     }
                 }
             }
             return meshes;
+        }
+
+        // True if a layer never moves, or only turns about an upright line through
+        // the user: then how near each triangle comes to the user never changes.
+        static bool Unmoved(RoomLayer layer)
+        {
+            Vector3 centre = RoomRead.Point(layer.layout.center, Vector3.zero);
+            foreach (RoomMotion motion in layer.motion)
+            {
+                if (motion.type == "drift") return false;
+                if (motion.type == "rotate" && (Mathf.Abs(RoomRead.Point(motion.axis, Vector3.up).normalized.y) < 0.999f || new Vector2(centre.x, centre.z).magnitude > 1e-3f)) return false;
+            }
+            return true;
+        }
+
+        // True if any triangle comes inside the column the user sits in.
+        static bool Intrudes(Vector3[] placed, float keepClear)
+        {
+            for (int i = 0; i + 2 < placed.Length; i += 3)
+            {
+                Vector3 a = placed[i], b = placed[i + 1], c = placed[i + 2];
+                if (Mathf.Max(a.y, Mathf.Max(b.y, c.y)) <= -0.5f || Mathf.Min(a.y, Mathf.Min(b.y, c.y)) >= 3.5f) continue;
+                if (Nearest(new Vector2(a.x, a.z), new Vector2(b.x, b.z), new Vector2(c.x, c.z)) < keepClear) return true;
+            }
+            return false;
+        }
+
+        // How near a triangle, seen from above, comes to the user's place.
+        static float Nearest(Vector2 a, Vector2 b, Vector2 c)
+        {
+            float Side(Vector2 p, Vector2 q) => (q.x - p.x) * (0f - p.y) - (q.y - p.y) * (0f - p.x);
+            float s1 = Side(a, b), s2 = Side(b, c), s3 = Side(c, a);
+            if ((s1 >= 0f && s2 >= 0f && s3 >= 0f) || (s1 <= 0f && s2 <= 0f && s3 <= 0f)) return 0f;
+            float Edge(Vector2 p, Vector2 q)
+            {
+                Vector2 d = q - p;
+                float t = d.sqrMagnitude > 1e-12f ? Mathf.Clamp01(Vector2.Dot(-p, d) / d.sqrMagnitude) : 0f;
+                return (p + d * t).magnitude;
+            }
+            return Mathf.Min(Edge(a, b), Mathf.Min(Edge(b, c), Edge(c, a)));
         }
 
         // True if a copy is inside the column the user sits in, or could be carried

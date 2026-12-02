@@ -73,7 +73,7 @@ const errors = (change) => {
 };
 check("not an object", checkRoom([1, 2]).ok, false);
 check("not JSON", has(checkRoomText("{ not json").errors, "not valid JSON"), true);
-check("too large", has(checkRoomText(JSON.stringify({ ...bare, description: "x".repeat(70_000) })).errors, "larger than 64 KB"), true);
+check("too large", has(checkRoomText(JSON.stringify({ ...bare, description: "x".repeat(270_000) })).errors, "larger than 256 KB"), true);
 check("format 2", has(errors((r) => (r.format = 2)), "format must be 1"), true);
 check("no id", has(errors((r) => delete r.id), "id must be"), true);
 check("bad id", has(errors((r) => (r.id = "My Room")), "id must be"), true);
@@ -178,6 +178,82 @@ check("draw call cap", has(shaped((r) => (r.geometry = Array.from({ length: 6 },
 check("mirrors double the copies", rooms.layerCost(checkRoom({ ...bare, geometry: [{ name: "m", shape: "box", layout: { type: "ring", number: 10 }, mirror: { axes: "xyz" } }] }).recipe.geometry[0]).copies, 80);
 check("every problem is listed, not only the first", errors((r) => ((r.format = 3), (r.id = "X"), (r.extra = 1))).length, 3);
 
+// ---- shapes given as data: mesh, tube, terrain; patterns ----
+const box = { vertices: [-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1, -1, 2, -1, 1, 2, -1, 1, 2, 1, -1, 2, 1], triangles: [0, 2, 1, 0, 3, 2, 4, 5, 6, 4, 6, 7, 0, 1, 5, 0, 5, 4, 1, 2, 6, 1, 6, 5, 2, 3, 7, 2, 7, 6, 3, 0, 4, 3, 4, 7] };
+const withLayer = (layer) => checkRoom({ ...bare, geometry: [{ name: "x", layout: { center: [0, 0, 8] }, ...layer }] });
+const refusals = (layer) => {
+  const result = withLayer(layer);
+  return result.ok ? ["(accepted)"] : result.errors;
+};
+const meshRoom = withLayer({ shape: "mesh", mesh: box });
+check("mesh: a good one is accepted", [meshRoom.ok, meshRoom.errors], [true, []]);
+check("mesh: counted by its own triangles", rooms.shapeTriangles(meshRoom.recipe.geometry[0]), 12);
+check("mesh: filled in", [meshRoom.recipe.geometry[0].mesh.colors, meshRoom.recipe.geometry[0].mesh.smooth], [[], false]);
+check("mesh: its extent comes from its points, times size", rooms.layerExtent(withLayer({ shape: "mesh", mesh: box, size: [2, 1, 3] }).recipe.geometry[0]), [2, 2, 3]);
+check("mesh: copies multiply its triangles", rooms.layerCost(withLayer({ shape: "mesh", mesh: box, layout: { type: "ring", number: 10, radius: 8 } }).recipe.geometry[0]).triangles, 120);
+check("mesh: per-vertex colours", withLayer({ shape: "mesh", mesh: { ...box, colors: box.vertices.map(() => 0.5) } }).ok, true);
+check("mesh: missing", has(refusals({ shape: "mesh" }), "geometry[0].mesh is missing"), true);
+check("mesh: a list of lists is refused with the flat form shown", has(refusals({ shape: "mesh", mesh: { vertices: [[0, 0, 0], [1, 0, 0], [0, 1, 0]], triangles: [0, 1, 2] } }), "geometry[0].mesh.vertices must be one flat list"), true);
+check("mesh: not a multiple of three", has(refusals({ shape: "mesh", mesh: { vertices: [0, 0, 0, 1, 0], triangles: [0, 1, 2] } }), "geometry[0].mesh.vertices has 5 numbers; it must be a multiple of 3"), true);
+check("mesh: an index past the last vertex", has(refusals({ shape: "mesh", mesh: { vertices: [0, 0, 0, 1, 0, 0, 0, 1, 0], triangles: [0, 1, 3] } }), "geometry[0].mesh.triangles[2] is 3, outside 0 to 2"), true);
+check("mesh: an index that is not whole", has(refusals({ shape: "mesh", mesh: { vertices: [0, 0, 0, 1, 0, 0, 0, 1, 0], triangles: [0, 1, 1.5] } }), "geometry[0].mesh.triangles[2] must be a whole number"), true);
+check("mesh: a point too far", has(refusals({ shape: "mesh", mesh: { vertices: [0, 0, 0, 1, 0, 0, 0, 99, 0], triangles: [0, 1, 2] } }), "geometry[0].mesh.vertices[7] is 99, outside -40 to 40"), true);
+check("mesh: text for a number", has(refusals({ shape: "mesh", mesh: { vertices: [0, 0, 0, 1, 0, 0, 0, "1", 0], triangles: [0, 1, 2] } }), "geometry[0].mesh.vertices[7] must be a number"), true);
+check("mesh: vertex cap", has(refusals({ shape: "mesh", mesh: { vertices: new Array(3 * 2001).fill(0), triangles: [0, 1, 2] } }), "has 2001 vertices; the most is 2000"), true);
+check("mesh: triangle cap", has(refusals({ shape: "mesh", mesh: { vertices: [0, 0, 0, 1, 0, 0, 0, 1, 0], triangles: new Array(3 * 4001).fill(0) } }), "has 4001 triangles; the most is 4000"), true);
+check("mesh: colours must match the vertices", has(refusals({ shape: "mesh", mesh: { ...box, colors: [1, 1, 1] } }), "geometry[0].mesh.colors has 1 colours for 8 vertices"), true);
+check("mesh: a colour above 1", has(refusals({ shape: "mesh", mesh: { ...box, colors: box.vertices.map(() => 2) } }), "geometry[0].mesh.colors[0] is 2, outside 0 to 1"), true);
+check("mesh: smooth must be true or false", has(refusals({ shape: "mesh", mesh: { ...box, smooth: "yes" } }), "geometry[0].mesh.smooth must be true or false"), true);
+check("mesh: unknown field", has(refusals({ shape: "mesh", mesh: { ...box, normals: [] } }), "geometry[0].mesh.normals is not a field"), true);
+check("mesh: a big one far out is refused by reach", has(refusals({ shape: "mesh", mesh: { vertices: [0, 0, 0, 30, 0, 0, 0, 30, 0], triangles: [0, 1, 2] }, layout: { center: [40, 0, 0] } }), "the furthest allowed is 60"), true);
+check("mesh: copies over the triangle cap are refused whole", has(refusals({ shape: "mesh", mesh: { vertices: [0, 0, 0, 1, 0, 0, 0, 1, 0], triangles: new Array(3 * 4000).fill(0) }, layout: { type: "scatter", number: 31, radius: 20 } }), "triangles in total is over the cap of 120000"), true);
+
+const tubeRoom = withLayer({ shape: "tube", segments: 6, tube: { path: [-5, 1, 6, 0, 4, 7, 5, 1, 6], radius: 0.3 } });
+check("tube: a good one is accepted", [tubeRoom.ok, tubeRoom.errors], [true, []]);
+check("tube: filled in", tubeRoom.recipe.geometry[0].tube, { path: [-5, 1, 6, 0, 4, 7, 5, 1, 6], radius: 0.3, width: 1, ribbon: false, steps: 6, closed: false, taper: 0 });
+check("tube: round, 2 spans x 6 steps x 6 sides x 2, plus two caps", rooms.shapeTriangles(tubeRoom.recipe.geometry[0]), 2 * 6 * 6 * 2 + 12);
+check("tube: closed has no caps", rooms.shapeTriangles(withLayer({ shape: "tube", tube: { path: [8, 1, 0, 0, 1, 8, -8, 1, 0], closed: true } }).recipe.geometry[0]), 3 * 6 * 8 * 2);
+check("tube: a ribbon is two triangles a step", rooms.shapeTriangles(withLayer({ shape: "tube", tube: { path: [8, 0, 0, 0, 0, 8, -8, 0, 0], ribbon: true, steps: 4 } }).recipe.geometry[0]), 2 * 4 * 2);
+check("tube: the smoothed path passes through its points", rooms.tubeCurve([0, 0, 0, 1, 2, 3, 4, 0, 0], false, 4).filter((_, i) => i % 4 === 0), [[0, 0, 0], [1, 2, 3], [4, 0, 0]]);
+check("tube: extent from the smoothed path plus the radius", rooms.layerExtent(tubeRoom.recipe.geometry[0]).map((v) => Math.round(v * 100) / 100), [5.3, 4.3, 7.3]);
+check("tube: path missing", has(refusals({ shape: "tube" }), "geometry[0].tube.path is missing"), true);
+check("tube: one point is not a path", has(refusals({ shape: "tube", tube: { path: [0, 1, 9] } }), "geometry[0].tube.path has 1 points; it needs at least 2"), true);
+check("tube: closed needs three", has(refusals({ shape: "tube", tube: { path: [0, 1, 9, 1, 1, 9], closed: true } }), "it needs at least 3"), true);
+check("tube: 65 points is too many", has(refusals({ shape: "tube", tube: { path: new Array(3 * 65).fill(9) } }), "has 65 points; the most is 64"), true);
+check("tube: radius clamped", withLayer({ shape: "tube", tube: { path: [0, 1, 9, 1, 1, 9], radius: 50 } }).recipe.geometry[0].tube.radius, 5);
+check("tube: unknown field", has(refusals({ shape: "tube", tube: { path: [0, 1, 9, 1, 1, 9], twist: 2 } }), "geometry[0].tube.twist is not a field"), true);
+
+const land = checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain" }] });
+check("terrain: a bare one is accepted", [land.ok, land.errors], [true, []]);
+check("terrain: filled in", [land.recipe.geometry[0].size, land.recipe.geometry[0].terrain], [[60, 6, 60], { resolution: 32, octaves: 4, scale: 20, ridges: 0, terraces: 0, bowl: 0, colors: [], cliffColor: [] }]);
+check("terrain: 4 x 32 spokes x 63 = 8064 triangles, split in four", [rooms.shapeTriangles(land.recipe.geometry[0]), rooms.layerCost(land.recipe.geometry[0]).draws], [8064, 1]);
+check("terrain: may be 120 wide", checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain", size: [110, 20, 110] }] }).ok, true);
+check("terrain: measured as a disc for its reach", has(checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain", size: [120, 40, 120] }] }).errors, "a copy would be 73 m from the centre"), true);
+check("terrain: other shapes may not be 120 wide", checkRoom({ ...bare, geometry: [{ name: "b", shape: "box", size: [120, 1, 1], layout: { center: [0, 0, 8] } }] }).recipe.geometry[0].size, [40, 1, 1]);
+check("terrain: its height is 40 at most", checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain", size: [60, 90, 60] }] }).recipe.geometry[0].size, [60, 40, 60]);
+check("terrain: resolution capped", checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain", terrain: { resolution: 500 } }] }).recipe.geometry[0].terrain.resolution, 64);
+check("terrain: a full one is 32512 triangles", rooms.shapeTriangles(checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain", terrain: { resolution: 64 } }] }).recipe.geometry[0]), 32512);
+check("terrain: four full ones are over the cap", has(checkRoom({ ...bare, geometry: [0, 1, 2, 3].map((i) => ({ name: "l" + i, shape: "terrain", terrain: { resolution: 64 } })) }).errors, "triangles in total is over the cap of 120000"), true);
+check("terrain: height colours must rise", has(checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain", terrain: { colors: [{ at: 0.5, color: [1, 0, 0] }, { at: 0.2, color: [0, 1, 0] }] } }] }).errors, "geometry[0].terrain.colors[1].at must be higher"), true);
+check("terrain: seven colours is too many", has(checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain", terrain: { colors: Array.from({ length: 7 }, (_, i) => ({ at: i / 7, color: [0, 0, 0] })) } }] }).errors, "the most is 6"), true);
+check("terrain: terraces are whole", has(checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain", terrain: { terraces: 2.5 } }] }).errors, "geometry[0].terrain.terraces must be a whole number"), true);
+check("terrain: it cannot drift or rotate", has(checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain", motion: [{ type: "rotate", speed: 1 }] }] }).errors, "a terrain cannot drift or rotate"), true);
+check("terrain: it can pulse", checkRoom({ ...bare, geometry: [{ name: "land", shape: "terrain", motion: [{ type: "pulse", speed: 0.1, amount: 0.2 }] }] }).ok, true);
+
+const patterned = withLayer({ shape: "box", pattern: { type: "stripes", scale: 0.5 } });
+check("pattern: filled in, its colours left out", patterned.recipe.geometry[0].pattern, { type: "stripes", scale: 0.5, color: [], color2: [], axis: "y" });
+check("pattern: no pattern by default", meshRoom.recipe.geometry[0].pattern.type, "none");
+check("pattern: every kind is accepted", ["stripes", "checker", "noise", "rings", "gradient"].map((type) => withLayer({ shape: "box", pattern: { type, color: [1, 0, 0], color2: [0, 0, 1], axis: "x" } }).ok), [true, true, true, true, true]);
+check("pattern: unknown kind", has(refusals({ shape: "box", pattern: { type: "plaid" } }), "geometry[0].pattern.type must be one of: none, stripes, checker, noise, rings, gradient"), true);
+check("pattern: unknown axis", has(refusals({ shape: "box", pattern: { type: "stripes", axis: "w" } }), "geometry[0].pattern.axis must be one of: x, y, z"), true);
+check("pattern: a bad colour", has(refusals({ shape: "box", pattern: { type: "stripes", color: [1, 0] } }), "geometry[0].pattern.color must be a colour"), true);
+check("pattern: costs nothing", withLayer({ shape: "box", pattern: { type: "noise" } }).cost, withLayer({ shape: "box" }).cost);
+check("normalising a room of data shapes changes nothing", JSON.stringify(checkRoom(checkRoom({ ...bare, geometry: [meshRoom.recipe.geometry[0], { ...tubeRoom.recipe.geometry[0], name: "t" }, land.recipe.geometry[0]] }).recipe).recipe), JSON.stringify(checkRoom({ ...bare, geometry: [meshRoom.recipe.geometry[0], { ...tubeRoom.recipe.geometry[0], name: "t" }, land.recipe.geometry[0]] }).recipe));
+for (const id of ["canyon-dusk", "geode", "ribbon-tide"]) {
+  const result = checkRoomText(readFileSync(here(`../../docs/room-examples/${id}.json`), "utf8"));
+  check(`example ${id}: good, with no warnings`, [result.ok, result.errors, result.warnings], [true, [], []]);
+}
+
 // ---- clamped, with a warning ----
 const clamped = (change, read) => {
   const recipe = nebula();
@@ -204,8 +280,8 @@ writeFileSync(join(folder, "half.json"), nebulaText.slice(0, 300));
 check("a file: half written counts as not parsed", readRoomFile(join(folder, "half.json")).parsed, false);
 writeFileSync(join(folder, "empty.json"), "");
 check("a file: empty counts as not parsed", readRoomFile(join(folder, "empty.json")).parsed, false);
-writeFileSync(join(folder, "big.json"), " ".repeat(70_000));
-check("a file: too large is not read", readRoomFile(join(folder, "big.json")).errors, ["the file is larger than 64 KB"]);
+writeFileSync(join(folder, "big.json"), " ".repeat(270_000));
+check("a file: too large is not read", readRoomFile(join(folder, "big.json")).errors, ["the file is larger than 256 KB"]);
 try {
   symlinkSync(join(folder, "good.json"), join(folder, "link.json"));
   check("a file: a link is refused", readRoomFile(join(folder, "link.json")).errors, ["it is not a regular file"]);
